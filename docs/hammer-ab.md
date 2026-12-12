@@ -76,6 +76,9 @@ Use the separate gate attribution for additive error contributions.
 
 ## Listening check
 
+The listener preferred the fitted contact scale (1.58) over 1.0 in the
+sustain-matched comparison. Retain the fitted setting.
+
 A mono preview of the sustain-matched dry, body and full pairs gave no
 clear preference for the shorter contact. In separate 0–5 ms and 5–20 ms
 excerpts the first interval was a brief click, too short to judge tone
