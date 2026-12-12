@@ -310,6 +310,21 @@ that candidate from the documented recipe if the local artifacts are unavailable
 - [ ] Record the largest contributors, a reproducible command and the evidence for the first model
       hypothesis to test. No new fit or baseline promotion is needed to close this step.
 
+**First listening hypothesis: the hammer impulse is too soft.** Start with the listener's observation on
+the shipped C4 fit, not a change to the overall rise-time target. The fitted `hammer_contact_time_scale`
+is about 1.58. Use `cmd/spectral-compare` for its existing 0–20 ms view, alongside listening; that view is
+not the additive gate attribution above.
+
+- [ ] Render a small A/B set at MIDI 60, velocity 118 and 48 kHz: current contact time versus 1.0,
+      first dry, then with body only and with body plus room. Keep every other parameter fixed, including
+      attack-noise level/color and note timing. Save both unmodified WAVs for metrics and listening copies
+      level-matched on the sustain so the onset is not normalized away. Listen and compare the first
+      0–5 ms and 5–20 ms separately before changing the model.
+- [ ] If the existing render tools cannot export those paths with identical excitation and settings, add
+      a small offline diagnostic command or flags that generate the six labeled WAVs plus a machine-readable
+      onset report. Reuse the production render path; do not introduce new synthesis parameters or change
+      any defaults for the diagnostic.
+
 ### 4.11 Test a targeted model change, then re-fit
 
 Start after 4.10 identifies a dominant contributor. Change one mechanism at a time; don't broaden the
