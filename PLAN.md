@@ -22,6 +22,8 @@ sample-accurate state is required.
 
 - **5.4** — Extract the convolver behind the existing public API without changing audio or callback behavior.
 
+- **7** — Explore a separate offline physical reference: contact convergence, bridge feedback and, if warranted, a second polarization.
+
 ## Verification record
 
 - **1.1–1.2** — `just gate-c4` passed all five unchanged fences. Before the double-decay fit, rise measured 25.8 ms against 25.5 ms, spectral RMSE 31.5 dB and high-band RMSE 32.0 dB. The revoiced preset measured 24.8 ms, 28.25 dB and 28.08 dB respectively. See `piano/upper_partials_test.go` and `piano/onset_test.go`.
@@ -398,6 +400,48 @@ Everything here is additive and none of it is a prerequisite for anything above.
 
 - [x] **6.1** Add key-off / pedal noise (small synthesized bursts or tiny samples)
 - [x] **6.2** Add an engine-side output limiter configurable through presets. The web layer retains its own limiter.
+
+
+---
+
+## 7. Offline physical-reference renderer
+
+Keep the shipped DWG and low-CPU paths unchanged. Make this opt-in and measure render time; it does not
+have to meet the realtime budget. Run the existing 4.10 diagnostics first. Compare each increment with the
+same baseline and do not promote it just because it reduces one C4 metric. Physical-model reference:
+[Chabassier, Chaigne & Joly, *Time domain simulation of a piano*, Part 1](https://www.numdam.org/articles/10.1051/m2an/2013136/).
+
+### 7.1 Resolve hammer–string contact more finely
+
+- [ ] If the 4.10 dry comparison points to contact, compare the current integrator with local contact
+      substeps (e.g. 2× and 4×) in the offline path. Exchange force and displacement consistently with the
+      string model; aggregate the substep impulse back to the audio-rate update rather than merely
+      oversampling the finished waveform.
+- [ ] Check convergence of contact duration, integrated force and initial partial energy at soft, medium
+      and hard strikes. Listen to level-matched dry and full renders; inspect the first 0–5 ms and
+      5–20 ms separately. Keep the existing attack-noise controls fixed and preserve the overall rise
+      and decay. If the dry result is already convincing, defer this prototype and carry the evidence to 7.2.
+
+### 7.2 Give the bridge and body a two-way coupling
+
+- [ ] Start with a passive, frequency-dependent bridge admittance for a small bank of soundboard modes.
+      Feed string force into the bridge and return bridge motion to the string boundary. Test this against
+      the existing forward body IR at matched level; avoid counting the same body modes again through that IR.
+- [ ] Verify stable energy decay at 44.1 and 48 kHz, including long pedal-down tails. Compare beating,
+      partial decay slopes and near-/far-note energy transfer on matched recordings across low, middle and
+      high registers. Keep room radiation outside the feedback path.
+
+### 7.3 Evaluate a second transverse string polarization
+
+- [ ] Only if 7.2 leaves a repeatable late-decay mismatch, prototype a second polarization on one
+      note or unison group. Couple the two directions at the bridge; identify independent decay rates
+      against isolated recordings rather than fitting both directions from the C4 aggregate score alone.
+- [ ] Compare against the one-polarization bridge model on held-out notes and strikes. Expand past the
+      prototype only if the late tail or beating improves audibly and measurably.
+
+**Acceptance:** a reproducible offline A/B harness with fixed and fitted comparisons, listening WAVs,
+held-out notes/velocities, per-stage measurements and render-time factors. Keep the existing engine,
+presets and C4 gate as the shipping baseline. Record failed hypotheses as well as improvements.
 
 ---
 
