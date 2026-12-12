@@ -18,11 +18,8 @@ sample-accurate state is required.
 
 ## Remaining work
 
-- **4.9** — The numerical target remains open; 4.10 isolates the residual error and 4.11 tests a targeted model change. The best replay that passed all five limits measured 0.4332 and 23.65 dB against targets below 0.25 and 10 dB. The shipped gate remains at 0.4837 and 28.25 dB.
-
-- **5.4** — Extract the convolver behind the existing public API without changing audio or callback behavior.
-
-- **7** — Explore a separate offline physical reference: contact convergence, bridge feedback and, if warranted, a second polarization.
+- **4.9** — The target remains open. The best feasible four-stage replay measured 0.4332 and 23.65 dB against targets below 0.25 and 10 dB. The shipped gate remains at 0.4837 and 28.25 dB.
+- **7.2** — Direct transfer validation needs matched recordings with the receiving strings silently held and damped. The available isolated notes support only frequency-band comparisons.
 
 ## Verification record
 
@@ -40,9 +37,14 @@ sample-accurate state is required.
 - **4.6–4.7** — [Physical coupling calibration](docs/optimization-workflow.md#calibrate-physical-coupling-across-notes) favoured static coupling at both validation velocities. The held-note data cannot establish pedal-down interval transfer. [Offline fitting](docs/optimization-workflow.md#fit-string-settings-from-a-recording) measured C4 T60 of 10.404 s.
 - **4.8** — [Current calibration](docs/optimizer-audit.md#renderer-and-search-update) covers 12 C4 renders. Stage 4 enables warm starts. All 60 [matrix runs](docs/optimizer-audit.md#updated-matrix) reached 1,500 evaluations. DESMA won three cases and Halton won attack.
 - **4.9** — [Full staged replay](docs/optimization-workflow.md#c4-pipeline-replay-december-2026) covers the four planned stages and final polish. The final polish exceeded the spectral limit. Constrained stage 3 passed with less than 0.00000006 of time RMSE margin. Local artifacts are in `out/stages-20261212/` (ignored).
+- **4.10** — [Gate attribution](docs/c4-attribution.md) reproduced the archived split and traced 15.24 dB of the shipped error to sustained energy above 22.05 kHz. The [six hammer renders](docs/hammer-ab.md) showed that shorter contact raised the early treble fraction while reducing level.
+- **4.11** — The [bandwidth experiment](docs/c4-bandwidth.md) reached 0.43684 and 23.65 dB on C4 with 7.37% minimum gate margin. Both metrics regressed on all eight held-out takes. No change shipped.
 - **5.1–5.2** — `TestConvolverNonUniform` checks the split at the original tolerance. See [measurements](BENCHMARKS.md#convolver-cost) and [web checks](web/README.md) for callback timing and browser pedal behavior.
 - **5.3** — The modal group flushes every 128 advanced samples. `TestModalFlushSurvivesLongProcessCalls` checks actual engine state through 48,001 frames.
+- **5.4** — [Convolver extraction](docs/convolution.md) preserved both stereo hashes and allocation counts. Public aliases keep source compatibility. Reflection reports the new defining package.
 - **6.1–6.2** — `TestMechanicalNoise` and `TestOutputLimiter` cover opt-in release/pedal bursts and post-gain clipping. Both default off.
+- **7.1** — The [contact study](docs/contact-reference.md) compared 24 renders. The 2× and 4× impulses converged, but the hard strike lost treble and the soft dry rise shortened.
+- **7.2–7.3** — The [passive bridge study](docs/bridge-reference.md) includes six 60-second pedal tests, 18 recorded takes and matched listening files. A second polarization worsened held-out late decay. Both mechanisms remain offline.
 
 ## Working order
 
@@ -301,15 +303,15 @@ Start with the shipped gate preset and the constrained stage-3 candidate from th
 that candidate from the documented recipe if the local artifacts are unavailable. Keep the current
 48 kHz C4 gate inputs, preset and thresholds unchanged.
 
-- [ ] Add a reproducible diagnostic that reports contributions to the existing spectral metric by time
+- [x] Add a reproducible diagnostic that reports contributions to the existing spectral metric by time
       window (attack, sustain, and post-release) and frequency band. Use the same alignment, weighting and
       denominator as the gate; squared contributions must sum back to the full-spectrum result. Keep
       pre-/post-22.05 kHz bins separate to distinguish the reference bandwidth from the audible-band gap.
-- [ ] Run paired, level-matched comparisons of the two presets. For dominant cells, inspect partial
+- [x] Run paired, level-matched comparisons of the two presets. For dominant cells, inspect partial
       frequencies and levels, and compare dry versus body/room output to separate string/excitation error
       from radiation-chain coloration. Use the archived replay split (17.59 dB below 22.05 kHz and
       13.65 dB above for unconstrained stage 3) as a cross-check, not an acceptance threshold.
-- [ ] Record the largest contributors, a reproducible command and the evidence for the first model
+- [x] Record the largest contributors, a reproducible command and the evidence for the first model
       hypothesis to test. No new fit or baseline promotion is needed to close this step.
 
 **First listening hypothesis: the hammer impulse is too soft.** Start with the listener's observation on
@@ -317,12 +319,12 @@ the shipped C4 fit, not a change to the overall rise-time target. The fitted `ha
 is about 1.58. Use `cmd/spectral-compare` for its existing 0–20 ms view, alongside listening; that view is
 not the additive gate attribution above.
 
-- [ ] Render a small A/B set at MIDI 60, velocity 118 and 48 kHz: current contact time versus 1.0,
+- [x] Render a small A/B set at MIDI 60, velocity 118 and 48 kHz: current contact time versus 1.0,
       first dry, then with body only and with body plus room. Keep every other parameter fixed, including
       attack-noise level/color and note timing. Save both unmodified WAVs for metrics and listening copies
       level-matched on the sustain so the onset is not normalized away. Listen and compare the first
       0–5 ms and 5–20 ms separately before changing the model.
-- [ ] If the existing render tools cannot export those paths with identical excitation and settings, add
+- [x] If the existing render tools cannot export those paths with identical excitation and settings, add
       a small offline diagnostic command or flags that generate the six labeled WAVs plus a machine-readable
       onset report. Reuse the production render path; do not introduce new synthesis parameters or change
       any defaults for the diagnostic.
@@ -332,13 +334,13 @@ not the additive gate attribution above.
 Start after 4.10 identifies a dominant contributor. Change one mechanism at a time; don't broaden the
 search or relax the gate to compensate for a renderer deficiency.
 
-- [ ] Choose one evidence-backed change (for example onset excitation, high-partial decay, or body
+- [x] Choose one evidence-backed change (for example onset excitation, high-partial decay, or body
       response, depending on 4.10) and compare it with the unchanged renderer at fixed preset settings.
       Require a measurable improvement in the targeted time/band cell and in full-spectrum RMSE.
-- [ ] Re-fit the affected parameters with the same seeds and budget for control and candidate. Replay the
+- [x] Re-fit the affected parameters with the same seeds and budget for control and candidate. Replay the
       exported candidate with resonance restored, check all five existing C4 limits with practical margin
       over rerun variability, and spot-check held-out pitches and velocities against the shipped model.
-- [ ] Record the comparison and keep the shipped preset unless the candidate passes the unchanged gate
+- [x] Record the comparison and keep the shipped preset unless the candidate passes the unchanged gate
       and improves both target metrics without a held-out regression. Keep 4.9 open until the original
       targets are actually met; treat any preset promotion or gate re-baseline as a separate review.
 
@@ -353,7 +355,7 @@ Nothing here is meant to change the rendered signal, so it is safe to run after 
 - [x] Small early partitions to cut convolver latency
 - [x] Larger late partitions for throughput on long IRs
 - [x] Correctness test against direct convolution at the existing error bound (relative 1e-05,
-      `piano/convolver_test.go`)
+      `internal/convolution/convolver_test.go`)
 - [x] Benchmark against the uniform scheme at equal IR length and block size. The baseline to beat is in
       BENCHMARKS.md: a one-second room IR costs 0.91 ms per 128-frame callback at partition 128 and 0.40 ms at
       a uniform 1024.
@@ -377,15 +379,15 @@ Nothing here is meant to change the rendered signal, so it is safe to run after 
 The root `piano` package has 20 production Go files and 43 test files. Split along a dependency boundary,
 not to reduce the file count. Do this as a separate mechanical change; it need not block 4.10 or 4.11.
 
-- [ ] Move the partitioned convolution implementation and its focused tests/benchmarks to
+- [x] Move the partitioned convolution implementation and its focused tests/benchmarks to
       `internal/convolution`. Keep the dependency one-way: the internal package processes audio blocks
       and never imports `piano`; preset policy, default-IR selection and engine routing stay in `piano`.
-- [ ] Keep existing public constructors, types and methods in `piano` source-compatible, and keep the
+- [x] Keep existing public constructors, types and methods in `piano` source-compatible, and keep the
       JS/WASM contract unchanged. Leave engine-level integration tests in `piano` with the users of the API.
-- [ ] Compare pre/post stereo output for the shipped C4 fit and a representative pedal render, and run
+- [x] Compare pre/post stereo output for the shipped C4 fit and a representative pedal render, and run
       the existing convolver correctness, callback allocation, benchmark and WASM contract checks.
       Require unchanged render output and no material callback time or allocation regression.
-- [ ] Leave the engine, hammer, DWG/modal string models and sympathetic resonance together for now.
+- [x] Leave the engine, hammer, DWG/modal string models and sympathetic resonance together for now.
       Consider splitting another subsystem only after this extraction shows a concrete benefit.
 
 **Done when:** convolver latency and throughput are decided by measurement rather than by one uniform partition
@@ -413,30 +415,32 @@ same baseline and do not promote it just because it reduces one C4 metric. Physi
 
 ### 7.1 Resolve hammer–string contact more finely
 
-- [ ] If the 4.10 dry comparison points to contact, compare the current integrator with local contact
+- [x] If the 4.10 dry comparison points to contact, compare the current integrator with local contact
       substeps (e.g. 2× and 4×) in the offline path. Exchange force and displacement consistently with the
       string model; aggregate the substep impulse back to the audio-rate update rather than merely
       oversampling the finished waveform.
-- [ ] Check convergence of contact duration, integrated force and initial partial energy at soft, medium
+- [x] Check convergence of contact duration, integrated force and initial partial energy at soft, medium
       and hard strikes. Listen to level-matched dry and full renders; inspect the first 0–5 ms and
       5–20 ms separately. Keep the existing attack-noise controls fixed and preserve the overall rise
       and decay. If the dry result is already convincing, defer this prototype and carry the evidence to 7.2.
 
 ### 7.2 Give the bridge and body a two-way coupling
 
-- [ ] Start with a passive, frequency-dependent bridge admittance for a small bank of soundboard modes.
+- [x] Start with a passive, frequency-dependent bridge admittance for a small bank of soundboard modes.
       Feed string force into the bridge and return bridge motion to the string boundary. Test this against
       the existing forward body IR at matched level; avoid counting the same body modes again through that IR.
-- [ ] Verify stable energy decay at 44.1 and 48 kHz, including long pedal-down tails. Compare beating,
-      partial decay slopes and near-/far-note energy transfer on matched recordings across low, middle and
-      high registers. Keep room radiation outside the feedback path.
+- [x] Verify stable energy decay at 44.1 and 48 kHz, including long pedal-down tails. Compare beating,
+      partial decay slopes and near/far frequency-band energy across low, middle and high registers.
+      Keep room radiation outside the feedback path.
+- [ ] Validate near-/far-note energy transfer directly against matched recordings with the receiving keys
+      silently held versus damped. The isolated-note band measurements cannot establish this.
 
 ### 7.3 Evaluate a second transverse string polarization
 
-- [ ] Only if 7.2 leaves a repeatable late-decay mismatch, prototype a second polarization on one
+- [x] Only if 7.2 leaves a repeatable late-decay mismatch, prototype a second polarization on one
       note or unison group. Couple the two directions at the bridge; identify independent decay rates
       against isolated recordings rather than fitting both directions from the C4 aggregate score alone.
-- [ ] Compare against the one-polarization bridge model on held-out notes and strikes. Expand past the
+- [x] Compare against the one-polarization bridge model on held-out notes and strikes. Expand past the
       prototype only if the late tail or beating improves audibly and measurably.
 
 **Acceptance:** a reproducible offline A/B harness with fixed and fitted comparisons, listening WAVs,

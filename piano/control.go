@@ -24,7 +24,10 @@ func (k *keyStateTracker) NoteOff(note int) {
 	k.keyDown[note] = false
 }
 
+const hammerForceScale = 0.2
+
 type hammerStrike struct {
+	contactState
 	note      int
 	strikePos float32
 	hammer    *Hammer
@@ -40,6 +43,7 @@ type hammerStrike struct {
 
 // HammerExciter manages short-lived nonlinear hammer contact events.
 type HammerExciter struct {
+	contactStudy
 	sampleRate int
 	params     *Params
 	softPedal  bool
@@ -158,9 +162,9 @@ func (h *HammerExciter) ProcessSample(bank *StringBank) {
 			}
 			alive := false
 			if ev.hammer.InContact() {
-				contactForce := ev.hammer.Step(0)
+				contactForce := h.contactStep(bank, ev)
 				if contactForce != 0 {
-					bank.InjectHammerForce(note, contactForce*0.2, ev.strikePos)
+					bank.InjectHammerForce(note, contactForce*hammerForceScale, ev.strikePos)
 				}
 				alive = ev.hammer.InContact()
 			}

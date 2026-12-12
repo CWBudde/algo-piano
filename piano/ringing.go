@@ -376,6 +376,7 @@ func (g *RingingStringGroup) fundamental() float32 {
 
 // StringBank owns persistent ringing state for configured piano note range.
 type StringBank struct {
+	offlineBridge
 	sampleRate               int
 	minNote                  int
 	maxNote                  int
@@ -1092,7 +1093,7 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			}
 			radiated += s
 		}
-		out[i] = radiated
+		out[i] = sb.radiateBridge(radiated)
 		if drive != nil {
 			// The open-loop probe measures the return at the bridge tap.
 			out[i] = mix
