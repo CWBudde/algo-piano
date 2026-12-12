@@ -40,10 +40,12 @@ const (
 )
 
 func main() {
-	// Keep program running
-	c := make(chan struct{})
+	registerExports()
+	println("WASM piano module loaded")
+	select {}
+}
 
-	// Export functions to JavaScript
+func registerExports() {
 	js.Global().Set("wasmInit", js.FuncOf(wasmInit))
 	js.Global().Set("wasmNoteOn", js.FuncOf(wasmNoteOn))
 	js.Global().Set("wasmKeyDown", js.FuncOf(wasmKeyDown))
@@ -60,9 +62,6 @@ func main() {
 	js.Global().Set("wasmSetReverbAmount", js.FuncOf(wasmSetReverbAmount))
 	js.Global().Set("wasmProcessBlock", js.FuncOf(wasmProcessBlock))
 	js.Global().Set("wasmGetMemoryBuffer", js.FuncOf(wasmGetMemoryBuffer))
-
-	println("WASM piano module loaded")
-	<-c
 }
 
 func wasmInit(this js.Value, args []js.Value) interface{} {

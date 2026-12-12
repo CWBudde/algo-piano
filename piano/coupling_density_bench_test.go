@@ -14,8 +14,7 @@ import (
 var couplingDensityNotes = []int{40, 44, 48, 52, 56, 60, 64, 68}
 
 // BenchmarkStringBankCouplingGraphDensity measures how the cost of a 128-frame
-// block at 48 kHz scales with the density of the sparse coupling graph. This is
-// PLAN.md 9.6's "coupling graph density/top-K scaling vs CPU".
+// block at 48 kHz scales with the density of the sparse coupling graph.
 //
 // Two independent density knobs are swept, both against the same fixed
 // 8-struck-key load:

@@ -11,8 +11,7 @@ import (
 // BenchmarkStringBankCouplingModes measures a 128-frame block at 48 kHz on the
 // DWG core across the full coupling matrix: poly-1 and poly-8 loads in the low,
 // mid, high and mixed registers, each with the sustain pedal up and down, each
-// with coupling off, static and physical. This is PLAN.md 9.6's "active
-// polyphony with coupling off/static/physical".
+// with coupling off, static and physical.
 //
 // Every note is re-struck every benchmarkRetriggerEvery iterations with the
 // timer stopped. Without that the bank rings down over a long run, and because

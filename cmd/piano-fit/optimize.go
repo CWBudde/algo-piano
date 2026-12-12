@@ -562,14 +562,14 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 					return
 				}
 				budget := minInt(cfg.mayflyRoundEvals, remaining)
-				iters := roundIterations(cfg.search, budget, cfg.mayflyPop)
 
-				mayflyConfig, err := newMayflyConfig(variant, cfg.mayflyPop, len(cfg.defs), iters)
+				mayflyConfig, err := newMayflyConfig(variant, cfg.mayflyPop, len(cfg.defs), 1)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "mayfly round %d setup failed: %v\n", round, err)
 					return
 				}
 				applySearchOptions(mayflyConfig, cfg.search, cfg.mayflyPop)
+				mayflyConfig.MaxIterations = roundIterations(cfg.search, budget, mayflyConfig)
 				mayflyConfig.Rand = rand.New(rand.NewSource(cfg.seed + int64(round)*7919))
 				mayflyConfig.ObjectiveFunc = objective
 
@@ -595,8 +595,8 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 	}
 
 	if perIter := stats.evalsPerIteration(); perIter > 0 {
-		fmt.Printf("Mayfly rounds=%d iterations=%d evals/iteration=%.1f (the round-length derivation assumes %d)\n",
-			stats.rounds.Load(), stats.iterations.Load(), perIter, 2*cfg.mayflyPop)
+		fmt.Printf("Mayfly rounds=%d iterations=%d evals/iteration=%.1f\n",
+			stats.rounds.Load(), stats.iterations.Load(), perIter)
 	}
 
 	state.mu.Lock()
@@ -862,6 +862,21 @@ func synthesizeIRs(cfg *optimizationConfig, irCfgs irConfigs) (bodyIR, roomL, ro
 	return bodyIR, roomL, roomR, nil
 }
 
+// Keep the fixed response in single-IR stages. The engine installs only
+// synthesized buffers after loading the other half of the pair from disk.
+func prepareIRPaths(p *piano.Params, body, room []float32) {
+	p.IRSet = ""
+	if len(body) > 0 {
+		p.BodyIRWavPath = ""
+	}
+	if len(room) > 0 {
+		p.RoomIRWavPath = ""
+	} else if p.RoomIRWavPath == "" {
+		p.RoomIRWavPath = p.IRWavPath
+	}
+	p.IRWavPath = ""
+}
+
 // renderTarget renders one note for an already-applied candidate.
 func renderTarget(
 	cfg *optimizationConfig,
@@ -922,10 +937,7 @@ func evaluateCandidate(cfg *optimizationConfig, cand candidate, scratchPath stri
 		if err != nil {
 			return optimizationEval{}, err
 		}
-		// Clear IR paths so NewPiano won't load from disk; we set buffers directly.
-		params.IRWavPath = ""
-		params.BodyIRWavPath = ""
-		params.RoomIRWavPath = ""
+		prepareIRPaths(params, bodyIR, roomL)
 	}
 
 	return scoreParams(cfg, params, bodyIR, roomL, roomR, evalVelocity, evalReleaseAfter, settings)
@@ -1034,9 +1046,7 @@ func matchOutputGain(cfg *optimizationConfig, cand candidate, settings evalSetti
 		if err != nil {
 			return 1.0, err
 		}
-		params.IRWavPath = ""
-		params.BodyIRWavPath = ""
-		params.RoomIRWavPath = ""
+		prepareIRPaths(params, bodyIR, roomL)
 	}
 
 	pairs := make([]gainPair, 0, len(cfg.targets))

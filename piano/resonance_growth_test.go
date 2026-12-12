@@ -17,8 +17,8 @@ import (
 //	resonance off                      1.2122x   0.1270x   0.1322x
 //	resonance on, gain 0.00025         5.0558x   0.1331x   0.1392x
 //
-// The third column is a re-measurement on the renderer PLAN.md 14.2 left behind:
-// bridge coupling shipped at a default of 0.035 into NewDefaultParams(), which
+// The third column is a re-measurement after the bridge coupling change:
+// it shipped at a default of 0.035 into NewDefaultParams(), which
 // these renders use, and neither fence was re-measured at the time. Both bounds
 // are unchanged - see maxBankDecayWithoutResonance - and both rows still pass.
 //
@@ -156,7 +156,7 @@ const maxDWGResonanceSustainedDecay = 0.145
 //
 // It used to be worth saying that the Params default was LOWER than this, so
 // fencing the default would fence a configuration nothing shipped. That gap
-// closed on 2026-08-23: the PLAN.md 14.3 margin study raised
+// closed on 2026-08-23: the stability margin study raised
 // DefaultResonanceGain to this same 0.00025, so the constant and the default now
 // agree and this fence covers both. It is kept as its own name because the two
 // are independently reachable - a preset pins this, a bare NewDefaultParams()

@@ -1,0 +1,96 @@
+{
+  "limiter": {
+    "enabled": false,
+    "ceiling": 0
+  },
+  "output_gain": 1,
+  "min_note": 21,
+  "max_note": 108,
+  "ir_wav_path": "",
+  "ir_wet_mix": 1,
+  "ir_dry_mix": 0,
+  "ir_gain": 1,
+  "body_ir_wav_path": "../ir/body_48k.wav",
+  "body_ir_gain": 1,
+  "body_dry_mix": 0.582608,
+  "room_ir_wav_path": "../ir/default_96k.wav",
+  "room_wet_mix": 1.4006505,
+  "room_gain": 2.0094266,
+  "resonance_enabled": true,
+  "resonance_gain": 0.00025,
+  "resonance_per_note_filter": true,
+  "hammer_stiffness_scale": 0.739536,
+  "hammer_exponent_scale": 1.1498854,
+  "hammer_damping_scale": 0.6,
+  "hammer_initial_velocity_scale": 0.81794584,
+  "hammer_contact_time_scale": 1.0654026,
+  "high_freq_damping": 0.05,
+  "unison_detune_scale": 0.9019648,
+  "unison_crossfeed": 0.0112117,
+  "bridge_coupling": 0.035,
+  "string_model": "modal",
+  "modal_partials": 18,
+  "modal_prior": {
+    "bass": {
+      "gain_exponent_log2": -0.875,
+      "loss_log2": -0.875
+    },
+    "middle": {
+      "gain_exponent_log2": -0.875,
+      "loss_log2": 0.875
+    },
+    "treble": {
+      "gain_exponent_log2": 0.25,
+      "loss_log2": 0.75
+    },
+    "residual": {
+      "36": -0.21875,
+      "45": -0.21875,
+      "48": -0.21875,
+      "60": 0.09375,
+      "72": 0.09375,
+      "81": 0.125
+    }
+  },
+  "modal_gain_exponent": 1.4871128,
+  "modal_excitation": 0.45287475,
+  "modal_undamped_loss": 0.4,
+  "modal_damped_loss": 1.9609174,
+  "coupling_enabled": true,
+  "coupling_octave_gain": 0.00018,
+  "coupling_fifth_gain": 0.00008,
+  "coupling_max_force": 0.00045,
+  "coupling_mode": "static",
+  "coupling_amount": 1,
+  "coupling_harmonic_falloff": 1.35,
+  "coupling_detune_sigma_cents": 28,
+  "coupling_distance_exponent": 1.15,
+  "coupling_max_neighbors": 10,
+  "soft_pedal_strike_offset": 0.08,
+  "soft_pedal_hardness": 0.78,
+  "key_off_noise_level": 0,
+  "pedal_noise_level": 0,
+  "attack_noise_level": 0,
+  "attack_noise_duration_ms": 2.5,
+  "attack_noise_color": -3,
+  "per_note": {
+    "21": {
+      "f0": null,
+      "inharmonicity": 0.02,
+      "loss": 0.9996,
+      "strike_position": 0.19
+    },
+    "60": {
+      "f0": null,
+      "inharmonicity": 0.6,
+      "loss": 0.99337244,
+      "strike_position": 0.086733595
+    },
+    "88": {
+      "f0": null,
+      "inharmonicity": 0.34,
+      "loss": 0.997,
+      "strike_position": 0.15
+    }
+  }
+}

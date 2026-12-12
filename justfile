@@ -493,75 +493,72 @@ fit-c4 reference="reference/c4.wav" preset="assets/presets/default.json" output_
         "${extra_args[@]}"
 
 # Full 5-stage C4 fitting pipeline from docs/optimization-workflow.md
-fit-c4-stages time_budget="600":
+fit-c4-stages time_budget="600" out_dir="out/stages":
     #!/usr/bin/env bash
     set -euo pipefail
     time_budget_raw="{{time_budget}}"
     time_budget="${time_budget_raw#time_budget=}"
-    out_dir="out/stages"
+    out_dir="{{out_dir}}"
     mkdir -p "$out_dir"
     echo "=== Stage 1/5: piano,mix (default IR, no resonance) ==="
     just fit-c4 \
+        "resume=false" \
         "preset=assets/presets/default.json" \
+        "work_dir=$out_dir/work1" \
         "output_preset=$out_dir/stage1.json" \
         "optimize=piano,mix" \
         "time_budget=$time_budget" \
         "max_evals=5000" \
-        "extra=--no-resonance"
+        "extra=--no-resonance --fixed-render"
     echo "=== Stage 2/5: body-ir,mix (body IR, piano knobs fixed from stage 1) ==="
     just fit-c4 \
         "preset=$out_dir/stage1.json" \
+        "work_dir=$out_dir/work2" \
         "output_preset=$out_dir/stage2.json" \
         "output_ir=$out_dir/stage2-ir.wav" \
         "optimize=body-ir,mix" \
         "time_budget=$time_budget" \
         "max_evals=2000" \
         "resume=false" \
-        "extra=--no-resonance"
+        "extra=--no-resonance --fixed-render"
     echo "=== Stage 3/5: piano,mix (refine piano against the stage 2 body IR) ==="
     just fit-c4 \
         "preset=$out_dir/stage2.json" \
+        "work_dir=$out_dir/work3" \
         "output_preset=$out_dir/stage3.json" \
         "optimize=piano,mix" \
         "time_budget=$time_budget" \
         "max_evals=5000" \
         "resume=false" \
-        "extra=--no-resonance"
+        "extra=--no-resonance --fixed-render"
     # Stages 1-3 pass --no-resonance purely to make evaluation cheaper. That
     # override is not written into the stage presets, so dropping the flag here
     # is enough to bring resonance back for the joint and final stages.
     echo "=== Stage 4/5: piano,body-ir,room-ir,mix (joint refinement, resonance back on) ==="
     just fit-c4 \
         "preset=$out_dir/stage3.json" \
+        "work_dir=$out_dir/work4" \
         "output_preset=$out_dir/stage4.json" \
         "output_ir=$out_dir/stage4-ir.wav" \
         "optimize=piano,body-ir,room-ir,mix" \
         "time_budget=$time_budget" \
         "max_evals=3000" \
+        "extra=--mayfly-warm-start --fixed-render --metric-constraint spectral_rmse_db:30.5152" \
         "resume=false"
     echo "=== Stage 5/5: piano,mix (final polish with dual IR) ==="
     just fit-c4 \
         "preset=$out_dir/stage4.json" \
+        "work_dir=$out_dir/work5" \
         "output_preset=$out_dir/final.json" \
+        "extra=--fixed-render" \
         "optimize=piano,mix" \
         "time_budget=$time_budget" \
         "max_evals=5000" \
         "resume=false"
     echo "Final preset: $out_dir/final.json"
 
-# Each pass restricts which knobs may move AND scores with the weighting
-# profile that describes the aspect being fitted, so the three runs cannot
-# trade one aspect against another. Scores are NOT comparable across passes -
-# each one is measured against a different profile - so the recipe ends with
-# legacy-v1 distance reports, which are the numbers that stay comparable.
-#
-# The final artifact is attack -> inharmonicity. The sustain pass runs and is
-# measured, but is deliberately NOT chained into it: it regresses the comparable
-# score. Re-measured 2026-08-22 on the post-#14 renderer under the calibrated
-# norms, which was the open question: it still regresses (0.5214 -> 0.5436), so
-# the saturated norms were not the cause. See docs/optimization-workflow.md.
-
-# Per-aspect C4 fitting passes (final artifact is attack -> inharmonicity)
+# C4 attack is the final pass artifact. Sustain is measured independently.
+# The historical inharmonicity pass regressed the comparable score twice.
 fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -573,7 +570,7 @@ fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
     mkdir -p "$out_dir"
     # The attack window ends well before the reference's early decay does, so
     # only onset material is scored.
-    echo "=== Pass 1/3: attack (hammer + attack noise, profile attack-v1) ==="
+    echo "=== Pass 1/2: attack (hammer + attack noise, profile attack-v1) ==="
     just fit-c4 \
         "preset=$preset" \
         "output_preset=$out_dir/attack.json" \
@@ -584,7 +581,7 @@ fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
     # No window: decay-v1 weights the segmented decay metric at 0.55, and its
     # late segment needs signal out to 5 s. Cutting the tail off would remove
     # the very thing the pass is fitting.
-    echo "=== Pass 2/3: sustain (loss + damping, profile decay-v1) ==="
+    echo "=== Pass 2/2: sustain (loss + damping, profile decay-v1) ==="
     just fit-c4 \
         "preset=$out_dir/attack.json" \
         "output_preset=$out_dir/sustain.json" \
@@ -592,18 +589,6 @@ fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
         "time_budget=$time_budget" \
         "resume=false" \
         "extra=--pass sustain"
-    # Chained from the ATTACK preset, not the sustain one: the sustain pass
-    # regresses the comparable score (re-confirmed 2026-08-22 under the
-    # calibrated norms, see docs/optimization-workflow.md), so it is measured
-    # above and then left out of the line that produces the final artifact.
-    echo "=== Pass 3/3: inharmonicity (dispersion + strike position, profile inharmonicity-v1) ==="
-    just fit-c4 \
-        "preset=$out_dir/attack.json" \
-        "output_preset=$out_dir/inharmonicity.json" \
-        "optimize=piano,mix" \
-        "time_budget=$time_budget" \
-        "resume=false" \
-        "extra=--pass inharmonicity --pass-window 0.2:2.0"
     # distance-c4 routes its arguments positionally, so the reference has to be
     # named even though it is the default.
     #
@@ -613,12 +598,9 @@ fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
     # is the number the docs quote, and without this call it would not be
     # reproducible from this recipe.
     echo "=== Legacy-v1 distance of the attack pass ==="
-    just distance-c4 "reference/c4.wav" "$out_dir/attack.json" ""
+    just distance-c4 "reference/c4.wav" "$out_dir/attack.json" "$out_dir/attack.wav"
     echo "=== Legacy-v1 distance of the sustain pass (measured, NOT chained) ==="
     just distance-c4 "reference/c4.wav" "$out_dir/sustain.json" ""
-    echo "=== Legacy-v1 distance of attack -> inharmonicity (the final artifact) ==="
-    just distance-c4 "reference/c4.wav" "$out_dir/inharmonicity.json" "$out_dir/inharmonicity.wav"
-
 # Optimizer benchmark matrix: does the Mayfly search beat trivial controls?
 #
 # Runs cmd/piano-fit as a separate process for every (case, config, seed) cell

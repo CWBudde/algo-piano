@@ -139,8 +139,8 @@ func (d *DecayDetector) trackPeak(block []float32) {
 		// Leaving the peak finite means the infinite (or NaN) block RMS never
 		// compares below the threshold, so the detector refuses to stop and
 		// the render runs to its max duration, where the damage is visible to
-		// whoever inspects the output. See PLAN.md Phase 9.6 for why silently
-		// swallowing divergence is the failure mode to avoid here.
+		// whoever inspects the output. A feedback loop that diverges unnoticed
+		// is exactly the failure mode to avoid here.
 		if math.IsInf(v, 0) || math.IsNaN(v) {
 			continue
 		}

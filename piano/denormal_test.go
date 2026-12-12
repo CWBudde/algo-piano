@@ -61,10 +61,6 @@ func modalStateDenormalFraction(sb *StringBank) (fraction float64, total int) {
 // Piano.Process accepts arbitrary block lengths and real callers use very
 // different ones — 128 in the audio callback, 4800 and 48000 in the offline
 // tests (piano/pedals_test.go) — so every supported size is exercised here.
-// Note what this can and cannot prove: flushDenormalModes runs from endBlock,
-// i.e. once per Process call, so these assertions describe the state a caller
-// can observe between calls. What happens *inside* a single long call is a
-// separate matter, documented in TestModalFlushThresholdStaysAboveDenormalRange.
 func TestModalSustainedDecayDoesNotStallInDenormals(t *testing.T) {
 	// Total audio rendered per case. 256000 frames at 48 kHz is 5.3 s, well past
 	// the point where the unflushed run was almost entirely denormal.
@@ -136,49 +132,26 @@ func TestModalFlushThresholdStaysAboveDenormalRange(t *testing.T) {
 
 // callbackFrames is the block size the realtime audio callback uses, and the
 // only one the block-rate denormal flush is actually sized for.
-const callbackFrames = 128
+const callbackFrames = modalFlushStride
 
-// TestModalFlushSurvivesLongProcessCalls documents a real production gap. It is
-// skipped: the defect is in the engine, not in the test, and this PR is
-// test-only. Un-skip it as the regression test once the flush is fixed.
-//
-// ModalStringGroup.flushDenormalModes runs from endBlock, i.e. exactly once per
-// StringBank.Process call, never inside the per-sample loop. Piano.Process
-// accepts any block length and callers do use large ones (piano/pedals_test.go
-// renders 4800 and 48000 frames in a single call), so the flush rate is set by
-// the caller rather than by the engine. With the slowest per-sample decay of
-// 0.86, a mode sitting just above modalFlushThreshold = 1e-25 falls below the
-// smallest normal float32 after 197.4 samples. That is comfortably longer than a
-// 128-frame callback, which is why the invariant above holds — but it means such
-// a mode spends 95.9% of a 4800-frame call and 99.6% of a 48000-frame call in
-// the denormal range, where the arithmetic is microcoded.
-//
-// Measured on 2026-08-21 (sustain held, note 60 at velocity 110, modal core,
-// resonance off, physical coupling, ~256k frames rendered per case, four runs):
-//
-//	block   128 frames:  870-943 ns/frame
-//	block  4800 frames:  813-845 ns/frame
-//	block 48000 frames: 1712-1813 ns/frame
-//
-// So a 48000-frame call costs about 2x per frame what the callback-sized call
-// does, reproducibly. 4800 is fine, which is the expected shape: the penalty
-// only appears once a single call is long enough for a large population of modes
-// to cross the threshold inside it. TestModalSustainedDecayDoesNotStallInDenormals
-// cannot see any of this, because it can only inspect the state a caller sees
-// *between* calls, and by then the end-of-call flush has already run.
-//
-// The fix is in the engine: run flushDenormalModes on a fixed sample stride
-// instead of once per call, or bound the supported block length. The assertion
-// below is the "fixed stride" version of the existing threshold invariant.
+// A single long Process call must contain multiple flushes. Seed a
+// sub-threshold mode and inspect the actual bank's stride counter.
 func TestModalFlushSurvivesLongProcessCalls(t *testing.T) {
-	t.Skip("known defect: flushDenormalModes runs once per Process call, so calls much longer than 128 frames spend most of their samples in denormals (~2x per-frame cost at 48000 frames)")
-
-	for _, frames := range []int{callbackFrames, 4800, 48000} {
-		shrink := math.Pow(0.86, float64(frames))
-		if modalFlushThreshold*shrink <= float32SmallestNormal {
-			t.Errorf("block of %d frames: a mode at the flush threshold reaches %g, "+
-				"inside the denormal range (< %g), before the next flush",
-				frames, modalFlushThreshold*shrink, float32SmallestNormal)
+	for _, frames := range []int{callbackFrames, 4800, 48000, 48001} {
+		p := NewDefaultParams()
+		p.StringModel = StringModelModal
+		p.CouplingEnabled = false
+		engine := NewPiano(48000, 1, p)
+		engine.KeyDown(60)
+		bank := engine.ringing.bank
+		g := bank.modalGroups[60]
+		g.re[0] = modalFlushThreshold / 2
+		engine.Process(frames)
+		if g.re[0] != 0 || g.im[0] != 0 || g.flushAge != frames%modalFlushStride {
+			t.Fatalf("%d frames left state (%g,%g), age %d", frames, g.re[0], g.im[0], g.flushAge)
+		}
+		if modalFlushThreshold*math.Pow(.86, float64(min(frames, modalFlushStride))) <= float32SmallestNormal {
+			t.Fatal("stride exceeds normal range")
 		}
 	}
 }

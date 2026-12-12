@@ -12,43 +12,10 @@ import (
 // modal_bench_test.go, which sweeps the same partial counts
 // (modalPartialSweepCounts) so the two halves tabulate the same points.
 //
-// # Two references, because one of them cannot answer the question
-//
-// Each partial count is scored twice.
-//
-// **Against DWG at the same note.** This is the cross-core reference PLAN.md
-// 12.4 already uses (TestDWGModalDistanceIsBounded), and it is what keeps this
-// sweep connected to the shipping-profile decision: the DWG profile is the
-// high-accuracy reference, so "how far does modal drift from it" is a fair
-// question to ask of a partial count. Its answer here is almost entirely
-// negative, and that is a finding rather than a failure — see the note on
-// saturation below.
-//
-// **Against the modal core at 32 partials**, the richest bank the parameter
-// permits (Params.ModalPartials is valid in [1,32]). This one is added because
-// the DWG reference cannot answer the question that was actually asked. DWG's
-// own output is a sparse impulse train (see TestDWGModalDistanceIsBounded), so
-// the cross-core distance is dominated by that defect and barely moves when the
-// modal spectrum changes underneath it. The internal reference asks the
-// question directly instead: how much does the rendered sound change when
-// partials are taken away, holding everything else fixed? It is not an absolute
-// quality measure either — nothing here says the 32-partial render is right —
-// but it is a real, well-conditioned difference signal, and it is the column
-// the PIANO-406 decision is read from.
-//
-// # Why the overall score is not the metric to read
-//
-// analysis.Compare's `score` under the default legacy-v1 profile saturates
-// spectrally: at these distances the spectral component is far past
-// analysis.NormSpectral = 30.0, clamp01 pins it at 1.0, and it contributes a
-// constant with no gradient. The same caveat is written out at length in
-// assets/thresholds/c4.json under "SPECTRAL CAVEAT". Against DWG the entire
-// measured score range over a 24x change in partial count is 0.004 — the knee
-// is simply not visible in it. The raw sub-metrics are reported and asserted on
-// instead: partial_level_rmse_db, spectral_rmse_db and the per-band
-// spectral_high_rmse_db.
-//
-// # A measurement ceiling that must be read with the numbers
+// Keep DWG as an independent regression reference. Its aggregate score
+// can improve when partials are removed (C4, one partial), even while
+// partial level error grows. Measure truncation against the full modal
+// bank at the same note, with a fundamental-only negative control.
 //
 // analysis tracks at most 16 harmonics (analysis/features.go, `maxPartials =
 // 16`). partial_level_rmse_db is therefore blind to anything above the 16th
@@ -99,16 +66,11 @@ const (
 	// tolerance for measurement grain, not a licence for a regression.
 	modalPartialsMonotoneTolDB = 0.5
 
-	// modalPartialsScoreMonotoneTol is the same idea for the DWG-referenced
-	// score, and it needs stating precisely because the first draft of this
-	// test asserted exact monotonicity and was wrong. The score IS
-	// non-increasing in partial count to four decimals, but not to six: past
-	// the point where it saturates it wobbles upward by at most 3.4e-05
-	// (measured at C2, 6 to 8 partials). That wobble is two orders of magnitude
-	// below the real signal — the whole span from 1 partial to 24 is 0.004 at
-	// C2 — so the assertion allows it and would still catch any reversal worth
-	// the name.
-	modalPartialsScoreMonotoneTol = 1e-4
+	// At least half the squared partial-level error of the fundamental-only
+	// control must be recovered in each register. Round the measured
+	// control RMSE / sqrt(2) down to 0.1 dB. This is a relative engineering
+	// criterion, independent of any claim about listener preference.
+
 )
 
 // modalPartialsRender renders one note through one core at a given partial
@@ -130,7 +92,7 @@ func modalPartialsRender(model StringModel, note int, partials int) []float64 {
 // skipped. It asserts the two properties that must hold whatever the sweep
 // says: the shipped default is no worse against DWG than the bound
 // TestDWGModalDistanceIsBounded already enforces, and cutting the partial count
-// to the minimum does not somehow score better.
+// to the minimum increases partial level error.
 func TestModalPartialsDefaultDistanceGuard(t *testing.T) {
 	const note = 60
 
@@ -150,10 +112,8 @@ func TestModalPartialsDefaultDistanceGuard(t *testing.T) {
 		t.Errorf("note %d at the default %d partials: score %.4f is not within bound %.2f",
 			note, modalPartialsDefault, atDefault.Score, modalPartialsMaxScore)
 	}
-	if math.IsNaN(atOne.Score) || atOne.Score < atDefault.Score {
-		t.Errorf("note %d: 1 partial scores %.6f, better than the default %d partials at %.6f; "+
-			"fewer partials must never be closer to DWG",
-			note, atOne.Score, modalPartialsDefault, atDefault.Score)
+	if !isFinite(float32(atOne.PartialLevelRMSEDB)) || !(atOne.PartialLevelRMSEDB > atDefault.PartialLevelRMSEDB) {
+		t.Errorf("C4 one-partial control must have greater partial level error than the default")
 	}
 }
 
@@ -165,6 +125,7 @@ func TestModalPartialsDefaultDistanceGuard(t *testing.T) {
 // need gating in the normal suite, but -short exists so a fast run stays fast,
 // and TestModalPartialsDefaultDistanceGuard keeps a guard in place there.
 func TestModalPartialsQualityCurve(t *testing.T) {
+	limits := map[int]float64{36: 28.0, 60: 23.9, 84: 3.4}
 	if testing.Short() {
 		t.Skip("wide modal_partials sweep skipped in -short; TestModalPartialsDefaultDistanceGuard still guards the default")
 	}
@@ -175,7 +136,7 @@ func TestModalPartialsQualityCurve(t *testing.T) {
 
 		var (
 			prevPartialLevel = math.Inf(1)
-			prevDWGScore     = math.Inf(1)
+			control          float64
 			sawDefault       bool
 		)
 
@@ -235,17 +196,12 @@ func TestModalPartialsQualityCurve(t *testing.T) {
 			}
 			prevPartialLevel = vsRef.PartialLevelRMSEDB
 
-			// The DWG-referenced score is asserted only for direction, never
-			// for magnitude: it saturates (see the file comment) and its whole
-			// measured range across the sweep is about 0.004, against a
-			// residual upward wobble of 3.4e-05 once saturated — hence
-			// modalPartialsScoreMonotoneTol rather than an exact comparison.
-			if vsDWG.Score > prevDWGScore+modalPartialsScoreMonotoneTol {
-				t.Errorf("%s partials=%d: score against DWG rose to %.6f from %.6f at the previous, lower "+
-					"partial count; fewer partials must never score better",
-					reg.name, partials, vsDWG.Score, prevDWGScore)
+			if partials == 1 {
+				control = vsRef.PartialLevelRMSEDB
 			}
-			prevDWGScore = vsDWG.Score
+			if partials == modalPartialsDefault && (vsRef.PartialLevelRMSEDB > limits[reg.note] || vsRef.PartialLevelRMSEDB*math.Sqrt2 > control) {
+				t.Errorf("%s default %.2f dB exceeds partial level budget %.2f dB or half the squared control error (control %.2f dB)", reg.name, vsRef.PartialLevelRMSEDB, limits[reg.note], control)
+			}
 		}
 
 		if !sawDefault {

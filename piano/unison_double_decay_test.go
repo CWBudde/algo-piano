@@ -37,9 +37,12 @@ func doubleDecayEnvelope(t *testing.T, model StringModel, note int, bridge float
 	sb.SetKeyDown(note, true)
 	h.Trigger(note, 100)
 
+	// Measure the bridge directly. The independent upper partials have
+	// their own decay even when the unison has no detune.
+	var silentDrive [128]float32
 	out := make([]float32, 0, 48000*seconds)
 	for range 48000 * seconds / 128 {
-		for _, v := range sb.Process(128, h) {
+		for _, v := range sb.processWithBridge(128, h, silentDrive[:]) {
 			if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
 				t.Fatalf("%s note %d, bridge %v: non-finite sample", model, note, bridge)
 			}
@@ -73,8 +76,8 @@ const (
 	maxFlatProlongation = 1.35
 )
 
-// TestBridgeCouplingProducesTwoStageDecay is the load-bearing test of PLAN.md
-// 14.2, and the one the older unison_crossfeed could not have passed at any
+// TestBridgeCouplingProducesTwoStageDecay is the load-bearing test of the
+// bridge coupling term, and the one the older unison_crossfeed could not have passed at any
 // setting.
 //
 // A struck unison does not decay along one exponential. The hammer drives every
@@ -306,8 +309,7 @@ func TestBridgeCouplingIsInertOnSingleStringNotes(t *testing.T) {
 
 // TestBridgeCouplingStaysFiniteBeyondTheClamp keeps the clamp a policy about
 // LEVEL rather than the only thing between the renderer and NaN - the lesson
-// PLAN.md 14.1 recorded about the crossfeed's old bound being an accident of its
-// scale factor.
+// of the modal crossfeed, whose old bound was an accident of its scale factor.
 //
 // The margin here is 5x, where the crossfeed's equivalent test uses 25x, and
 // that is a deliberate trade rather than a weaker claim. maxUnisonCrossfeed

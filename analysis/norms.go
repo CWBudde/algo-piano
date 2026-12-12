@@ -44,49 +44,28 @@ func LegacyNorms() Norms {
 	}
 }
 
-// CalibratedNorms returns the scales used by every profile other than
-// legacy-v1. They were picked from the measured spread of the tracked preset
-// population, not guessed. Twelve presets were rendered against
-// reference/c4.wav (note 60, velocity 118, release after 3.5 s, 48 kHz,
-// decay-dbfs -90, hold 6, min-duration 2.0, max-duration 30): all eight in
-// assets/presets plus the four per-aspect pass outputs under out/passes*.
+// CalibratedNorms uses the complete 12-preset C4 population, including
+// the clean modal calibration. Render with piano-distance --velocity 118
+// --release-after 3.5 at 48 kHz. The eight presets under assets/presets
+// and four historical pass outputs (attack, sustain, sustain-constrained,
+// inharmonicity, all with zero bridge coupling) gave the following ranges
+// before revoicing the DWG fits on 2026-12-12.
 //
-// Eleven of those twelve form the population the scales below are fitted to.
-// The twelfth, assets/presets/modal-calibrated.json, was rendered and measured
-// like the rest and then excluded as degenerate - it comes in at 172 dB
-// spectral, 883 dB/s decay and 204 dB envelope, which is a broken preset
-// rather than a population member, and letting it set the scale would
-// re-saturate everything else.
-//
-// Measured 2026-08-21 on the post-#14 renderer. The DWG treble-collapse fix
-// changed every render, so an earlier calibration measured on the pre-#14
-// renderer does not transfer; two of its values (Decay and AttackCentroid)
-// saturate against the population below and had to be raised.
-//
-//	metric                    raw min-max     legacy -> norm        calibrated -> norm
-//	time                     0.096 - 0.151    0.25: 0.38-0.60       (unchanged)
-//	envelope                 10.1 - 27.9 dB   30.0: 0.34-0.93       (unchanged)
-//	spectral                 47.8 - 68.6 dB   30.0: SATURATED       80.0: 0.60-0.86
-//	decay                    0.62 - 17.1 dB/s 40.0: 0.02-0.43       20.0: 0.03-0.86
-//	partial_level            10.9 - 25.4 dB   12.0: SATURATED       35.0: 0.31-0.73
-//	partial_freq             36.6 - 50.0 cts  50.0: SATURATED       70.0: 0.52-0.71
-//	tristimulus              0.15 - 0.41      0.5:  0.30-0.82       (unchanged)
-//	attack_rise              24.2 - 24.5 ms   20.0: SATURATED       50.0: 0.48-0.49
-//	attack_centroid          0.12 - 1.64 oct  0.5:  SATURATED       2.0:  0.06-0.82
-//	decay_segment            7.5 - 21.4 dB/s  30.0: 0.25-0.71       (unchanged)
-//
-// Time, Envelope, Tristimulus and DecaySegment keep the legacy constants
-// because the population already spans them usefully; recalibrating a norm
-// that works buys nothing and costs comparability.
-//
-// Caveat on attack_rise: raising its norm stops it saturating, but the metric
-// is close to constant across the whole population (24.2 - 24.5 ms), because
-// every candidate rises in about 1 ms against the reference's 25.5 ms. That is
-// a model deficiency, not a normalization one - the synthesized onset is far
-// too abrupt - and no choice of norm creates a gradient the raw metric does
-// not have. The centroid half of the composite is what currently carries the
-// attack term.
+// time .091–.139, envelope 10.87–30.98 dB, spectral 21.26–37.12 dB,
+// decay .486–25.23 dB/s, partial level 10.05–39.57 dB, frequency
+// 32.60–53.23 cents, tristimulus .042–1.047, segmented decay 6.34–21.85,
+// attack rise .018–10.84 ms and centroid .155–1.675 octaves.
+// Retain legacy scales where they give useful headroom, with rounded
+// divisors for formerly saturated or overly compressed components.
 func CalibratedNorms() Norms {
+	return Norms{
+		Time: NormTime, Envelope: 40, Spectral: 45, Decay: 30,
+		PartialLevel: 50, PartialFreq: 65, Tristimulus: 1.25,
+		AttackRise: 15, AttackCentroid: 2, DecaySegment: NormDecaySegment,
+	}
+}
+
+func calibratedAugustNorms() Norms {
 	return Norms{
 		Time:           NormTime,
 		Envelope:       NormEnvelope,
@@ -116,9 +95,9 @@ func CalibratedNorms() Norms {
 const (
 	// NormsLegacy is the frozen legacy-v1 scale. It must never be redefined.
 	NormsLegacy = "legacy"
-	// NormsCalibrated is the population-calibrated scale introduced on
-	// 2026-08-21; see CalibratedNorms for the measurements behind it.
-	NormsCalibrated = "calibrated-2026-08-21"
+	// NormsCalibrated includes the corrected attack and modal voice.
+	NormsCalibrated = "calibrated-2026-12-12"
+	NormsAugust     = "calibrated-2026-08-21"
 	// NormsCustom marks norms that match no named generation, which happens
 	// when a caller builds Weights by hand rather than via WeightsForProfile.
 	NormsCustom = "custom"
@@ -129,6 +108,8 @@ func NormsGeneration(n Norms) string {
 	switch n.resolve() {
 	case LegacyNorms():
 		return NormsLegacy
+	case calibratedAugustNorms():
+		return NormsAugust
 	case CalibratedNorms():
 		return NormsCalibrated
 	default:

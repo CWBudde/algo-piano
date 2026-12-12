@@ -8,6 +8,7 @@ import (
 type ringingGroup interface {
 	resonanceTarget
 	setKeyDown(down bool)
+	damperAmount() float32
 	setSustainAmount(amount float32)
 	injectHammerForce(force float32, strikePos float32)
 	injectCouplingForce(force float32)
@@ -55,9 +56,8 @@ const (
 )
 
 func newRingingStringGroup(sampleRate int, note int, params *Params) *RingingStringGroup {
-	lossGain := float32(0.9998)
+	lossGain, inharmonicity := stringSettings(note, params)
 	highFreqDamping := float32(0.05)
-	inharmonicity := float32(0.0)
 	unisonDetuneScale := float32(1.0)
 	unisonCrossfeed := DefaultUnisonCrossfeed
 	_ = unisonCrossfeed // configured on bank level, kept here for parameter parity.
@@ -66,27 +66,19 @@ func newRingingStringGroup(sampleRate int, note int, params *Params) *RingingStr
 		if params.UnisonDetuneScale >= 0 {
 			unisonDetuneScale = params.UnisonDetuneScale
 		}
-		if params.HighFreqDamping > 0 {
+		if params.HighFreqDamping >= 0 {
 			highFreqDamping = params.HighFreqDamping
-		}
-		if np, ok := params.PerNote[note]; ok && np != nil {
-			if np.Loss > 0.0 && np.Loss <= 1.0 {
-				lossGain = np.Loss
-			}
-			if np.Inharmonicity > 0.0 {
-				inharmonicity = np.Inharmonicity
-			}
 		}
 	}
 
 	freq := midiNoteToFreq(note)
-	detunes, gains := defaultUnisonForNote(note)
+	detunes, gains := unisonForNote(note, params)
 	strings := make([]*StringWaveguide, 0, len(detunes))
 	for i := range detunes {
 		ratio := centsToRatio(detunes[i] * unisonDetuneScale)
 		str := NewStringWaveguide(sampleRate, freq*ratio)
 		str.SetLoopLoss(lossGain, highFreqDamping)
-		str.SetDispersion(inharmonicity)
+		str.initDispersion(inharmonicity)
 		// Piano starts damped unless key is held or sustain pedal is down.
 		str.SetDamper(true)
 		strings = append(strings, str)
@@ -409,7 +401,8 @@ type StringBank struct {
 	// the loop moved in here, which is what every open-loop probe relies on.
 	// A concrete pointer rather than an interface: this is read once per sample
 	// in the hot loop.
-	resonance *ResonanceEngine
+	resonance       *ResonanceEngine
+	sympatheticGain [128]float32
 	// prevMix is the last rendered bridge sample, carried across block
 	// boundaries so the loop delay is one SAMPLE and not one block. It lives on
 	// the bank rather than on the engine because it is bank output, and because
@@ -423,8 +416,13 @@ type StringBank struct {
 	couplingSum [128]float64
 	couplingAbs [128]float64
 	sampleOut   [128]float32
-	outputBuf   []float32
-	modalArena  *modalArena
+	upper       [128]upperPartials
+	// Each struck note builds up independently. Zero means unstruck, a
+	// positive value counts attack samples and -1 preserves a ringing tail
+	// across restrikes until the damper has silenced it.
+	attackAge  [128]int
+	outputBuf  []float32
+	modalArena *modalArena
 }
 
 func sanitizeNoteRange(minNote int, maxNote int) (int, int) {
@@ -549,6 +547,8 @@ func NewStringBank(sampleRate int, params *Params) *StringBank {
 		activeNotes:              make([]int, 0, 128),
 	}
 	for note := sb.minNote; note <= sb.maxNote; note++ {
+		sb.sympatheticGain[note] = sympatheticRadiationGain(note, stringModel)
+		sb.upper[note] = newUpperPartials(sampleRate, note)
 		if stringModel == StringModelModal {
 			g := newModalStringGroup(sampleRate, note, params)
 			sb.modalGroups[note] = g
@@ -954,6 +954,10 @@ func (sb *StringBank) InjectHammerForce(note int, force float32, strikePos float
 		return
 	}
 	g.injectHammerForce(force, strikePos)
+	sb.upper[note].strike(force)
+	if force != 0 && sb.attackAge[note] == 0 {
+		sb.attackAge[note] = 1
+	}
 	sb.markActive(note)
 }
 
@@ -983,11 +987,12 @@ func (sb *StringBank) Process(numFrames int, hammer *HammerExciter) []float32 {
 }
 
 // processWithBridge renders one block. When drive is nil the sympathetic loop is
-// CLOSED: each sample is injected from the previous sample's own bank output. A
+// CLOSED: each sample is injected from the previous sample's bridge mix. A
 // non-nil drive BREAKS the loop and substitutes drive[i] for that output, which
 // is what the open-loop probes in modal_resonance_test.go need in order to
-// measure a response against a known excitation. It is unexported and only ever
-// non-nil from in-package test code, so the render path never allocates it.
+// measure the bridge return against a known excitation. In this case the
+// returned samples are taken at prevMix, before radiation. Only in-package
+// tests supply a drive, so the render path never allocates one.
 func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, drive []float32) []float32 {
 	out := sb.ensureOutputBuffer(numFrames)
 	if numFrames <= 0 {
@@ -1023,6 +1028,16 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 	arena := sb.modalArena
 	arenaBound := modalArenaEnabled && arena != nil && arena.acquire(sb, sb.activeNotes)
 
+	// Total settling time, calibrated against the 25.5 ms 10–90% rise of
+	// reference/c4.wav. The modal core loses more of its initial amplitude
+	// during the rise and needs a longer envelope to reach the same timing.
+	attackSec := 0.049
+	if sb.stringModel == StringModelModal {
+		attackSec = 0.063
+	}
+	attackSamples := maxInt(1, int(attackSec*float64(sb.sampleRate)))
+	attackStep := 1 / float32(attackSamples)
+	tilt := sb.resonance != nil && sb.resonance.perNoteFilter && sb.resonance.injectionGain > 0
 	for i := 0; i < numFrames; i++ {
 		if hammer != nil {
 			hammer.ProcessSample(sb)
@@ -1033,7 +1048,7 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 		if arenaBound {
 			arena.advance()
 		}
-		var mix float32
+		var mix, radiated float32
 		for _, note := range sb.activeNotes {
 			sb.sampleOut[note] = 0
 			g := sb.activeGroup(note)
@@ -1057,8 +1072,31 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			} else {
 				sb.couplingAbs[note] += sf
 			}
+			if u := &sb.upper[note]; u.running {
+				s += u.sample(g.damperAmount())
+			}
+			// Shape the radiated sound only. The physical bridge, coupling
+			// and damper still see the full string signal from first contact.
+			if age := sb.attackAge[note]; age == 0 && tilt {
+				s *= sb.sympatheticGain[note]
+			} else if age > 0 {
+				if age >= attackSamples {
+					sb.attackAge[note] = -1
+				} else {
+					t := float32(age) * attackStep
+					// Smooth rise with a small transient crest (~3%) before
+					// unity. Both terms have zero slope at both endpoints.
+					s *= t * t * t * (4 - 3*t + 14*t*t*(1-t)*(1-t))
+					sb.attackAge[note]++
+				}
+			}
+			radiated += s
 		}
-		out[i] = mix
+		out[i] = radiated
+		if drive != nil {
+			// The open-loop probe measures the return at the bridge tap.
+			out[i] = mix
+		}
 		sb.prevMix = mix
 	}
 
@@ -1077,6 +1115,7 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 		g := sb.activeGroup(note)
 		if g == nil {
 			sb.active[note] = false
+			sb.upper[note].stop()
 			continue
 		}
 		if g.endBlock(sb.blockEnergy[note], numFrames) {
@@ -1085,6 +1124,8 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			continue
 		}
 		sb.active[note] = false
+		sb.upper[note].stop()
+		sb.attackAge[note] = 0
 	}
 	sb.activeNotes = next
 

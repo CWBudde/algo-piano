@@ -14,9 +14,12 @@ import (
 
 // File is the JSON schema for piano presets.
 type File struct {
-	OutputGain *float32 `json:"output_gain"`
-	MinNote    *int     `json:"min_note,omitempty"`
-	MaxNote    *int     `json:"max_note,omitempty"`
+	IRSet      string                  `json:"ir_set,omitempty"`
+	IRSets     map[string]piano.IRPair `json:"ir_sets,omitempty"`
+	Limiter    *piano.LimiterParams    `json:"limiter,omitempty"`
+	OutputGain *float32                `json:"output_gain"`
+	MinNote    *int                    `json:"min_note,omitempty"`
+	MaxNote    *int                    `json:"max_note,omitempty"`
 	// Legacy single-IR fields.
 	IRWavPath string   `json:"ir_wav_path"`
 	IRWetMix  *float32 `json:"ir_wet_mix"`
@@ -44,6 +47,7 @@ type File struct {
 	BridgeCoupling             *float32               `json:"bridge_coupling"`
 	StringModel                *string                `json:"string_model"`
 	ModalPartials              *int                   `json:"modal_partials"`
+	ModalPrior                 *piano.ModalPrior      `json:"modal_prior,omitempty"`
 	ModalGainExponent          *float32               `json:"modal_gain_exponent"`
 	ModalExcitation            *float32               `json:"modal_excitation"`
 	ModalUndampedLoss          *float32               `json:"modal_undamped_loss"`
@@ -60,6 +64,8 @@ type File struct {
 	CouplingMaxNeighbors       *int                   `json:"coupling_max_neighbors"`
 	SoftPedalStrikeOffset      *float32               `json:"soft_pedal_strike_offset"`
 	SoftPedalHardness          *float32               `json:"soft_pedal_hardness"`
+	KeyOffNoiseLevel           *float32               `json:"key_off_noise_level,omitempty"`
+	PedalNoiseLevel            *float32               `json:"pedal_noise_level,omitempty"`
 	AttackNoiseLevel           *float32               `json:"attack_noise_level,omitempty"`
 	AttackNoiseDurationMs      *float32               `json:"attack_noise_duration_ms,omitempty"`
 	AttackNoiseColor           *float32               `json:"attack_noise_color,omitempty"`
@@ -68,10 +74,12 @@ type File struct {
 
 // NoteSetting is a partial note override entry in a preset file.
 type NoteSetting struct {
-	F0             *float32 `json:"f0"`
-	Inharmonicity  *float32 `json:"inharmonicity"`
-	Loss           *float32 `json:"loss"`
-	StrikePosition *float32 `json:"strike_position"`
+	DetuneCents    []float32 `json:"detune_cents,omitempty"`
+	StringGains    []float32 `json:"string_gains,omitempty"`
+	F0             *float32  `json:"f0"`
+	Inharmonicity  *float32  `json:"inharmonicity"`
+	Loss           *float32  `json:"loss"`
+	StrikePosition *float32  `json:"strike_position"`
 }
 
 // LoadJSON loads a preset JSON file and applies it on top of default params.
@@ -92,6 +100,15 @@ func LoadJSON(path string) (*piano.Params, error) {
 	}
 
 	base := filepath.Dir(path)
+	for name, pair := range p.IRSets {
+		if !filepath.IsAbs(pair.Body) {
+			pair.Body = filepath.Join(base, pair.Body)
+		}
+		if !filepath.IsAbs(pair.Room) {
+			pair.Room = filepath.Join(base, pair.Room)
+		}
+		p.IRSets[name] = pair
+	}
 	if p.IRWavPath != "" && !filepath.IsAbs(p.IRWavPath) {
 		p.IRWavPath = filepath.Clean(filepath.Join(base, p.IRWavPath))
 	}
@@ -163,6 +180,32 @@ func ApplyFile(dst *piano.Params, f *File) error {
 	if f.BodyIRWavPath != "" {
 		dst.BodyIRWavPath = strings.TrimSpace(f.BodyIRWavPath)
 	}
+	if f.RoomIRWavPath != "" {
+		dst.RoomIRWavPath = strings.TrimSpace(f.RoomIRWavPath)
+	}
+	if f.IRSets != nil {
+		dst.IRSets = make(map[string]piano.IRPair, len(f.IRSets))
+		for name, pair := range f.IRSets {
+			if strings.TrimSpace(name) == "" || strings.TrimSpace(pair.Body) == "" || strings.TrimSpace(pair.Room) == "" {
+				return fmt.Errorf("ir_sets requires named body and room pairs")
+			}
+			dst.IRSets[name] = pair
+		}
+	}
+	if f.IRSet != "" {
+		pair, ok := dst.IRSets[f.IRSet]
+		if !ok {
+			return fmt.Errorf("unknown ir_set %q", f.IRSet)
+		}
+		dst.IRSet = f.IRSet
+		dst.BodyIRWavPath, dst.RoomIRWavPath = pair.Body, pair.Room
+	}
+	if f.Limiter != nil {
+		if f.Limiter.Ceiling < 0 || f.Limiter.Ceiling > 1 || (f.Limiter.Enabled && f.Limiter.Ceiling == 0) {
+			return fmt.Errorf("enabled limiter requires ceiling in (0,1]")
+		}
+		dst.Limiter = *f.Limiter
+	}
 	if f.BodyIRGain != nil {
 		if *f.BodyIRGain <= 0 {
 			return fmt.Errorf("body_ir_gain must be > 0")
@@ -174,9 +217,6 @@ func ApplyFile(dst *piano.Params, f *File) error {
 			return fmt.Errorf("body_dry_mix must be >= 0")
 		}
 		dst.BodyDryMix = *f.BodyDryMix
-	}
-	if f.RoomIRWavPath != "" {
-		dst.RoomIRWavPath = strings.TrimSpace(f.RoomIRWavPath)
 	}
 	if f.RoomWetMix != nil {
 		if *f.RoomWetMix < 0 {
@@ -264,6 +304,12 @@ func ApplyFile(dst *piano.Params, f *File) error {
 		default:
 			return fmt.Errorf("string_model must be one of dwg|modal")
 		}
+	}
+	if f.ModalPrior != nil {
+		if err := f.ModalPrior.Validate(); err != nil {
+			return err
+		}
+		dst.ModalPrior = f.ModalPrior
 	}
 	if f.ModalPartials != nil {
 		if *f.ModalPartials < 1 || *f.ModalPartials > 32 {
@@ -367,6 +413,18 @@ func ApplyFile(dst *piano.Params, f *File) error {
 		}
 		dst.SoftPedalHardness = *f.SoftPedalHardness
 	}
+	if f.KeyOffNoiseLevel != nil {
+		if *f.KeyOffNoiseLevel < 0 {
+			return fmt.Errorf("key_off_noise_level must be >= 0")
+		}
+		dst.KeyOffNoiseLevel = *f.KeyOffNoiseLevel
+	}
+	if f.PedalNoiseLevel != nil {
+		if *f.PedalNoiseLevel < 0 {
+			return fmt.Errorf("pedal_noise_level must be >= 0")
+		}
+		dst.PedalNoiseLevel = *f.PedalNoiseLevel
+	}
 	if f.AttackNoiseLevel != nil {
 		if *f.AttackNoiseLevel < 0 {
 			return fmt.Errorf("attack_noise_level must be >= 0")
@@ -403,8 +461,18 @@ func ApplyFile(dst *piano.Params, f *File) error {
 		override := f.PerNote[k]
 		np, ok := dst.PerNote[note]
 		if !ok || np == nil {
-			np = &piano.NoteParams{}
+			_, dispersion := piano.StringScale(note)
+			np = &piano.NoteParams{Inharmonicity: dispersion}
 			dst.PerNote[note] = np
+		}
+		if !piano.ValidateUnison(note, override.DetuneCents, override.StringGains) {
+			return fmt.Errorf("per_note[%d] requires one detune (±100 cents) and gain per string, with nonnegative gains summing to one", note)
+		}
+		if override.DetuneCents != nil {
+			np.DetuneCents = append([]float32(nil), override.DetuneCents...)
+		}
+		if override.StringGains != nil {
+			np.StringGains = append([]float32(nil), override.StringGains...)
 		}
 		if override.F0 != nil {
 			if *override.F0 <= 0 {

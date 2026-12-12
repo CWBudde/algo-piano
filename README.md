@@ -18,6 +18,9 @@ go run ./cmd/piano-render --note 69 --sample-rate 44100 --output a4_44k.wav
 # Render with preset JSON (default: assets/presets/default.json)
 go run ./cmd/piano-render --preset assets/presets/default.json --note 60 --output middle-c.wav
 
+# Explicit low-CPU profile (eight modal partials). The v1 default is high-accuracy DWG.
+go run ./cmd/piano-render --profile low-cpu --note 60 --output modal.wav
+
 # Override IR from CLI (takes precedence over preset)
 go run ./cmd/piano-render --preset assets/presets/default.json --ir assets/ir/default_96k.wav --output middle-c-ir.wav
 
@@ -70,9 +73,22 @@ algo-piano/
 └── examples/            # Example code (TODO)
 ```
 
+### Preset controls
+
+Use `ir_set` to select a named entry in `ir_sets`. Each entry supplies
+`body_ir_wav_path` and `room_ir_wav_path` relative to the preset. The selected
+pair takes precedence over individual paths. Within `per_note`, optional
+`detune_cents` and `string_gains` arrays follow string order. MIDI notes below
+40 use one string, 40–69 use two and higher notes use three. Gains must be
+nonnegative and sum to one. The global detune scale still applies.
+
+`key_off_noise_level` and `pedal_noise_level` enable mechanical sounds at
+positive linear levels. Set `"limiter": {"enabled": true, "ceiling": 0.95}`
+for a final per-channel hard clip. All three default off.
+
 ## Implementation Plan
 
-See [PLAN.md](PLAN.md) for the full phase-by-phase implementation plan.
+See [PLAN.md](PLAN.md) for the open work and the order to do it in.
 
 ## Dependencies
 
@@ -94,4 +110,7 @@ From [goal.md](goal.md):
 
 - [goal.md](goal.md) - High-level design and algorithm choices
 - [research.md](research.md) - Literature review and implementation notes
-- [PLAN.md](PLAN.md) - Detailed implementation roadmap
+- [PLAN.md](PLAN.md) - Open work
+- [ARCHITECTURE.md](ARCHITECTURE.md) - Engine design, stability limits and tooling
+- [BENCHMARKS.md](BENCHMARKS.md) - CPU and memory measurements
+- [docs/optimization-workflow.md](docs/optimization-workflow.md) - Fitting pipeline, metrics and the C4 gate

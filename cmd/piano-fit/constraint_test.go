@@ -538,7 +538,7 @@ func TestApplyScoreConstraintsTreatsNonFiniteAsBreach(t *testing.T) {
 // diverged.
 //
 // This is not hypothetical. The repo has a history of resonance loops running
-// away to +Inf (PLAN.md Phase 9.6), and since the auto-stop was made relative
+// away to +Inf (see piano.ResonanceEngine), and since the auto-stop was made relative
 // to the render's own peak a diverged render deliberately runs to its full
 // max-duration instead of being truncated into a short file. A finite
 // reference against an infinite candidate makes analysis.Compare return

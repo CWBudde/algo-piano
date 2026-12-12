@@ -171,9 +171,9 @@ assert equality with no tolerance.
   i.e. the sympathetic path costs about 5% of the ratio and the render still ends 17 dB below
   its own reference window. It used to read 5.06x, which was read at the time as the resonance
   loop being unstable; it was not, it was compounding a plant that was already above unity
-- Both numbers above were re-measured on 2026-08-23 for PLAN.md 14.3, after 14.2 shipped a
-  non-zero `bridge_coupling` default into the params these renders use without re-measuring
-  them. They previously read 0.1270 / 0.1331 in the test file and 0.1275 / 0.1338 here — three
+- Both numbers above were re-measured on 2026-08-23 for the stability margin study, after the
+  bridge coupling change shipped a non-zero `bridge_coupling` default into the params these
+  renders use without re-measuring them. They previously read 0.1270 / 0.1331 in the test file and 0.1275 / 0.1338 here — three
   sites, two renders, no two agreeing. All are superseded by one measurement on one revision.
   **Neither bound moved**: the measured+8% convention would have widened both, and the
   no-loosening rule in `assets/thresholds/c4.json` outranks it
@@ -235,7 +235,7 @@ stringOut[si])`, with the per-string sub-sum spilled by all three reduce variant
   corrected force lands on mode 0 alone rather than being spread over the string's modes, so
   it moves a little energy into the fundamental — redistribution, not growth, which is why
   `applyCrossfeed` claims a correct sign and not a proof of passivity
-- `TestModalUnisonCouplingStaysFiniteBeyondTheClamp` — what PLAN.md 14.1 was actually about:
+- `TestModalUnisonCouplingStaysFiniteBeyondTheClamp` — the point of making the term passive:
   the old bound was an accident of the 0.08, not a property of the term. At 5x and 25x
   `maxUnisonCrossfeed` (written to the bank field, bypassing the clamp) the render must stay
   finite and end quieter than it started. The old form went non-finite at every one of them,
@@ -298,8 +298,8 @@ difference of two noisy fits.
   too, because the injection is distributed over each string's modes through `g.gain` — the
   same shape the string is read through. Note that distributing did **not** tighten the
   crossfeed's own 1.02 tolerance (measured 0.99951–1.00729, the same range as before): that
-  residual comes from the difference form, not from where the force lands, so 14.1's open
-  item stays open
+  residual comes from the difference form, not from where the force lands, and is a
+  known limit of this core
 - `TestBridgeCouplingIsInertOnSingleStringNotes` — the control. Notes below MIDI 40 have one
   string and skip the branch in both cores, so the render is bit-identical at any strength
 - `TestBridgeCouplingStaysFiniteBeyondTheClamp` — finite and still decaying at 2x and 5x the
@@ -360,7 +360,7 @@ against the 0.5 bound for a configuration whose render grew 5x in two minutes.
 ## Cross-core comparisons
 
 - `TestDWGModalDistanceIsBounded` (`core_distance_test.go`) — bounds the objective
-  `analysis.Compare` distance between the DWG and modal cores (PLAN.md 12.4)
+  `analysis.Compare` distance between the DWG and modal cores (ARCHITECTURE.md section 5)
 
 ## External dependency sanity checks
 

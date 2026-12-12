@@ -17,6 +17,8 @@ piano-fit
 # Test output
 *.wav
 !assets/ir/*.wav
+!assets/ir/fitted/c4-best.wav
+!assets/ir/fitted/c4-best-ir-coarse.wav
 *-test.wav
 output.wav
 bench-*.wav

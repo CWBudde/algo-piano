@@ -235,3 +235,39 @@ func TestResonanceGainStaysFiniteBeyondTheClamp(t *testing.T) {
 		}
 	}
 }
+
+// Compare an isolated, unstruck target's radiated output with its actual
+// bridge return. A one-frame render exposes both sides of the feedback tap.
+func TestSympatheticRegisterTilt(t *testing.T) {
+	for _, model := range []StringModel{StringModelDWG, StringModelModal} {
+		recovered := 13.3
+		if model == StringModelModal {
+			recovered = 13
+		}
+		for _, tc := range []struct {
+			note int
+			loss float64
+		}{{21, 45.3}, {36, 38}, {60, 26.1}, {84, 14.2}, {96, 8.3}} {
+			params := blockSizeProbeParams(model)
+			params.MinNote, params.MaxNote = tc.note, tc.note
+			bank, _ := newResonanceProbeBank(params, 48000)
+			bank.SetKeyDown(tc.note, true)
+			drive := make([]float32, 4096)
+			for i := range drive {
+				drive[i] = float32(math.Sin(2 * math.Pi * float64(midiNoteToFreq(tc.note)) * float64(i) / 48000))
+			}
+			bank.processWithBridge(len(drive), nil, drive)
+			var heard, bridge float64
+			for range 1024 {
+				v := float64(bank.Process(1, nil)[0])
+				b := float64(bank.prevMix)
+				heard += v * v
+				bridge += b * b
+			}
+			db := 10 * math.Log10(heard/bridge)
+			if !(math.Abs(db-(tc.loss-recovered)) < 0.01) {
+				t.Errorf("%s note %d: sympathetic correction %.3f dB, want %.1f", model, tc.note, db, tc.loss-recovered)
+			}
+		}
+	}
+}

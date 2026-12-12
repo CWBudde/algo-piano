@@ -11,9 +11,10 @@ The `piano-fit` tool optimizes different parameter groups selected via `--optimi
 | Groups                      | What it optimizes                                                     | IR handling                           |
 | --------------------------- | --------------------------------------------------------------------- | ------------------------------------- |
 | `piano,mix`                 | Piano synthesis knobs (hammer, unison, per-note, output gain, IR mix) | Fixed IR loaded from preset           |
+| `coupling`                  | Five physical coupling knobs shared across notes                      | Fixed IR loaded from preset           |
 | `body-ir,mix`               | Body IR synthesis knobs + mix levels                                  | Generates mono body IR per eval       |
 | `body-ir,room-ir,mix`       | Body + room IR synthesis knobs + mix                                  | Generates body + room IRs per eval    |
-| `piano,body-ir,room-ir,mix` | All knobs jointly                                                     | Generates IRs + optimizes piano knobs |
+| `piano,body-ir,room-ir,mix` | Piano, body, room and mix with fixed inter-note coupling              | Generates IRs + optimizes piano knobs |
 
 The idea: alternate between piano-only and IR stages so each builds on the previous best result.
 
@@ -144,26 +145,23 @@ its preset path are part of the reproducible output.
 
 ## Workflow
 
-### Stage 0: Reset to Clean State
+### Start a clean run
 
-Before starting (or restarting) the optimization pipeline, clear any stale checkpoints and output files. This is necessary whenever the model code or knob definitions have changed, because:
-
-- **Report files contain knob snapshots**: The `*.report.json` files store the optimizer's best knob values by name. If knobs were added, removed, or renamed, a resumed run would start from an incomplete or mismatched state.
-- **Preset files reflect old parameters**: Stage output presets may lack newly added fields (e.g. `attack_noise_level`, `high_freq_damping`) or contain values calibrated for an older model version. Feeding them forward would propagate stale settings.
-- **The optimizer uses `--resume=true` by default**: Without clearing reports, `piano-fit` silently resumes from the old checkpoint rather than exploring the new parameter space.
+Use a fresh output directory to keep old artifacts available for comparison.
 
 ```bash
-# Remove all stage outputs and checkpoints
-rm -f out/stages/stage*.json out/stages/stage*.report.json
-rm -f out/stages/stage*-ir-body.wav out/stages/stage*-ir-room.wav
-rm -f out/stages/final.json
-
-# Verify clean state
-ls out/stages/
-# Should be empty (or contain only non-stage files)
+just fit-c4-stages 600 "$(mktemp -d)"
 ```
 
-After clearing, proceed with Stage 1 using the default preset as the starting point.
+The recipe defaults to `out/stages`. Each stage has its own work directory
+and disables resume. When running `piano-fit` directly, pass `--resume=false`
+to ignore knob snapshots from earlier renderer or parameter versions.
+Each search uses `--fixed-render` to hold velocity at 118 and release at
+3.5 seconds. Presets cannot store these two controls. The joint search
+also enforces the raw spectral ceiling because the legacy score stops
+penalizing spectral differences above 30 dB.
+A body-only fit preserves the fixed room path through rendering and export.
+A room-only fit likewise keeps the body.
 
 ```
 Stage 1: --optimize=piano,mix         (piano knobs, default IR, no resonance)
@@ -178,7 +176,7 @@ Stage 5: --optimize=piano,mix         (final polish with dual IR)
     ↓ final preset
 ```
 
-Each stage's output preset becomes the next stage's input. The preset carries forward all previously optimized parameters.
+Each stage's output preset becomes the next stage's input. Preset fields carry forward. The joint stage initializes the IR generators from their synthesis defaults. Its warm start seeds subsequent swarms from the best joint candidate.
 
 ### Stage 1: Initial Piano Fit
 
@@ -186,6 +184,7 @@ Optimize piano synthesis against reference with the default IR.
 
 ```bash
 go run --tags asm ./cmd/piano-fit \
+    --fixed-render \
     --reference reference/c4.wav \
     --preset assets/presets/default.json \
     --output-preset out/stages/stage1.json \
@@ -194,7 +193,7 @@ go run --tags asm ./cmd/piano-fit \
     --note 60 \
     --time-budget 600 \
     --max-evals 5000 \
-    --workers auto
+    --workers auto --resume=false
 ```
 
 **What this does:** Finds best hammer parameters, per-note tuning (loss, inharmonicity, strike position), output gain, and IR mix levels using the default IR. Resonance is disabled for speed.
@@ -205,6 +204,7 @@ Optimize a short mono body IR using the piano knobs from Stage 1.
 
 ```bash
 go run --tags asm ./cmd/piano-fit \
+    --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage1.json \
     --output-preset out/stages/stage2.json \
@@ -229,6 +229,7 @@ just generate-body-transfer \
     output=out/body-modal-transfer.json
 
 go run --tags asm ./cmd/piano-fit \
+    --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage1.json \
     --output-preset out/stages/stage2.json \
@@ -252,6 +253,7 @@ Re-optimize piano knobs now that we have a better body IR.
 
 ```bash
 go run --tags asm ./cmd/piano-fit \
+    --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage2.json \
     --output-preset out/stages/stage3.json \
@@ -272,9 +274,12 @@ Joint optimization of both IR synthesis and piano parameters.
 
 ```bash
 go run --tags asm ./cmd/piano-fit \
+    --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage3.json \
     --output-preset out/stages/stage4.json \
+    --metric-constraint spectral_rmse_db:30.5152 \
+    --mayfly-warm-start \
     --output-ir out/stages/stage4-ir.wav \
     --optimize piano,body-ir,room-ir,mix \
     --note 60 \
@@ -292,6 +297,7 @@ One more piano-only pass to fine-tune with the joint-optimized IR.
 
 ```bash
 go run --tags asm ./cmd/piano-fit \
+    --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage4.json \
     --output-preset out/stages/final.json \
@@ -302,6 +308,58 @@ go run --tags asm ./cmd/piano-fit \
     --workers auto \
     --resume=false
 ```
+
+## C4 pipeline replay, December 2026
+
+The run used `just fit-c4-stages 600` with a fresh output directory and
+the default seed 1. The time limit applies separately to each stage.
+Parallel workers can finish in a different order between runs. The
+first three stages disable resonance during search. All replay columns
+use the exported WAVs and presets with resonance restored at 48 kHz,
+MIDI 60, velocity 118 and note-off at 3.5 s. The search column is the
+optimizer's in-memory score. Stage 4 changes slightly on export because
+the synthesized stereo room is serialized to WAV.
+
+| Stage | Evaluations | Search | Replay legacy-v1 | Spectral dB | Time RMSE | Envelope dB | Decay error dB/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Shipped gate | — | — | 0.483714 | 28.255 | 0.094978 | 9.503 | 2.134 |
+| 1 Piano and mix | 5,000 | 0.469746 | 0.469418 | 27.148 | 0.075878 | 11.424 | 3.117 |
+| 2 Kirchhoff body and mix | 2,000 | 0.474613 | 0.474017 | 23.985 | 0.099780 | 12.395 | 2.971 |
+| 3 Piano and mix | 5,000 | 0.415283 | 0.415113 | 22.260 | 0.107503 | 7.247 | 0.830 |
+| 4 Joint, warm start | 2,346 | 0.505308 | 0.506947 | 26.818 | 0.087228 | 13.729 | 5.249 |
+| 5 Piano and mix | 3,563 | 0.483890 | 0.483890 | 33.425 | 0.085791 | 9.640 | 0.162 |
+| 3 with all five constraints | 368 | 0.433209 | 0.433209 | 23.647 | 0.10249995 | 8.803 | 0.101 |
+
+The joint search rejected 457 candidates for exceeding 30.5152 dB.
+The final polish improved the joint score but failed the spectral gate.
+Stage 3 improved spectral and envelope error but exceeded the time limit
+of 0.1025. A constrained coordinate search on the stage 3 preset found
+86 improvements over 367 trials following the initial evaluation. It
+ran to its round limit. Assembly and pure Go replays both passed, but
+time RMSE had less than 0.00000006 of margin. Rise error increased from
+0.68 to 3.76 ms. Keep the existing gate preset and thresholds.
+
+To reproduce the constrained check, set `dir` to the stage output directory.
+
+```bash
+go run -tags asm ./cmd/piano-fit --reference reference/c4.wav \
+    --preset "$dir/stage3.json" --output-preset "$dir/constrained.json" \
+    --work-dir "$dir/constrained" --resume=false --fixed-render \
+    --optimize piano,mix --polish-only --polish-evals 400 --polish-rounds 12 \
+    --polish-step 0.02 --polish-min-step 0.00025 \
+    --polish-knobs "$(jq -r '.best_knobs | keys | join(",")' "$dir/stage3.json.report.json")" \
+    --gate-thresholds assets/thresholds/c4.json --time-budget 1800
+just gate-c4 "preset=$dir/constrained.json"
+```
+
+The two targets remain open. To locate the spectral error, split the
+weighted squared differences in `spectralRMSEDBMulti` at 22,050 Hz,
+the Nyquist frequency of the original 44.1 kHz recording. Divide each
+sum by the full bin count and total window weight before taking the
+square root. The stage 3 contributions below and above this boundary
+are 17.59 and 13.65 dB respectively. They combine in quadrature to
+22.26 dB. Both contributions separately exceed 10 dB. The gate uses
+the full spectrum throughout.
 
 ## Preventing Regressions
 
@@ -356,31 +414,55 @@ Currently enforced: `score`, `time_rmse`, `envelope_rmse_db`,
 `attack_rise_diff_ms`, `attack_centroid_rmse_oct`,
 `decay_segment_rmse_db_per_s`) are present as `null` pending calibration.
 
-Thresholds sit at roughly 8-10% above the values measured on 2026-08-21. They
-are a _fence_, not a target: tighten them whenever a fit genuinely improves.
-
-> **Caveat on `spectral_rmse_db`.** The gate checks the _raw dB_ value, which is
-> a real regression signal. The _normalised_ spectral component is not: at
-> ~52.9 dB against `analysis.NormSpectral = 30.0` it saturates, `clamp01` pins it
-> at 1.0, and it therefore contributes a constant to `score` with **no gradient
-> for the optimizer**. Every preset in the repo saturates it (measured
-> population range 47.8-68.6 dB on 2026-08-21).
->
-> This is deliberate for `legacy-v1` and only for `legacy-v1`: the frozen norms
-> are what make every recorded number comparable. The profiles that actually
-> steer the optimizer — `balanced-v2`, `attack-v1`, `decay-v1`,
-> `inharmonicity-v1` — use `analysis.CalibratedNorms()` instead, which raises
-> `Spectral` to 80.0 along with `Decay`, `PartialLevel`, `PartialFreq`,
-> `AttackRise` and `AttackCentroid`. So the gate saturates and the search does
-> not.
+The [double-decay revoice](double-decay-fit.md) tightened all five
+limits with at most 8% headroom. The gate checks raw spectral error.
+At 28.255 dB the revised preset also falls below the frozen 30 dB
+`legacy-v1` clamp. Four of the twelve calibration renders still reach that
+clamp. The other scoring profiles use the December 45 dB scale, which
+covers all twelve. See [the audit](optimizer-audit.md#renderer-and-search-update).
 
 > **Recorded scores are comparable only within a renderer/metric generation.**
 > `analysis/distance.go` changed six times between 2026-02-14 and 2026-08-16
 > (phase detection, normalisation), so numbers written into older
 > `*.report.json` files were produced by a different metric implementation.
-> Separately, the DWG treble-collapse fix (#14) changed every render, so any
-> Phase 8B number measured before it describes a different synthesizer.
-> Re-measure rather than compare across either boundary.
+> Separately, every fix to the renderer changes every render: the DWG
+> treble-collapse fix (#14), the resonator normalisation, the relative auto-stop,
+> the per-sample resonance loop and the unison coupling fix all did. A number
+> measured before any of them describes a different synthesizer.
+> Re-measure rather than compare across such a boundary; the current reference is
+> `just gate-c4` against `assets/thresholds/c4.json`.
+
+> **Historical resonance sensitivity.** On the August renderer the
+> whole range from 0 to 0.002 moves `spectral_rmse_db` by 1.2 dB, and the engine
+> clamps at 0.00037 (`maxResonanceGain`) long before that. The large effect older
+> notes describe was block-rate imaging masking the high band, not resonance.
+
+### How the spectral metric is built
+
+`spectral_rmse_db` samples up to 8 windows across the aligned signal. The
+reference's RMS envelope splits it into attack, sustain and decay, weighted 40%,
+35% and 25%. The same windows also give the ungated per-band values
+`spectral_low_rmse_db` (0-500 Hz), `spectral_mid_rmse_db` (500 Hz-2 kHz) and
+`spectral_high_rmse_db` (2 kHz and up), printed by `piano-distance`,
+`spectral-compare` and `piano-fit`.
+
+### Inspecting one preset by time window and band
+
+`cmd/spectral-compare` shows _where_ in time and frequency a preset is off, which
+a single score cannot:
+
+```bash
+go run -tags asm ./cmd/spectral-compare \
+    --reference reference/c4.wav \
+    --preset assets/presets/fitted-c4-mayfly.json \
+    --note 60 --velocity 118 --release-after 3.5 --sample-rate 48000
+```
+
+It prints peak and RMS levels, aligns the two signals, then gives a band table for
+each of five windows: attack (0-20 ms), early (20-100 ms), sustain (100-500 ms),
+decay (0.5-2 s) and late (2-4 s). Bands with more than 15 dB RMSE are marked
+`<<<`. The optimizer's own metrics follow at the end. The level gap in the header
+is worth a look first: a large one points at the signal chain, not at timbre.
 
 ### Per-stage manual check
 
@@ -501,11 +583,13 @@ The `sustain` pass deliberately gets **no** window: `decay-v1` weights the
 segmented decay metric at 0.55 and its late segment measures out to 5 s, so
 cutting the tail off would remove the very thing the pass is fitting.
 
-`just fit-c4-passes` runs all three and finishes with `legacy-v1` distance
-reports, the only numbers comparable to anything else. Its final artifact is
-`attack` → `inharmonicity`; the `sustain` pass is measured but deliberately not
-chained into it, for the reason in "Measured results" below. The individual
-runs are:
+`just fit-c4-passes` retains `attack.json` as its final artifact and measures
+sustain separately. The inharmonicity pass is retired from this recipe.
+Replaying the saved attack and inharmonicity outputs on the corrected renderer
+(48 kHz, velocity 118, 3.5 s hold, historical zero bridge coupling) moved
+partial frequency error from 35.835 to 34.642 cents, at a spectral cost of
+23.314 to 28.475 dB and a legacy score regression from 0.4952 to 0.5301.
+The standalone pass remains available for reproducing experiments.
 
 ```bash
 # 1. Attack pass on the first 350 ms
@@ -854,6 +938,35 @@ Read that as evidence the 9-D stage runs and produces a populated front, nothing
 more. These numbers were measured on `main`'s renderer with its **absolute**
 −90 dBFS auto-stop; any change to the auto-stop moves all of them.
 
+## Two-machine sustain check (2026-12-12)
+
+Reconstruct sample 17 from the historical attack output with
+`unison_detune_scale=1.75` and `bridge_coupling=0`. Use the original room
+IR. The corrected renderer gives legacy 0.50299060955 and decay 0.34996323.
+The seed fails the previous envelope and decay fences at 14.167 dB and
+7.578 dB/s. Freeze the pre-revoice gate for the comparison (time 0.109,
+envelope 11.62, spectral 78.3, decay 4.19, score 0.568).
+
+Run the same amd64 assembly build on both machines with two workers per
+seed, seeds 1 through 5 in parallel, 180 seconds, 5000 evaluation cap,
+`--pass sustain --score-constraint legacy-v1:0.50299061`, that gate file,
+velocity 118, 48 kHz, release 3.5 s, resume off. The recording hashes matched.
+The search used the December norms and corrected DESMA round budget.
+
+| Seed | Local evals | Local decay | Laptop evals | Laptop decay |
+|---|---:|---:|---:|---:|
+| 1 | 289 | 0.4094 | 540 | 0.4094 |
+| 2 | 248 | infeasible | 518 | 0.3565 |
+| 3 | 286 | 0.5503 | 528 | 0.5209 |
+| 4 | 336 | infeasible | 573 | infeasible |
+| 5 | 288 | 0.5772 | 540 | 0.5467 |
+
+All seven feasible winners scored worse than sample 17. The other three
+failed the floor and a raw fence. Retire this sustain pass from the C4
+shipping chain. These are time-budget results under different concurrent
+loads. They establish no advantage for this recipe across the tested
+machines and seeds. They do not rule out a better point in the box.
+
 ## Deterministic sweep chain: how the 2026-08-22 C4 re-fit was done
 
 The C4 re-fit that closed the widened `spectral_rmse_db` fence was produced by a
@@ -1061,3 +1174,133 @@ go run --tags asm ./cmd/piano-fit \
     --no-resonance \
     --note 60 --time-budget 30 --max-evals 100 --workers auto --resume=false
 ```
+
+## Fit string settings from a recording
+
+Use an isolated note with a clean attack and a sustained decay. Trim unrelated
+sounds and key release before analysis. Run from the repository root.
+
+```sh
+go run ./cmd/piano-string-fit -reference reference/c4.wav -note 60 -string-model dwg > /tmp/c4-string-fit.json
+```
+
+The command writes a deterministic JSON preset fragment to standard output.
+Load it with the existing preset reader or copy the fitted `per_note` entry
+into a working preset. The recording's native sample rate and the measurements
+are included in the same file. No preset or recording is modified.
+
+- `decay_fit` gives the extrapolated T60 from the post-peak RMS slope. DWG
+  `loss` is the retained amplitude per pitch period. With `-string-model modal`
+  the fit uses retention per sample and accounts for default high-frequency
+  damping at the first partial. The fitted `modal_undamped_loss` applies to
+  the whole instrument. Use the recording's sample rate for this modal fit.
+- `dispersion_fit` gives the partial count and stiff-string coefficient B.
+  The fit regresses squared partial frequency divided by squared harmonic
+  order against squared order. At least three usable partials are required.
+  The preset uses `inharmonicity = B / 0.12` from the modal model. This
+  is a starting value for the DWG allpass, whose phase law differs.
+
+Use these settings to initialize a fit. The simple loss estimate omits the
+additional decay from the waveguide filters, unison coupling and radiation.
+
+## Calibrate physical coupling across notes
+
+The `coupling` group enables the physical inter-note graph and fits one set
+of five parameters across the recordings. It leaves the within-note bridge
+coupling and string settings fixed. The default optimization groups are unchanged.
+
+1. Record separate strikes at the same velocity and hold time with the pedal
+   up. Include bass, middle and treble notes and repeated takes. Retain the
+   natural tail, use the same microphones and gain, and keep a second take
+   of each pitch for validation. Reserve additional recordings of octaves,
+   fifths and less closely aligned intervals with the pedal down. Log the
+   MIDI events, including note releases and pedal changes. The example below
+   assumes MIDI velocity 100 and a two-second hold. Supply the WAVs locally.
+2. Start from a preset whose individual notes and radiation chain already
+   match the instrument. Run a joint fit on the isolated recordings.
+   `--notes` renders each pitch separately. Use the same sample rate and
+   block size throughout because the coupling force is applied once per block.
+
+```sh
+go run ./cmd/piano-fit --preset assets/presets/default.json \
+  --optimize coupling --pass none --profile decay-v1 --pass-window 0.1:3.0 \
+  --notes 36,48,60,67,72,84 --aggregate mean-max \
+  --reference-map '36=reference/c2.wav,48=reference/c3.wav,60=reference/c4.wav,67=reference/g4.wav,72=reference/c5.wav,84=reference/c6.wav' \
+  --velocity 100 --release-after 2 --sample-rate 48000 --render-block-size 128 \
+  --no-resonance --match-output-gain=false --resume=false \
+  --seed 1 --workers 1 --max-evals 512 --time-budget 3600 \
+  --work-dir /tmp/coupling-fit --output-preset /tmp/coupling.json \
+  --report /tmp/coupling-report.json
+```
+
+3. Inspect the aggregate and per-note results and the five values in
+   `best_knobs`. The search ranges below describe this fitting group.
+
+| Knob | Search range | What to check |
+| --- | --- | --- |
+| `coupling_amount` | 0–1 | Overall energy transferred. Zero disables the graph. |
+| `coupling_harmonic_falloff` | 0.25–3 | Transfer via higher shared partials versus octaves. |
+| `coupling_detune_sigma_cents` | 4–112 cents, logarithmic | Sensitivity to imperfect partial alignment. |
+| `coupling_distance_exponent` | 0–3 | Relative transfer over short and wide intervals. |
+| `coupling_max_neighbors` | 1–24, integer | Number of retained destinations per source and CPU cost. |
+
+4. Compare the result against the starting preset and a control with
+   `coupling_amount=0` on the held-out strikes. Keep the preset's original
+   resonance setting for all validation renders. For simultaneous intervals,
+   load each preset with `preset.LoadJSON`, instantiate a fresh `piano.NewPiano`,
+   call `SetSustainPedal`, `NoteOn` and `NoteOff` at the logged times and
+   collect `Process(128)` blocks. Compare the mono downmix against the
+   recorded interval with `analysis.Compare` at the same rate. Check the
+   late RMS decay and partial levels after the first key releases. A chord
+   WAV cannot serve as a single-pitch entry in `--reference-map`.
+5. Keep the fit only if held-out mean and worst-note errors improve beyond
+   take-to-take variation and the intervals retain their decay. Compare
+   repeated seeds with identical evaluation counts. If the results are
+   indistinguishable, keep the starting settings. The graph normalizes each
+   source's outgoing weights, so a change in relative edge strength can have
+   little effect on total energy. Save the input file hashes, preset, report,
+   event log, seed, evaluation count and render settings with the comparison.
+
+### Six-note physical coupling calibration
+
+The calibration used Alexander Holm's [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404)
+recordings of C2, A2, C3, C4, C5 and A5 (MIDI 36, 45, 48, 60, 72 and 81).
+Each input was the first 3.5 seconds of the stereo sample at 48 kHz. The
+corresponding render held the note for all 3.5 seconds without pedal or key
+release. Layer v13 at velocity 100 supplied the fit. Layers v14 and v15 at
+velocities 108 and 118 supplied validation at the same pitches.
+
+Starting from `assets/presets/default.json`, use the coupling command above
+with the six MIDI numbers and their matching v13 WAVs. Set
+`--velocity 100 --min-duration 3.5 --max-duration 3.5 --release-after 3.5`,
+`--pass-window 0.1:3.5 --search halton --seed 1 --max-evals 32 --workers 2`.
+The fit disables sympathetic resonance. For validation, restore it in all
+three arms and change only inter-note coupling relative to the starting
+preset. Compare the original static graph, coupling switched off and the
+fitted physical graph. The score is the same windowed `decay-v1` distance
+for each note. Lower is better. The joint objective weights the six-note
+mean by 75% and the worst note by 25%.
+
+The 32 evaluations included the initial physical graph and 31 Halton
+points. The Halton scores spanned just 0.00000155. The lowest score
+(0.515332187) used amount 0.2265625, harmonic falloff 1.3930041, detune
+sigma 92.93455 cents, distance exponent 0.12390671 and 10 neighbours.
+
+| Layer | Coupling | Mean | Worst | Joint |
+| --- | --- | ---: | ---: | ---: |
+| v13 fit | Static | 0.439479319 | 0.742892478 | 0.515332609 |
+| v13 fit | Off | 0.439479123 | 0.742892045 | 0.515332353 |
+| v13 fit | Physical | 0.439478917 | 0.742891998 | 0.515332187 |
+| v14 validation | Static | 0.437296821 | 0.731818774 | 0.510927309 |
+| v14 validation | Off | 0.437299406 | 0.731820313 | 0.510929633 |
+| v14 validation | Physical | 0.437298439 | 0.731818902 | 0.510928555 |
+| v15 validation | Static | 0.436264067 | 0.707567002 | 0.504089801 |
+| v15 validation | Off | 0.436269425 | 0.707564045 | 0.504093080 |
+| v15 validation | Physical | 0.436269351 | 0.707566418 | 0.504093618 |
+
+**Retain static coupling.** The physical graph's small training advantage
+reversed on both held-out velocities for mean and joint error. The worst
+note improved only on v15. The single seed and isolated strikes provide
+little evidence for choosing particular edge weights. These files contain
+no simultaneously played intervals or repeated takes at a fixed velocity,
+so transfer under the pedal and repeatability remain unmeasured.

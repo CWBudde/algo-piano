@@ -29,6 +29,7 @@ func main() {
 	releaseAfter := flag.Float64("release-after", 0.12, "Send NoteOff after this many seconds in auto-decay mode")
 	sampleRate := flag.Int("sample-rate", 48000, "Render sample rate in Hz")
 	presetPath := flag.String("preset", "assets/presets/default.json", "Preset JSON file path")
+	profile := flag.String("profile", "", "Optional core profile: low-cpu or high-accuracy")
 	irPath := flag.String("ir", "", "IR WAV path override (optional)")
 	output := flag.String("output", "output.wav", "Output WAV file path")
 	flag.Parse()
@@ -42,8 +43,18 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error loading preset %q: %v\n", *presetPath, err)
 		os.Exit(1)
 	}
+	if *profile != "" {
+		if err := params.SetProfile(*profile); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	}
 	if *irPath != "" {
-		params.IRWavPath = *irPath
+		if params.RoomIRWavPath != "" {
+			params.RoomIRWavPath = *irPath
+		} else {
+			params.IRWavPath = *irPath
+		}
 	}
 	// Fall back to the shipped IR as the *room* stage of the radiation path.
 	// The legacy single-IR field is only used when the caller or preset set it

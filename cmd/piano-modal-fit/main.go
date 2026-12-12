@@ -21,6 +21,8 @@ import (
 )
 
 type knobSet struct {
+	// Effective modal force is this value times modalCrossfeedScale.
+	UnisonCrossfeed   float64 `json:"unison_crossfeed"`
 	ModalPartials     int     `json:"modal_partials"`
 	ModalGainExponent float64 `json:"modal_gain_exponent"`
 	ModalExcitation   float64 `json:"modal_excitation"`
@@ -90,7 +92,7 @@ var matchWindows = []windowSpec{
 	{name: "decay", startS: 0.45, endS: 2.4, weight: 0.25},
 }
 
-const modalKnobDims = 5
+const modalKnobDims = 6
 
 func main() {
 	basePreset := flag.String("preset", "assets/presets/default.json", "DWG reference preset JSON path")
@@ -418,14 +420,14 @@ func refineLocally(base *piano.Params, start knobSet, startScore float64, notes 
 			}
 		}
 
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials + stepPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation,
 			ModalUndampedLoss: best.ModalUndampedLoss,
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials - stepPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation,
@@ -433,14 +435,14 @@ func refineLocally(base *piano.Params, start knobSet, startScore float64, notes 
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
 
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent + stepExp,
 			ModalExcitation:   best.ModalExcitation,
 			ModalUndampedLoss: best.ModalUndampedLoss,
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent - stepExp,
 			ModalExcitation:   best.ModalExcitation,
@@ -448,14 +450,14 @@ func refineLocally(base *piano.Params, start knobSet, startScore float64, notes 
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
 
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation + stepExcite,
 			ModalUndampedLoss: best.ModalUndampedLoss,
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation - stepExcite,
@@ -463,14 +465,14 @@ func refineLocally(base *piano.Params, start knobSet, startScore float64, notes 
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
 
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation,
 			ModalUndampedLoss: best.ModalUndampedLoss + stepUndamped,
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation,
@@ -478,14 +480,14 @@ func refineLocally(base *piano.Params, start knobSet, startScore float64, notes 
 			ModalDampedLoss:   best.ModalDampedLoss,
 		}))
 
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation,
 			ModalUndampedLoss: best.ModalUndampedLoss,
 			ModalDampedLoss:   best.ModalDampedLoss + stepDamped,
 		}))
-		try(normalizeKnobs(knobSet{
+		try(normalizeKnobs(knobSet{UnisonCrossfeed: best.UnisonCrossfeed,
 			ModalPartials:     best.ModalPartials,
 			ModalGainExponent: best.ModalGainExponent,
 			ModalExcitation:   best.ModalExcitation,
@@ -493,6 +495,11 @@ func refineLocally(base *piano.Params, start knobSet, startScore float64, notes 
 			ModalDampedLoss:   best.ModalDampedLoss - stepDamped,
 		}))
 
+		for _, sign := range []float64{-1, 1} {
+			next := best
+			next.UnisonCrossfeed += sign * .004 * math.Pow(.55, float64(round))
+			try(normalizeKnobs(next))
+		}
 		stepPartials = maxInt(1, stepPartials/2)
 		stepExp *= 0.55
 		stepExcite *= 0.55
@@ -513,6 +520,7 @@ func initialKnobs(p *piano.Params) knobSet {
 		}
 	}
 	return normalizeKnobs(knobSet{
+		UnisonCrossfeed:   float64(p.UnisonCrossfeed),
 		ModalPartials:     p.ModalPartials,
 		ModalGainExponent: float64(p.ModalGainExponent),
 		ModalExcitation:   float64(p.ModalExcitation),
@@ -528,6 +536,7 @@ func normalizeKnobs(k knobSet) knobSet {
 	if k.ModalPartials > 20 {
 		k.ModalPartials = 20
 	}
+	k.UnisonCrossfeed = clamp(k.UnisonCrossfeed, 0, .02)
 	k.ModalGainExponent = clamp(k.ModalGainExponent, 0.4, 3.2)
 	k.ModalExcitation = clamp(k.ModalExcitation, 0.2, 4.0)
 	k.ModalUndampedLoss = clamp(k.ModalUndampedLoss, 0.4, 2.4)
@@ -543,6 +552,7 @@ func knobsToNormalized(k knobSet) []float64 {
 		normalizeUnit(k.ModalExcitation, 0.2, 4.0),
 		normalizeUnit(k.ModalUndampedLoss, 0.4, 2.4),
 		normalizeUnit(k.ModalDampedLoss, 0.4, 3.2),
+		normalizeUnit(k.UnisonCrossfeed, 0, .02),
 	}
 }
 
@@ -563,6 +573,7 @@ func knobsFromNormalized(pos []float64) knobSet {
 		ModalGainExponent: get(1, 0.4, 3.2, false),
 		ModalExcitation:   get(2, 0.2, 4.0, false),
 		ModalUndampedLoss: get(3, 0.4, 2.4, false),
+		UnisonCrossfeed:   get(5, 0, .02, false),
 		ModalDampedLoss:   get(4, 0.4, 3.2, false),
 	})
 }
@@ -579,6 +590,7 @@ func applyModalKnobs(p *piano.Params, k knobSet) {
 		return
 	}
 	k = normalizeKnobs(k)
+	p.UnisonCrossfeed = float32(k.UnisonCrossfeed)
 	p.ModalPartials = k.ModalPartials
 	p.ModalGainExponent = float32(k.ModalGainExponent)
 	p.ModalExcitation = float32(k.ModalExcitation)
@@ -705,126 +717,7 @@ func finalizeOutputParams(base *piano.Params, knobs knobSet, presetResonance boo
 }
 
 func writePreset(path string, p *piano.Params) error {
-	if p == nil {
-		return errors.New("nil params")
-	}
-	type noteEntry struct {
-		F0             float32 `json:"f0,omitempty"`
-		Inharmonicity  float32 `json:"inharmonicity,omitempty"`
-		Loss           float32 `json:"loss,omitempty"`
-		StrikePosition float32 `json:"strike_position,omitempty"`
-	}
-	type out struct {
-		OutputGain                 float32              `json:"output_gain"`
-		MinNote                    int                  `json:"min_note"`
-		MaxNote                    int                  `json:"max_note"`
-		IRWavPath                  string               `json:"ir_wav_path,omitempty"`
-		IRWetMix                   float32              `json:"ir_wet_mix"`
-		IRDryMix                   float32              `json:"ir_dry_mix"`
-		IRGain                     float32              `json:"ir_gain"`
-		BodyIRWavPath              string               `json:"body_ir_wav_path,omitempty"`
-		BodyIRGain                 float32              `json:"body_ir_gain"`
-		BodyDryMix                 float32              `json:"body_dry_mix"`
-		RoomIRWavPath              string               `json:"room_ir_wav_path,omitempty"`
-		RoomWetMix                 float32              `json:"room_wet_mix"`
-		RoomGain                   float32              `json:"room_gain"`
-		ResonanceEnabled           bool                 `json:"resonance_enabled"`
-		ResonanceGain              float32              `json:"resonance_gain"`
-		ResonancePerNoteFilter     bool                 `json:"resonance_per_note_filter"`
-		HammerStiffnessScale       float32              `json:"hammer_stiffness_scale"`
-		HammerExponentScale        float32              `json:"hammer_exponent_scale"`
-		HammerDampingScale         float32              `json:"hammer_damping_scale"`
-		HammerInitialVelocityScale float32              `json:"hammer_initial_velocity_scale"`
-		HammerContactTimeScale     float32              `json:"hammer_contact_time_scale"`
-		HighFreqDamping            float32              `json:"high_freq_damping,omitempty"`
-		UnisonDetuneScale          float32              `json:"unison_detune_scale"`
-		UnisonCrossfeed            float32              `json:"unison_crossfeed"`
-		BridgeCoupling             float32              `json:"bridge_coupling"`
-		StringModel                string               `json:"string_model"`
-		ModalPartials              int                  `json:"modal_partials"`
-		ModalGainExponent          float32              `json:"modal_gain_exponent"`
-		ModalExcitation            float32              `json:"modal_excitation"`
-		ModalUndampedLoss          float32              `json:"modal_undamped_loss"`
-		ModalDampedLoss            float32              `json:"modal_damped_loss"`
-		CouplingEnabled            bool                 `json:"coupling_enabled"`
-		CouplingOctaveGain         float32              `json:"coupling_octave_gain"`
-		CouplingFifthGain          float32              `json:"coupling_fifth_gain"`
-		CouplingMaxForce           float32              `json:"coupling_max_force"`
-		CouplingMode               string               `json:"coupling_mode"`
-		CouplingAmount             float32              `json:"coupling_amount"`
-		CouplingHarmonicFalloff    float32              `json:"coupling_harmonic_falloff"`
-		CouplingDetuneSigmaCents   float32              `json:"coupling_detune_sigma_cents"`
-		CouplingDistanceExponent   float32              `json:"coupling_distance_exponent"`
-		CouplingMaxNeighbors       int                  `json:"coupling_max_neighbors"`
-		SoftPedalStrikeOffset      float32              `json:"soft_pedal_strike_offset"`
-		SoftPedalHardness          float32              `json:"soft_pedal_hardness"`
-		AttackNoiseLevel           float32              `json:"attack_noise_level,omitempty"`
-		AttackNoiseDurationMs      float32              `json:"attack_noise_duration_ms,omitempty"`
-		AttackNoiseColor           float32              `json:"attack_noise_color,omitempty"`
-		PerNote                    map[string]noteEntry `json:"per_note,omitempty"`
-	}
-
-	o := out{
-		OutputGain:                 p.OutputGain,
-		MinNote:                    p.MinNote,
-		MaxNote:                    p.MaxNote,
-		IRWavPath:                  p.IRWavPath,
-		IRWetMix:                   p.IRWetMix,
-		IRDryMix:                   p.IRDryMix,
-		IRGain:                     p.IRGain,
-		BodyIRWavPath:              p.BodyIRWavPath,
-		BodyIRGain:                 p.BodyIRGain,
-		BodyDryMix:                 p.BodyDryMix,
-		RoomIRWavPath:              p.RoomIRWavPath,
-		RoomWetMix:                 p.RoomWetMix,
-		RoomGain:                   p.RoomGain,
-		ResonanceEnabled:           p.ResonanceEnabled,
-		ResonanceGain:              p.ResonanceGain,
-		ResonancePerNoteFilter:     p.ResonancePerNoteFilter,
-		HammerStiffnessScale:       p.HammerStiffnessScale,
-		HammerExponentScale:        p.HammerExponentScale,
-		HammerDampingScale:         p.HammerDampingScale,
-		HammerInitialVelocityScale: p.HammerInitialVelocityScale,
-		HammerContactTimeScale:     p.HammerContactTimeScale,
-		HighFreqDamping:            p.HighFreqDamping,
-		UnisonDetuneScale:          p.UnisonDetuneScale,
-		UnisonCrossfeed:            p.UnisonCrossfeed,
-		BridgeCoupling:             p.BridgeCoupling,
-		StringModel:                string(p.StringModel),
-		ModalPartials:              p.ModalPartials,
-		ModalGainExponent:          p.ModalGainExponent,
-		ModalExcitation:            p.ModalExcitation,
-		ModalUndampedLoss:          p.ModalUndampedLoss,
-		ModalDampedLoss:            p.ModalDampedLoss,
-		CouplingEnabled:            p.CouplingEnabled,
-		CouplingOctaveGain:         p.CouplingOctaveGain,
-		CouplingFifthGain:          p.CouplingFifthGain,
-		CouplingMaxForce:           p.CouplingMaxForce,
-		CouplingMode:               string(p.CouplingMode),
-		CouplingAmount:             p.CouplingAmount,
-		CouplingHarmonicFalloff:    p.CouplingHarmonicFalloff,
-		CouplingDetuneSigmaCents:   p.CouplingDetuneSigmaCents,
-		CouplingDistanceExponent:   p.CouplingDistanceExponent,
-		CouplingMaxNeighbors:       p.CouplingMaxNeighbors,
-		SoftPedalStrikeOffset:      p.SoftPedalStrikeOffset,
-		SoftPedalHardness:          p.SoftPedalHardness,
-		AttackNoiseLevel:           p.AttackNoiseLevel,
-		AttackNoiseDurationMs:      p.AttackNoiseDurationMs,
-		AttackNoiseColor:           p.AttackNoiseColor,
-		PerNote:                    map[string]noteEntry{},
-	}
-	for note, np := range p.PerNote {
-		if np == nil {
-			continue
-		}
-		o.PerNote[strconv.Itoa(note)] = noteEntry{
-			F0:             np.F0,
-			Inharmonicity:  np.Inharmonicity,
-			Loss:           np.Loss,
-			StrikePosition: np.StrikePosition,
-		}
-	}
-	return writeJSON(path, o)
+	return preset.WriteJSON(path, p)
 }
 
 func writeJSON(path string, v any) error {

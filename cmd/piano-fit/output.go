@@ -7,13 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/cwbudde/algo-piano/analysis"
 	"github.com/cwbudde/algo-piano/irsynth"
 	"github.com/cwbudde/algo-piano/piano"
+	"github.com/cwbudde/algo-piano/preset"
 )
 
 type bodyTransferReport struct {
@@ -70,11 +69,8 @@ type runReport struct {
 	// mayfly default, so every report written before the samplers existed
 	// stays a valid mayfly report.
 	SearchMode string `json:"search_mode,omitempty"`
-	// EvalsPerIteration is the per-iteration evaluation cost the mayfly rounds
-	// actually reported, as opposed to the NPop+NPopF the round-length
-	// derivation assumes. The two disagree by roughly 2.3x at the default
-	// population, which is why the measured value is worth recording: it is
-	// the number that says how much of a round actually ran.
+	// EvalsPerIteration includes population initialization amortized
+	// across the completed iterations of every round.
 	EvalsPerIteration float64 `json:"evals_per_iteration,omitempty"`
 
 	// Polish carries the deterministic polish-stage summary, when it ran.
@@ -185,22 +181,25 @@ func writeOutputs(req outputRequest) error {
 		bodyIRPath := base + "-body" + ext
 		roomIRPath := base + "-room" + ext
 
-		bodyIR, bodyGain, err := bodyIRForWAV(req.bestBodyIR, p.BodyIRGain)
-		if err != nil {
-			return err
+		prepareIRPaths(p, req.bestBodyIR, req.bestRoomIRL)
+		if len(req.bestBodyIR) > 0 {
+			bodyIR, bodyGain, err := bodyIRForWAV(req.bestBodyIR, p.BodyIRGain)
+			if err != nil {
+				return err
+			}
+			if err := writeMonoFloat32WAV(bodyIRPath, bodyIR, req.sampleRate); err != nil {
+				return err
+			}
+			p.BodyIRWavPath = bodyIRPath
+			p.BodyIRGain = bodyGain
 		}
-		if err := writeMonoFloat32WAV(bodyIRPath, bodyIR, req.sampleRate); err != nil {
-			return err
-		}
-		if err := writeStereoWAV(roomIRPath, req.bestRoomIRL, req.bestRoomIRR, req.sampleRate); err != nil {
-			return err
-		}
+		if len(req.bestRoomIRL) > 0 {
+			if err := writeStereoWAV(roomIRPath, req.bestRoomIRL, req.bestRoomIRR, req.sampleRate); err != nil {
+				return err
+			}
 
-		p.BodyIRWavPath = bodyIRPath
-		p.BodyIRGain = bodyGain
-		p.RoomIRWavPath = roomIRPath
-		// Clear legacy IR path since we use dual-IR now.
-		p.IRWavPath = ""
+			p.RoomIRWavPath = roomIRPath
+		}
 	}
 
 	if err := writePresetJSON(req.outputPreset, p); err != nil {
@@ -409,174 +408,10 @@ func sanitizeNonFinite(v reflect.Value) {
 }
 
 func writePresetJSON(path string, p *piano.Params) error {
-	type noteEntry struct {
-		F0             float32 `json:"f0,omitempty"`
-		Inharmonicity  float32 `json:"inharmonicity,omitempty"`
-		Loss           float32 `json:"loss,omitempty"`
-		StrikePosition float32 `json:"strike_position,omitempty"`
-	}
-	type out struct {
-		OutputGain    float32 `json:"output_gain,omitempty"`
-		MinNote       int     `json:"min_note"`
-		MaxNote       int     `json:"max_note"`
-		IRWavPath     string  `json:"ir_wav_path,omitempty"`
-		IRWetMix      float32 `json:"ir_wet_mix,omitempty"`
-		IRDryMix      float32 `json:"ir_dry_mix,omitempty"`
-		IRGain        float32 `json:"ir_gain,omitempty"`
-		BodyIRWavPath string  `json:"body_ir_wav_path,omitempty"`
-		BodyIRGain    float32 `json:"body_ir_gain,omitempty"`
-		BodyDryMix    float32 `json:"body_dry_mix,omitempty"`
-		RoomIRWavPath string  `json:"room_ir_wav_path,omitempty"`
-		RoomWetMix    float32 `json:"room_wet_mix,omitempty"`
-		RoomGain      float32 `json:"room_gain,omitempty"`
-		// No omitempty: a preset that deliberately disables resonance must say
-		// so, otherwise the key vanishes and reloading falls back to the
-		// piano.Params default rather than the value that was written.
-		ResonanceEnabled bool `json:"resonance_enabled"`
-		// No omitempty either, and for the sharper version of the same reason:
-		// DefaultResonanceGain is NON-ZERO, so zero is a meaningful
-		// value - "resonance enabled, contributing nothing". With omitempty
-		// that zero vanishes on write and reloading resurrects it as the
-		// default, so the written preset stops reproducing the candidate the
-		// fitter evaluated. cmd/piano-modal-fit has always written this field
-		// unconditionally; this serialiser was the one that disagreed.
-		ResonanceGain              float32 `json:"resonance_gain"`
-		ResonancePerNoteFilter     bool    `json:"resonance_per_note_filter,omitempty"`
-		HammerStiffnessScale       float32 `json:"hammer_stiffness_scale,omitempty"`
-		HammerExponentScale        float32 `json:"hammer_exponent_scale,omitempty"`
-		HammerDampingScale         float32 `json:"hammer_damping_scale,omitempty"`
-		HammerInitialVelocityScale float32 `json:"hammer_initial_velocity_scale,omitempty"`
-		HammerContactTimeScale     float32 `json:"hammer_contact_time_scale,omitempty"`
-		HighFreqDamping            float32 `json:"high_freq_damping,omitempty"`
-		UnisonDetuneScale          float32 `json:"unison_detune_scale,omitempty"`
-		UnisonCrossfeed            float32 `json:"unison_crossfeed,omitempty"`
-		// No omitempty, for the same reason as ResonanceEnabled above and
-		// unlike its neighbours: DefaultBridgeCoupling is NON-ZERO, so zero is
-		// a meaningful value a preset can hold - every fitted preset in
-		// assets/presets deliberately does, until PLAN.md 17.1 re-voices them.
-		// With omitempty that zero vanishes on write and reloading resurrects
-		// it as 0.035, so the preset would stop reproducing the candidate the
-		// fitter actually evaluated.
-		BridgeCoupling           float32              `json:"bridge_coupling"`
-		SoftPedalStrikeOffset    float32              `json:"soft_pedal_strike_offset,omitempty"`
-		SoftPedalHardness        float32              `json:"soft_pedal_hardness,omitempty"`
-		AttackNoiseLevel         float32              `json:"attack_noise_level,omitempty"`
-		AttackNoiseDurationMs    float32              `json:"attack_noise_duration_ms,omitempty"`
-		AttackNoiseColor         float32              `json:"attack_noise_color,omitempty"`
-		StringModel              string               `json:"string_model,omitempty"`
-		ModalPartials            int                  `json:"modal_partials,omitempty"`
-		ModalGainExponent        float32              `json:"modal_gain_exponent,omitempty"`
-		ModalExcitation          float32              `json:"modal_excitation,omitempty"`
-		ModalUndampedLoss        float32              `json:"modal_undamped_loss,omitempty"`
-		ModalDampedLoss          float32              `json:"modal_damped_loss,omitempty"`
-		CouplingEnabled          bool                 `json:"coupling_enabled"`
-		CouplingOctaveGain       float32              `json:"coupling_octave_gain,omitempty"`
-		CouplingFifthGain        float32              `json:"coupling_fifth_gain,omitempty"`
-		CouplingMaxForce         float32              `json:"coupling_max_force,omitempty"`
-		CouplingMode             string               `json:"coupling_mode,omitempty"`
-		CouplingAmount           float32              `json:"coupling_amount,omitempty"`
-		CouplingHarmonicFalloff  float32              `json:"coupling_harmonic_falloff,omitempty"`
-		CouplingDetuneSigmaCents float32              `json:"coupling_detune_sigma_cents,omitempty"`
-		CouplingDistanceExponent float32              `json:"coupling_distance_exponent,omitempty"`
-		CouplingMaxNeighbors     int                  `json:"coupling_max_neighbors,omitempty"`
-		PerNote                  map[string]noteEntry `json:"per_note,omitempty"`
-	}
-
-	o := out{
-		OutputGain:                 p.OutputGain,
-		MinNote:                    p.MinNote,
-		MaxNote:                    p.MaxNote,
-		IRWavPath:                  presetIRPath(path, p.IRWavPath),
-		IRWetMix:                   p.IRWetMix,
-		IRDryMix:                   p.IRDryMix,
-		IRGain:                     p.IRGain,
-		BodyIRWavPath:              presetIRPath(path, p.BodyIRWavPath),
-		BodyIRGain:                 p.BodyIRGain,
-		BodyDryMix:                 p.BodyDryMix,
-		RoomIRWavPath:              presetIRPath(path, p.RoomIRWavPath),
-		RoomWetMix:                 p.RoomWetMix,
-		RoomGain:                   p.RoomGain,
-		ResonanceEnabled:           p.ResonanceEnabled,
-		ResonanceGain:              p.ResonanceGain,
-		ResonancePerNoteFilter:     p.ResonancePerNoteFilter,
-		HammerStiffnessScale:       p.HammerStiffnessScale,
-		HammerExponentScale:        p.HammerExponentScale,
-		HammerDampingScale:         p.HammerDampingScale,
-		HammerInitialVelocityScale: p.HammerInitialVelocityScale,
-		HammerContactTimeScale:     p.HammerContactTimeScale,
-		HighFreqDamping:            p.HighFreqDamping,
-		UnisonDetuneScale:          p.UnisonDetuneScale,
-		UnisonCrossfeed:            p.UnisonCrossfeed,
-		BridgeCoupling:             p.BridgeCoupling,
-		SoftPedalStrikeOffset:      p.SoftPedalStrikeOffset,
-		SoftPedalHardness:          p.SoftPedalHardness,
-		AttackNoiseLevel:           p.AttackNoiseLevel,
-		AttackNoiseDurationMs:      p.AttackNoiseDurationMs,
-		AttackNoiseColor:           p.AttackNoiseColor,
-		StringModel:                string(p.StringModel),
-		ModalPartials:              p.ModalPartials,
-		ModalGainExponent:          p.ModalGainExponent,
-		ModalExcitation:            p.ModalExcitation,
-		ModalUndampedLoss:          p.ModalUndampedLoss,
-		ModalDampedLoss:            p.ModalDampedLoss,
-		CouplingEnabled:            p.CouplingEnabled,
-		CouplingOctaveGain:         p.CouplingOctaveGain,
-		CouplingFifthGain:          p.CouplingFifthGain,
-		CouplingMaxForce:           p.CouplingMaxForce,
-		CouplingMode:               string(p.CouplingMode),
-		CouplingAmount:             p.CouplingAmount,
-		CouplingHarmonicFalloff:    p.CouplingHarmonicFalloff,
-		CouplingDetuneSigmaCents:   p.CouplingDetuneSigmaCents,
-		CouplingDistanceExponent:   p.CouplingDistanceExponent,
-		CouplingMaxNeighbors:       p.CouplingMaxNeighbors,
-		PerNote:                    map[string]noteEntry{},
-	}
-	keys := make([]int, 0, len(p.PerNote))
-	for k := range p.PerNote {
-		keys = append(keys, k)
-	}
-	sort.Ints(keys)
-	for _, k := range keys {
-		np := p.PerNote[k]
-		if np == nil {
-			continue
-		}
-		o.PerNote[strconv.Itoa(k)] = noteEntry{
-			F0:             np.F0,
-			Inharmonicity:  np.Inharmonicity,
-			Loss:           np.Loss,
-			StrikePosition: np.StrikePosition,
-		}
-	}
-	return writeJSON(path, o)
+	return preset.WriteJSON(path, p)
 }
 
-func presetIRPath(presetPath string, irPath string) string {
-	irPath = strings.TrimSpace(irPath)
-	if irPath == "" {
-		return ""
-	}
-
-	presetDir := filepath.Dir(presetPath)
-	presetDirAbs, err := filepath.Abs(presetDir)
-	if err != nil {
-		return irPath
-	}
-
-	irAbs := irPath
-	if !filepath.IsAbs(irAbs) {
-		irAbs, err = filepath.Abs(irAbs)
-		if err != nil {
-			return irPath
-		}
-	}
-
-	rel, err := filepath.Rel(presetDirAbs, irAbs)
-	if err != nil {
-		return irPath
-	}
-	return filepath.ToSlash(rel)
-}
+func presetIRPath(path, ir string) string { return preset.RelativeIRPath(path, ir) }
 
 func writeJSON(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

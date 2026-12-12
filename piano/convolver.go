@@ -94,7 +94,7 @@ func NewSoundboardConvolver(sampleRate int) *SoundboardConvolver {
 // The input length is arbitrary and need not be a multiple of the partition
 // size: successive calls form one continuous stream, and the output for a given
 // sample does not depend on how the caller chunked it. See convolver_stream.go
-// for the two paths this takes and why the partSize-aligned one is untouched.
+// for the early partitions and convolver_late.go for the delayed tail.
 func (c *SoundboardConvolver) Process(input []float32) []float32 {
 	output := make([]float32, len(input)*2)
 	if len(input) == 0 {

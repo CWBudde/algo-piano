@@ -23,6 +23,7 @@ type Hammer struct {
 	baseContactMax    int
 	baseContactMin    int
 	contactSamples    int
+	releaseSamples    int
 	inContact         bool
 
 	pos     float32
@@ -75,6 +76,9 @@ func (h *Hammer) SetHardnessScale(scale float32) {
 		scale = 1.2
 	}
 	h.stiffness = h.baseStiff * scale
+	// Softer felt unloads gradually near separation. Taper the force
+	// over the fraction of the contact interval lost to reduced hardness.
+	h.releaseSamples = int(float32(h.contactMaxSamples) * (1 - scale))
 	h.exponent = h.baseExp * (0.90 + 0.10*scale)
 }
 
@@ -143,6 +147,11 @@ func (h *Hammer) Step(stringDisp float32) float32 {
 	if !isFinite(force) {
 		h.inContact = false
 		return 0
+	}
+
+	if left := h.contactMaxSamples - h.contactSamples; h.releaseSamples > 0 && left <= h.releaseSamples {
+		t := float32(left-1) / float32(h.releaseSamples)
+		force *= t * t * (3 - 2*t)
 	}
 
 	acc := -force / h.mass

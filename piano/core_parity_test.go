@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Cross-core behaviour parity for PLAN.md 12.4: the sustain pedal and the
+// Cross-core behaviour parity: the sustain pedal and the
 // coupling graph have to steer the DWG and the modal core in the SAME
 // DIRECTION, even though the two cores do not produce the same audio.
 //
@@ -168,7 +168,7 @@ func TestCouplingModeOrderingParityAcrossCores(t *testing.T) {
 	// Absolute ordering inside each core: static > physical > off. The
 	// cross-core comparison further down only proves that the two cores AGREE
 	// on a ranking, so it would still pass if both of them regressed to rank
-	// physical above static. That is the ordering PLAN.md 12.4 documents, so it
+	// physical above static. That is the ordering ARCHITECTURE.md documents, so it
 	// gets pinned per core rather than being inferred from the agreement.
 	//
 	// The gap is wide in the measured columns above — static sits 5.6x (DWG)

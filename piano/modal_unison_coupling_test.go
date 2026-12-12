@@ -103,7 +103,7 @@ var modalMultiStringNotes = []int{45, 52, 60, 72}
 // The bound is 1.02 rather than 1.0. That was long attributed to the corrected
 // force landing on mode 0 alone instead of being distributed over the string's
 // modes, moving a little energy from the upper partials into the fundamental.
-// That explanation was tested in PLAN.md 14.2 and is WRONG: the force IS
+// That explanation was tested and is WRONG: the force IS
 // distributed over the modes now, and these ratios did not move. The residual
 // is a property of the difference form on modal state - Jensen's inequality closes on delay-line
 // samples but not here - so applyCrossfeed still claims a correct sign rather
@@ -132,8 +132,8 @@ func TestModalUnisonCouplingDoesNotPumpTheBank(t *testing.T) {
 	}
 }
 
-// TestModalUnisonCouplingStaysFiniteBeyondTheClamp is what the item in PLAN.md
-// 14.1 was actually about: with the old form the bound was an accident of the
+// TestModalUnisonCouplingStaysFiniteBeyondTheClamp is the point of making
+// the term passive: with the old form the bound was an accident of the
 // 0.08 scale rather than a property of the term, and maxUnisonCrossfeed - the
 // value NewStringBank clamps to, i.e. the largest a preset can reach - already
 // sat past it.

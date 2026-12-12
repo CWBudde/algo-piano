@@ -106,51 +106,57 @@ func processInCallbacks(fn func([]float32) []float32, input []float32) {
 	}
 }
 
-// BenchmarkSoundboardConvolverPartitionSize sweeps the partition size at a
-// fixed one-second IR, driving the convolver with 128-frame calls throughout.
-//
-// A callback shorter than the partition no longer pads a partition out and
-// throws most of its output away — it is buffered, and the samples the caller
-// asks for before their partition closes come from the head/tail split in
-// convolver_stream.go. So a larger partition really does amortize its FFTs over
-// more audio here, at a price: each committed partition costs two FFT
-// round-trips instead of one (the main stage plus the h[partSize:] tail stage)
-// while covering partSize frames rather than 128, and every off-grid sample
-// pays partSize multiply-accumulates for the head. That puts FFT break-even at
-// partition 256; measured, 512 and 1024 pull clear for a one-second room IR,
-// 256 lands slightly the wrong side of break-even, and 64 costs twice 128.
-// BENCHMARKS.md carries the numbers.
+// Compare the former uniform implementation and production split using
+// identical callback sizes, warmed history and total audio per iteration.
 func BenchmarkSoundboardConvolverPartitionSize(b *testing.B) {
-	input := benchmarkInput(convolverBenchAudioFrames)
-	ir := benchmarkIR(48000)
-	for _, part := range []int{64, 128, 256, 512, 1024} {
-		b.Run(fmt.Sprintf("part%d", part), func(b *testing.B) {
-			c := NewSoundboardConvolver(48000)
-			c.partSize = part
-			c.SetIR(ir, ir)
-			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				processInCallbacks(c.Process, input)
-			}
-		})
-	}
+	benchmarkPartitionSizes(b, 48000, true)
 }
 
-// BenchmarkBodyConvolverPartitionSize is the mono equivalent, at the shorter IR
-// length a body response actually uses.
 func BenchmarkBodyConvolverPartitionSize(b *testing.B) {
+	benchmarkPartitionSizes(b, 8192, false)
+}
+
+func benchmarkPartitionSizes(b *testing.B, taps int, stereo bool) {
 	input := benchmarkInput(convolverBenchAudioFrames)
-	ir := benchmarkIR(8192)
-	for _, part := range []int{64, 128, 256, 512, 1024} {
-		b.Run(fmt.Sprintf("part%d", part), func(b *testing.B) {
-			c := NewBodyConvolver(48000)
-			c.partSize = part
-			c.SetIR(ir)
+	ir := benchmarkIR(taps)
+	for _, part := range []int{64, 128, 256, 512, 1024, 0} {
+		name := fmt.Sprintf("part%d", part)
+		if part == 0 {
+			name = "nonuniform"
+		}
+		b.Run(name, func(b *testing.B) {
+			uniform := func() *olaLane {
+				lane, err := newUniformLane(ir, part)
+				if err != nil {
+					b.Fatal(err)
+				}
+				return lane
+			}
+			var process func([]float32) []float32
+			if stereo {
+				c := NewSoundboardConvolver(48000)
+				if part == 0 {
+					c.SetIR(ir, ir)
+				} else {
+					c.left, c.right = uniform(), uniform()
+					c.stream.configure(part, c.left, c.right)
+				}
+				process = c.Process
+			} else {
+				c := NewBodyConvolver(48000)
+				if part == 0 {
+					c.SetIR(ir)
+				} else {
+					c.lane = uniform()
+					c.stream.configure(part, c.lane)
+				}
+				process = c.Process
+			}
+			processInCallbacks(process, input)
 			b.ReportAllocs()
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				processInCallbacks(c.Process, input)
+				processInCallbacks(process, input)
 			}
 		})
 	}

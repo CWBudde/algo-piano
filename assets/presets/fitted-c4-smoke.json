@@ -1,6 +1,6 @@
 {
   "output_gain": 1,
-  "ir_wav_path": "assets/ir/default_96k.wav",
+  "ir_wav_path": "../ir/default_96k.wav",
   "ir_wet_mix": 0.91825265,
   "ir_gain": 1.0723412,
   "resonance_enabled": true,
@@ -11,9 +11,9 @@
   "hammer_damping_scale": 1.2174098,
   "hammer_initial_velocity_scale": 0.9780756,
   "hammer_contact_time_scale": 0.8942127,
-  "unison_detune_scale": 0.8201058,
-  "unison_crossfeed": 0.00016304111,
-  "bridge_coupling": 0.0,
+  "unison_detune_scale": 1.0536852,
+  "unison_crossfeed": 0,
+  "bridge_coupling": 0.04,
   "soft_pedal_strike_offset": 0.08,
   "soft_pedal_hardness": 0.78,
   "per_note": {
@@ -24,7 +24,7 @@
     },
     "60": {
       "inharmonicity": 0.09424487,
-      "loss": 0.99853516,
+      "loss": 0.9998,
       "strike_position": 0.18340495
     },
     "88": {

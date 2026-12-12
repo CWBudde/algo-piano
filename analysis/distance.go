@@ -95,8 +95,9 @@ func CompareWithOptions(reference []float64, candidate []float64, sampleRate int
 		return m
 	}
 
-	ref := trimLeadingSilence(reference, 1e-6)
-	cand := trimLeadingSilence(candidate, 1e-6)
+	// Use a relative threshold so output gain cannot shift a gradual onset.
+	ref := trimLeadingSilence(reference, rms1(reference)*1e-5)
+	cand := trimLeadingSilence(candidate, rms1(candidate)*1e-5)
 	if len(ref) == 0 || len(cand) == 0 {
 		m.Score = 1.0
 		m.Similarity = 0.0
@@ -365,6 +366,10 @@ func dominantComponent(components []Component) string {
 }
 
 func trimLeadingSilence(x []float64, threshold float64) []float64 {
+	// Preserve invalid renders for the metric and constraint diagnostics.
+	if math.IsNaN(threshold) || math.IsInf(threshold, 0) {
+		return x
+	}
 	for i := 0; i < len(x); i++ {
 		if math.Abs(x[i]) > threshold {
 			return x[i:]

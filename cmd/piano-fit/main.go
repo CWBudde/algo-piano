@@ -65,7 +65,7 @@ func main() {
 	outputPreset := flag.String("output-preset", "assets/presets/fitted-c4.json", "Path to write best fitted preset JSON")
 	reportPath := flag.String("report", "", "Optional report JSON path (default: <output-preset>.report.json)")
 	workDir := flag.String("work-dir", "out/fit", "Directory for temporary candidates")
-	optimize := flag.String("optimize", "piano,mix", "Comma-separated knob groups to optimize: piano, body-ir, room-ir, mix")
+	optimize := flag.String("optimize", "piano,mix", "Comma-separated knob groups to optimize: piano, coupling, body-ir, room-ir, mix")
 	note := flag.Int("note", 60, "MIDI note to fit")
 	notesFlag := flag.String("notes", "", "Comma-separated MIDI notes to fit jointly, e.g. \"48,60\" (empty uses --note). "+
 		"CAVEAT: piano.defaultUnisonForNote buckets notes as <40 (1 string), <70 (2 strings, -/+1.8 cents) and >=70 "+
@@ -74,6 +74,7 @@ func main() {
 	referenceMap := flag.String("reference-map", "", "Per-note reference WAVs, e.g. \"48=reference/c3.wav,60=reference/c4.wav\" (wins over --reference)")
 	aggregateFlag := flag.String("aggregate", "mean", "Multi-note objective aggregation: mean|max|mean-max")
 	noteWeights := flag.String("note-weights", "", "Per-note aggregate weights, e.g. \"48=1,60=2\" (empty means uniform)")
+	fixedRender := flag.Bool("fixed-render", false, "Keep --velocity and --release-after fixed throughout the search, including on resume")
 	velocity := flag.Int("velocity", 118, "MIDI velocity for rendering during fit")
 	releaseAfter := flag.Float64("release-after", 3.5, "Seconds before NoteOff for each evaluation render")
 	sampleRate := flag.Int("sample-rate", 48000, "Render/analysis sample rate")
@@ -103,15 +104,7 @@ func main() {
 	cpuProfile := flag.String("cpuprofile", "", "Write CPU profile to file")
 	mayflyVariant := flag.String("mayfly-variant", "desma", "Mayfly variant: ma|desma|olce|eobbma|gsasma|mpma|aoblmoa")
 	mayflyPop := flag.Int("mayfly-pop", 10, "Male and female population size per Mayfly run")
-	mayflyRoundEvals := flag.Int("mayfly-round-evals", 240, "Target eval budget per Mayfly round. "+
-		"NOTE: the iteration count derived from it assumes a round costs NPop+NPopF evals per iteration, which "+
-		"undercounts crossover offspring, mutants and DESMA elites by roughly 2.3x at the default population. "+
-		"Use --mayfly-iters to set the count directly; the run report records the measured cost as evals_per_iteration")
-
-	// --search and the --mayfly-* overrides below come from the optimizer
-	// audit. Every one of them defaults to the behaviour this tool had before
-	// the audit, so a run that sets none of them reproduces every tracked
-	// report exactly — the same invariant --score-constraint carries.
+	mayflyRoundEvals := flag.Int("mayfly-round-evals", 240, "Target evaluation budget including initial populations, offspring, mutants and DESMA elites")
 	searchFlag := flag.String("search", string(searchMayfly), "Where candidate positions come from: mayfly|random|halton. "+
 		"The two samplers are control conditions, not fitting modes: a stochastic search that cannot beat a "+
 		"low-discrepancy sequence at the same eval budget is not paying for itself. They feed the same objective, "+
@@ -120,9 +113,7 @@ func main() {
 		"sweep's sequence is a different, unscrambled one unless --sweep-joint-scramble is given")
 	tracePath := flag.String("trace", "", "Write a JSONL convergence trace, one record per evaluation "+
 		"{eval, t_sec, worker, aggregate, best}. Empty disables tracing")
-	mayflyIters := flag.Int("mayfly-iters", 0, "Iterations per Mayfly round (0 derives it from --mayfly-round-evals). "+
-		"The derivation undercounts the real per-iteration eval cost, so rounds are truncated mid-search and their "+
-		"annealing schedule never completes")
+	mayflyIters := flag.Int("mayfly-iters", 0, "Iterations per Mayfly round (0 derives it from --mayfly-round-evals)")
 	mayflyWarmStart := flag.Bool("mayfly-warm-start", false, "Seed each Mayfly round's swarm with the current best "+
 		"candidate (one male, one female) instead of starting from a uniformly random population. Without it, "+
 		"--preset chaining, --resume and every previous round's progress bypass the search itself")
@@ -393,6 +384,11 @@ func main() {
 		groups,
 		*matchOutputGainFlag,
 	)
+	if *fixedRender {
+		defs, initCand = filterKnobs(defs, initCand, func(name string) bool {
+			return name != "render.velocity" && name != "render.release_after"
+		})
+	}
 	// --resume is deliberately ignored in sweep mode: a stale checkpoint would
 	// silently move the sweep's baseline off --preset, and the baseline is the
 	// point every sensitivity span and the constrained set are measured

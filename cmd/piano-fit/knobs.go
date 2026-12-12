@@ -68,9 +68,9 @@ type irConfigs struct {
 const modalBodyGroup = "body-transfer"
 
 // parseOptimizeGroups parses a comma-separated string of group names.
-// Valid groups: piano, body-ir, room-ir, mix.
+// Valid groups: piano, coupling, body-ir, room-ir, mix.
 func parseOptimizeGroups(raw string) (map[string]bool, error) {
-	valid := map[string]bool{"piano": true, "body-ir": true, "room-ir": true, "mix": true}
+	valid := map[string]bool{"piano": true, "coupling": true, "body-ir": true, "room-ir": true, "mix": true}
 	groups := make(map[string]bool)
 	for _, s := range strings.Split(raw, ",") {
 		s = strings.TrimSpace(s)
@@ -78,7 +78,7 @@ func parseOptimizeGroups(raw string) (map[string]bool, error) {
 			continue
 		}
 		if !valid[s] {
-			return nil, fmt.Errorf("unknown optimize group %q (valid: piano, body-ir, room-ir, mix)", s)
+			return nil, fmt.Errorf("unknown optimize group %q (valid: piano, coupling, body-ir, room-ir, mix)", s)
 		}
 		groups[s] = true
 	}
@@ -163,6 +163,16 @@ func initCandidate(
 		addKnob(knobDef{Name: "attack_noise_color", Min: -12.0, Max: 0.0}, float64(base.AttackNoiseColor))
 		addKnob(knobDef{Name: "render.velocity", Min: 40, Max: 127, IsInt: true}, float64(baseVelocity))
 		addKnob(knobDef{Name: "render.release_after", Min: 0.2, Max: 3.5}, baseReleaseAfter)
+	}
+
+	// One graph shared by every target. Keep this separate from piano so
+	// existing fits retain their original search space and coupling mode.
+	if groups["coupling"] {
+		addKnob(knobDef{Name: "coupling_amount", Min: 0, Max: 1}, float64(base.CouplingAmount))
+		addKnob(knobDef{Name: "coupling_harmonic_falloff", Min: 0.25, Max: 3}, float64(base.CouplingHarmonicFalloff))
+		addKnob(knobDef{Name: "coupling_detune_sigma_cents", Min: 4, Max: 112, LogScale: true}, float64(base.CouplingDetuneSigmaCents))
+		addKnob(knobDef{Name: "coupling_distance_exponent", Min: 0, Max: 3}, float64(base.CouplingDistanceExponent))
+		addKnob(knobDef{Name: "coupling_max_neighbors", Min: 1, Max: 24, IsInt: true}, float64(base.CouplingMaxNeighbors))
 	}
 
 	// Body IR group knobs.
@@ -276,6 +286,18 @@ func applyCandidate(
 			params.UnisonDetuneScale = float32(v)
 		case "unison_crossfeed":
 			params.UnisonCrossfeed = float32(v)
+		case "coupling_amount":
+			params.CouplingEnabled = true
+			params.CouplingMode = piano.CouplingModePhysical
+			params.CouplingAmount = float32(v)
+		case "coupling_harmonic_falloff":
+			params.CouplingHarmonicFalloff = float32(v)
+		case "coupling_detune_sigma_cents":
+			params.CouplingDetuneSigmaCents = float32(v)
+		case "coupling_distance_exponent":
+			params.CouplingDistanceExponent = float32(v)
+		case "coupling_max_neighbors":
+			params.CouplingMaxNeighbors = int(math.Round(v))
 		case "attack_noise_level":
 			params.AttackNoiseLevel = float32(v)
 		case "attack_noise_duration_ms":

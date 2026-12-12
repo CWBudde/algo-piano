@@ -189,10 +189,14 @@ func filterKnobsForPass(defs []knobDef, c candidate, spec passSpec) ([]knobDef, 
 	if spec.isNone() || len(spec.Allow) == 0 {
 		return defs, c
 	}
+	return filterKnobs(defs, c, func(name string) bool { return knobAllowed(name, spec.Allow) })
+}
+
+func filterKnobs(defs []knobDef, c candidate, keep func(string) bool) ([]knobDef, candidate) {
 	outDefs := make([]knobDef, 0, len(defs))
 	outVals := make([]float64, 0, len(defs))
 	for i, d := range defs {
-		if !knobAllowed(d.Name, spec.Allow) {
+		if !keep(d.Name) {
 			continue
 		}
 		outDefs = append(outDefs, d)

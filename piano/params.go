@@ -17,6 +17,9 @@ const (
 
 // Params holds all preset parameters.
 type Params struct {
+	IRSet   string
+	IRSets  map[string]IRPair
+	Limiter LimiterParams
 	PerNote map[int]*NoteParams
 
 	OutputGain float32
@@ -60,6 +63,7 @@ type Params struct {
 	BridgeCoupling    float32
 	StringModel       StringModel
 	ModalPartials     int
+	ModalPrior        *ModalPrior
 	ModalGainExponent float32
 	ModalExcitation   float32
 	ModalUndampedLoss float32
@@ -82,6 +86,10 @@ type Params struct {
 	SoftPedalStrikeOffset float32
 	SoftPedalHardness     float32
 
+	// Linear amplitudes before body and room radiation. Zero disables each.
+	KeyOffNoiseLevel float32
+	PedalNoiseLevel  float32
+
 	// Hammer attack noise: broadband felt-impact noise burst at note onset.
 	AttackNoiseLevel      float32 // Amplitude relative to hammer force (0 = off)
 	AttackNoiseDurationMs float32 // Duration of noise burst in ms (typically 1-5)
@@ -90,6 +98,8 @@ type Params struct {
 
 // NoteParams holds parameters for a specific note.
 type NoteParams struct {
+	DetuneCents    []float32
+	StringGains    []float32
 	F0             float32
 	Inharmonicity  float32
 	Loss           float32
@@ -134,14 +144,13 @@ const (
 // The loop's stability ceiling therefore sits somewhere around 3x this value,
 // not the 8-20x that restoring mid-register level would need, so there is no
 // room to compensate with a scalar. Raising it is a separate change that has to
-// come with a mechanism that widens the loop's margin, not just more gain. See
-// the Phase 9.6 notes in PLAN.md.
+// come with a mechanism that widens the loop's margin, not just more gain.
 //
-// RAISED 0.00018 -> 0.00025 on 2026-08-23 by the PLAN.md 14.3 margin study, and
+// RAISED 0.00018 -> 0.00025 on 2026-08-23 by a stability margin study, and
 // the table above is superseded: it was measured on a plant that was itself
 // above unity, which is why 0.00018 reads as "flat (1.75)" there rather than as
 // a decay. The mechanism the paragraph above demanded did arrive - the unison
-// coupling fix of 14.1/14.2, which returned the loop to a real ceiling - so this
+// coupling fix, which returned the loop to a real ceiling - so this
 // is that separate change, not a knob turn.
 //
 // It is a +2.9 dB move and it changes NO shipped voice. Every preset under
@@ -152,19 +161,9 @@ const (
 // see shippedResonanceGain in resonance_growth_test.go, which had to name the
 // discrepancy to explain what it was testing.
 //
-// WHAT THE STUDY ACTUALLY FOUND, because it is not what 14.3 predicted. That
-// item read the shipped 0.00025 as "3.7x under the ceiling, worth about +11 dB"
-// of spendable headroom. Measured, the critical gain is G* = 0.000741 (44.1 kHz
-// binds; see maxResonanceGain for the full table), so 0.00025 sits 2.96x under
-// it. That ratio IS the safety margin, not headroom on top of one: spending it
-// to reach the cliff would leave a margin of 1.0x. The +11 dB is not available
-// and the claim is retracted rather than banked. This value is G*/3 and
-// maxResonanceGain is G*/2, both fixed before the numbers were in.
-//
-// Register-dependent level is untouched by any of this. The normalisation cost
-// -45.3 dB at A0 against -8.3 at MIDI 96, and no scalar has that shape; closing
-// it needs wider resonator bandwidths, more partials or per-target injection
-// scaling. That is deliberately not this change.
+// The keyboard scale changes the loop response. See maxResonanceGain
+// for the updated margin at both sample rates. sympatheticRadiationGain
+// restores the register balance outside this feedback path.
 const DefaultResonanceGain = float32(0.00025)
 
 // DefaultUnisonCrossfeed is how strongly the strings of a unison are coupled to
@@ -207,7 +206,7 @@ const DefaultUnisonCrossfeed = float32(0.0008)
 // inside 30 s.
 //
 // BECAUSE THIS DEFAULT IS NON-ZERO, zero is a meaningful value a preset can
-// hold, and every FITTED preset in assets/presets holds it until PLAN.md 17.1
+// hold, and every FITTED preset in assets/presets holds it until PLAN.md 4.1
 // re-voices them - which is what keeps gate-c4 rendering exactly as before.
 // Anything that serialises this field must therefore write it even when it is
 // zero; see the omitempty note in cmd/piano-fit/output.go.
@@ -217,7 +216,7 @@ const DefaultUnisonCrossfeed = float32(0.0008)
 // would leave the feature inert everywhere it can be heard. It is also the
 // default --preset for piano-render, piano-fit, piano-modal-fit, piano-distance
 // and opt-bench, so those measure and fit against the corrected renderer, which
-// is the order PLAN.md's working-order gate asks for.
+// is the order PLAN.md's working order asks for.
 const DefaultBridgeCoupling = float32(0.035)
 
 // NewDefaultParams creates default parameters.
@@ -269,4 +268,16 @@ func NewDefaultParams() *Params {
 		AttackNoiseDurationMs:      2.5,
 		AttackNoiseColor:           -3.0,
 	}
+}
+
+// IRPair identifies a matched body and room recording.
+type IRPair struct {
+	Body string `json:"body_ir_wav_path"`
+	Room string `json:"room_ir_wav_path"`
+}
+
+// LimiterParams configures a final hard ceiling in linear amplitude.
+type LimiterParams struct {
+	Enabled bool    `json:"enabled"`
+	Ceiling float32 `json:"ceiling"`
 }

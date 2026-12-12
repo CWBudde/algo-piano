@@ -12,6 +12,8 @@ type Piano struct {
 	resonance     *ResonanceEngine
 	sustainAmount float32
 	softPedal     bool
+	keyOffNoise   mechanicalBurst
+	pedalNoise    mechanicalBurst
 	// irMixExplicit records that SetIRMix was called, so the radiation mix must
 	// be taken from the dual-IR params verbatim instead of remapping the
 	// deprecated single-IR params.
@@ -102,6 +104,8 @@ func NewPiano(sampleRate int, maxPolyphony int, params *Params) *Piano {
 		sampleRate:    sampleRate,
 		params:        params,
 		keys:          newKeyStateTracker(),
+		keyOffNoise:   newMechanicalBurst(sampleRate, 0.025, 2200, 0x729ea182),
+		pedalNoise:    newMechanicalBurst(sampleRate, 0.060, 500, 0x51d4a961),
 		hammerExciter: NewHammerExciter(sampleRate, params),
 		ringing:       NewRingingState(sampleRate, params),
 		bodyConvolver: NewBodyConvolver(sampleRate),
@@ -180,6 +184,9 @@ func (p *Piano) KeyDown(note int) {
 
 // NoteOff releases a note.
 func (p *Piano) NoteOff(note int) {
+	if p.params != nil && p.ringing.bank.noteInRange(note) && p.keys.keyDown[note] {
+		p.keyOffNoise.trigger(p.params.KeyOffNoiseLevel, 1)
+	}
 	p.keys.NoteOff(note)
 	p.ringing.SetKeyDown(note, false)
 }
@@ -200,12 +207,19 @@ func (p *Piano) SetSustainPedal(down bool) {
 // half-pedal where the dampers only rest partly on the strings.
 func (p *Piano) SetSustainPedalAmount(amount float32) {
 	amount = clampf(amount, 0, 1)
+	if p.params != nil {
+		delta := amount - p.sustainAmount
+		p.pedalNoise.trigger(p.params.PedalNoiseLevel, maxf(delta, -delta))
+	}
 	p.sustainAmount = amount
 	p.ringing.SetSustainAmount(amount)
 }
 
 // SetSoftPedal sets una corda / soft pedal state (true = down, false = up).
 func (p *Piano) SetSoftPedal(down bool) {
+	if p.params != nil && down != p.softPedal {
+		p.pedalNoise.trigger(p.params.PedalNoiseLevel, 1)
+	}
 	p.softPedal = down
 	p.hammerExciter.SetSoftPedal(down)
 }
@@ -322,7 +336,10 @@ func (p *Piano) SetIRMix(bodyDry, bodyGain, roomWet, roomGain float32) {
 func (p *Piano) Process(numFrames int) []float32 {
 	monoMix := p.ringing.Process(numFrames, p.hammerExciter)
 
-	// Signal flow: string bank → body convolver (mono→mono) → room convolver (mono→stereo)
+	// Mechanical events radiate through body and room, outside the bridge loop.
+	p.keyOffNoise.mix(monoMix)
+	p.pedalNoise.mix(monoMix)
+
 	bodyMono := p.bodyConvolver.Process(monoMix)
 	stereoRoom := p.roomConvolver.Process(bodyMono)
 
@@ -348,5 +365,19 @@ func (p *Piano) Process(numFrames int) []float32 {
 		stereoOutput[i*2+1] = r * outGain
 	}
 
+	// The safety ceiling applies to the complete mix, including output gain.
+	if p.params != nil && p.params.Limiter.Enabled {
+		ceiling := p.params.Limiter.Ceiling
+		if !(ceiling > 0 && ceiling <= 1) {
+			ceiling = 1 // Direct API callers can bypass preset validation.
+		}
+		for i, x := range stereoOutput {
+			if !isFinite(x) {
+				stereoOutput[i] = 0
+				continue
+			}
+			stereoOutput[i] = clampf(x, -ceiling, ceiling)
+		}
+	}
 	return stereoOutput
 }

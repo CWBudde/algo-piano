@@ -26,14 +26,15 @@ func main() {
 	sr := *sampleRate
 
 	// Read reference.
-	refRaw, _, err := fitcommon.ReadWAVMono(*refPath)
+	refRaw, refRate, err := fitcommon.ReadWAVMono(*refPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ref: %v\n", err)
 		os.Exit(1)
 	}
-	ref := make([]float64, len(refRaw))
-	for i, v := range refRaw {
-		ref[i] = float64(v)
+	ref, err := fitcommon.ResampleIfNeeded(refRaw, refRate, sr)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "resample reference: %v\n", err)
+		os.Exit(1)
 	}
 	fmt.Printf("Reference: %d frames @ %d Hz (%.2fs)\n", len(ref), sr, float64(len(ref))/float64(sr))
 

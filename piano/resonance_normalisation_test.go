@@ -15,7 +15,7 @@ import (
 // is a 1/f0 law, and summed over the three partials of filterResonanceDrive it
 // reached 183x at A0 against 2.6x at C7. The bass emphasis pushed the aggregate
 // sympathetic loop past unity with the sustain pedal held and made the DWG core
-// diverge; see the Phase 9.6 notes in PLAN.md. Nothing else in the suite
+// diverge; see DefaultResonanceGain. Nothing else in the suite
 // measures this filter directly, so without this test the normalisation could
 // silently regress and only surface as a runaway forty seconds into a render.
 //
@@ -168,7 +168,7 @@ const maxDWGResonanceLongRenderGrowth = 1.5
 // engine for 45 s with sympathetic resonance on and the sustain pedal held, and
 // requires the output not to grow.
 //
-// This is the regression test the Phase 9.6 defect did not have. The
+// This is the regression test that divergence did not have. The
 // unnormalised noteResonator bank put the aggregate sympathetic loop gain above
 // unity with all 88 groups undamped, and the resulting growth was slow enough
 // to hide behind the 4 s renders of TestLongRenderHasNoNaNOrInf. Measured

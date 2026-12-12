@@ -54,3 +54,33 @@ func TestWriteOutputsPreservesHotBodyIRResponse(t *testing.T) {
 		}
 	}
 }
+
+func TestSingleIRStagePreservesFixedResponse(t *testing.T) {
+	for _, body := range []bool{true, false} {
+		dir := t.TempDir()
+		p := piano.NewDefaultParams()
+		p.BodyIRWavPath = filepath.Join(dir, "fixed-body.wav")
+		p.RoomIRWavPath = filepath.Join(dir, "fixed-room.wav")
+		req := outputRequest{outputIR: filepath.Join(dir, "out.wav"), outputPreset: filepath.Join(dir, "out.json"), sampleRate: 48000, bestParams: p}
+		if body {
+			req.bestBodyIR = []float32{1}
+		} else {
+			req.bestRoomIRL = []float32{1}
+			req.bestRoomIRR = []float32{1}
+		}
+		prepareIRPaths(p, req.bestBodyIR, req.bestRoomIRL)
+		if (p.BodyIRWavPath == "") != body || (p.RoomIRWavPath == "") == body {
+			t.Fatalf("incorrect evaluation paths %q %q", p.BodyIRWavPath, p.RoomIRWavPath)
+		}
+		if err := writeOutputs(req); err != nil {
+			t.Fatal(err)
+		}
+		loaded, err := preset.LoadJSON(req.outputPreset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if body && loaded.RoomIRWavPath != filepath.Join(dir, "fixed-room.wav") || !body && loaded.BodyIRWavPath != filepath.Join(dir, "fixed-body.wav") {
+			t.Fatalf("lost fixed response %q %q", loaded.BodyIRWavPath, loaded.RoomIRWavPath)
+		}
+	}
+}

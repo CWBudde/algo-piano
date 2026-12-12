@@ -122,8 +122,8 @@ func renderNoteMono(model StringModel, note int, velocity int, blocks int) []flo
 	return renderCoreMono(cfg)
 }
 
-// TestDWGModalDistanceIsBounded is the DWG-vs-modal A/B required by PLAN.md
-// 12.4. It renders the same note through both cores and bounds the objective
+// TestDWGModalDistanceIsBounded is the DWG-vs-modal A/B (see ARCHITECTURE.md
+// section 5). It renders the same note through both cores and bounds the objective
 // distance from analysis.Compare, so a change that quietly pulls one core away
 // from the other shows up as a number instead of a listening session.
 //
@@ -199,8 +199,8 @@ var coreDistanceChords = []struct {
 	{name: "C4-major", notes: []int{60, 67, 72, 76}},
 }
 
-// TestDWGModalDistanceIsBoundedOnChords is the polyphonic half of the PLAN.md
-// 12.4 A/B. The single-note test above can only see how one string core renders
+// TestDWGModalDistanceIsBoundedOnChords is the polyphonic half of the
+// DWG-vs-modal A/B. The single-note test above can only see how one string core renders
 // one string; a chord additionally exercises voice summation, the shared output
 // stage and whatever inter-voice interaction each core has, so a change that
 // only shows up under polyphony has somewhere to fail.

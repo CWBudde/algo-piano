@@ -1,44 +1,141 @@
 {
   "reference_path": "reference/c4.wav",
-  "preset_path": "assets/presets/default.json",
+  "preset_path": "assets/presets/fitted-c4-smoke.json",
   "output_preset": "assets/presets/fitted-c4-smoke.json",
   "sample_rate": 48000,
   "note": 60,
-  "elapsed_seconds": 21.237569859,
-  "evaluations": 13,
-  "best_score": 0.5814536915023825,
-  "best_similarity": 0.09770380587248848,
+  "velocity": 118,
+  "release_after_seconds": 3.5,
+  "method": "double-decay-grid",
+  "provenance": "docs/double-decay-fit.md",
+  "evaluations": 5,
+  "best_score": 0.4888763307259166,
+  "best_similarity": 0.141492958993003,
   "best_metrics": {
     "sample_rate": 48000,
     "reference_frames": 291878,
-    "candidate_frames": 98688,
-    "aligned_frames": 98642,
-    "lag_samples": 1703,
-    "time_rmse": 0.17864090645440378,
-    "envelope_rmse_db": 14.903868063824255,
-    "spectral_rmse_db": 22.388409721418608,
-    "ref_decay_db_per_s": -11.29929731697816,
-    "cand_decay_db_per_s": -6.232202380700023,
-    "decay_diff_db_per_s": 5.067094936278138,
-    "score": 0.5814536915023825,
-    "similarity": 0.09770380587248848
+    "candidate_frames": 179072,
+    "aligned_frames": 178929,
+    "lag_samples": -82,
+    "time_rmse": 0.10090071246080018,
+    "envelope_rmse_db": 9.102826462937443,
+    "spectral_rmse_db": 28.06700836867739,
+    "ref_decay_db_per_s": -5.753306468726493,
+    "cand_decay_db_per_s": -8.758241107403059,
+    "decay_diff_db_per_s": 3.0049346386765654,
+    "spectral_positions": [
+      {
+        "offset_sec": 0,
+        "rmse_db": 21.766843223402866
+      },
+      {
+        "offset_sec": 0.5203333333333333,
+        "rmse_db": 18.795468374712545
+      },
+      {
+        "offset_sec": 1.0406666666666666,
+        "rmse_db": 19.714175618482205
+      },
+      {
+        "offset_sec": 1.561,
+        "rmse_db": 20.292528449885378
+      },
+      {
+        "offset_sec": 2.0813333333333333,
+        "rmse_db": 20.72567840874612
+      },
+      {
+        "offset_sec": 2.6016666666666666,
+        "rmse_db": 21.72764894291593
+      },
+      {
+        "offset_sec": 3.122,
+        "rmse_db": 22.366175295770702
+      },
+      {
+        "offset_sec": 3.642333333333333,
+        "rmse_db": 60.28960689866971
+      }
+    ],
+    "spectral_low_rmse_db": 27.765485903875224,
+    "spectral_mid_rmse_db": 41.49449958020884,
+    "spectral_high_rmse_db": 27.817436176234352,
+    "f0_hz": 261.9258655654898,
+    "partial_level_rmse_db": 13.21708121927499,
+    "partial_freq_rmse_cents": 33.670721854427406,
+    "tristimulus_distance": 0.23310239433350102,
+    "decay_segment_rmse_db_per_s": 12.867112254356059,
+    "ref_rise_time_ms": 25.47695400827249,
+    "cand_rise_time_ms": 20.980687183331696,
+    "attack_rise_diff_ms": 4.496266824940793,
+    "ref_attack_centroid_hz": 585.7378191999524,
+    "cand_attack_centroid_hz": 733.6117465460001,
+    "attack_centroid_rmse_oct": 0.3380979838892497,
+    "attack_available": true,
+    "time_norm": 0.4036028498432007,
+    "envelope_norm": 0.30342754876458145,
+    "spectral_norm": 0.9355669456225796,
+    "decay_norm": 0.07512336596691413,
+    "dominant": "spectral",
+    "partial_level_norm": 1,
+    "partial_freq_norm": 0.6734144370885481,
+    "tristimulus_norm": 0.46620478866700205,
+    "attack_norm": 0.45050465451276955,
+    "decay_segment_norm": 0.42890374181186863,
+    "partial_level_saturated": true,
+    "score_profile": "legacy-v1",
+    "score_norms": "legacy",
+    "score": 0.4888763307259166,
+    "similarity": 0.141492958993003
   },
   "best_knobs": {
-    "hammer_contact_time_scale": 0.8942127077501711,
-    "hammer_damping_scale": 1.217409821819491,
-    "hammer_exponent_scale": 1.0256859413814623,
-    "hammer_initial_velocity_scale": 0.9780756359256519,
-    "hammer_stiffness_scale": 1.1329426067748813,
-    "ir_dry_mix": 0,
-    "ir_gain": 1.0723412574801543,
-    "ir_wet_mix": 0.9182526242653174,
-    "output_gain": 1,
-    "per_note.60.inharmonicity": 0.09424486777647208,
-    "per_note.60.loss": 0.9985351788162533,
-    "per_note.60.strike_position": 0.18340495414143504,
-    "render.release_after": 2,
-    "render.velocity": 106,
-    "unison_crossfeed": 0.00016304111182425146,
-    "unison_detune_scale": 0.8201058138624528
+    "bridge_coupling": 0.04,
+    "unison_detune_scale": 1.0536852,
+    "unison_crossfeed": 0,
+    "per_note.60.loss": 0.9998
+  },
+  "previous_fit": {
+    "reference_path": "reference/c4.wav",
+    "preset_path": "assets/presets/default.json",
+    "output_preset": "assets/presets/fitted-c4-smoke.json",
+    "sample_rate": 48000,
+    "note": 60,
+    "elapsed_seconds": 21.237569859,
+    "evaluations": 13,
+    "best_score": 0.5814536915023825,
+    "best_similarity": 0.09770380587248848,
+    "best_metrics": {
+      "sample_rate": 48000,
+      "reference_frames": 291878,
+      "candidate_frames": 98688,
+      "aligned_frames": 98642,
+      "lag_samples": 1703,
+      "time_rmse": 0.17864090645440378,
+      "envelope_rmse_db": 14.903868063824255,
+      "spectral_rmse_db": 22.388409721418608,
+      "ref_decay_db_per_s": -11.29929731697816,
+      "cand_decay_db_per_s": -6.232202380700023,
+      "decay_diff_db_per_s": 5.067094936278138,
+      "score": 0.5814536915023825,
+      "similarity": 0.09770380587248848
+    },
+    "best_knobs": {
+      "hammer_contact_time_scale": 0.8942127077501711,
+      "hammer_damping_scale": 1.217409821819491,
+      "hammer_exponent_scale": 1.0256859413814623,
+      "hammer_initial_velocity_scale": 0.9780756359256519,
+      "hammer_stiffness_scale": 1.1329426067748813,
+      "ir_dry_mix": 0,
+      "ir_gain": 1.0723412574801543,
+      "ir_wet_mix": 0.9182526242653174,
+      "output_gain": 1,
+      "per_note.60.inharmonicity": 0.09424486777647208,
+      "per_note.60.loss": 0.9985351788162533,
+      "per_note.60.strike_position": 0.18340495414143504,
+      "render.release_after": 2,
+      "render.velocity": 106,
+      "unison_crossfeed": 0.00016304111182425146,
+      "unison_detune_scale": 0.8201058138624528
+    }
   }
 }

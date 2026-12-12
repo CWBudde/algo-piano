@@ -6,8 +6,8 @@ import (
 )
 
 // BenchmarkStringBankStringModels compares the DWG and modal cores at a fixed
-// sample rate and block size. This is the DWG-vs-modal CPU comparison required
-// by PIANO-405 and PLAN.md 12.4.
+// sample rate and block size. This is the DWG-vs-modal CPU comparison behind
+// the shipping rule in PLAN.md 3.3.
 func BenchmarkStringBankStringModels(b *testing.B) {
 	for _, tc := range benchmarkCases() {
 		b.Run(tc.name, func(b *testing.B) {

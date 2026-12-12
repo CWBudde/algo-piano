@@ -102,6 +102,7 @@ Per string state:
 - damper reflection override (`damperReflection`), blended in by `damperAmount`
 - one-pole loop lowpass (`lowpassCoeff`, `loopState`)
 - simple dispersion allpass chain (`dispersionCoeff`, 2-stage state)
+- DC blocker inside the loop (`dcBlockPole`, 2 Hz corner)
 
 Per-sample update:
 
@@ -109,8 +110,24 @@ Per-sample update:
 2. Apply dispersion allpass stages.
 3. Apply loop-loss one-pole lowpass.
 4. Multiply by reflection gain (damper-aware).
-5. Write back to delay line.
-6. Output delayed sample.
+5. Remove DC.
+6. Write back to delay line.
+7. Output delayed sample.
+
+Three properties of this loop are easy to break:
+
+- **The loop has to block DC.** The one-pole has unity DC gain, so without `processDCBlock` the
+  loop is a leaky integrator: per-sample unison coupling outruns the per-round-trip loss and the
+  offset diverges in the top octaves. The blocker's phase lead would sharpen every string by a flat
+  0.31 Hz (19.6 cents at A0), so `dcBlockPhaseDelay` lengthens the delay line by the same amount.
+- **Injected force must land where a tap can still read it.** The buffer is `delayHeadroom` (4)
+  slots longer than the loop delay, and anything written closer than that to the write pointer is
+  partly or wholly overwritten before it is read. `injectionOffset` maps `[0,1]` onto the readable
+  window only. The delay lines of MIDI 106-108 are 15 to 16 slots long, so an unmapped strike
+  position silences them completely.
+- **The top five notes are up to 3.5 cents off.** Their loop is only 11 to 14 samples long and a
+  two-tap linear interpolator's phase error is a fixed fraction of a sample. Everything below
+  MIDI 104 is within 0.64 cents. Better needs a higher-order fractional delay.
 
 Per-note behavior:
 
@@ -195,7 +212,7 @@ Unison coupling:
   core gets: the change in `sum(re²+im²)` is `2·alpha·y_si`, summing to `-2·b·sample² ≤ 0`.
 - The crossfeed's own bound is weaker and stays weaker: it is fenced at 1.02x by measurement
   (`modal_unison_coupling_test.go`) rather than by construction. That tolerance was long
-  attributed to the force landing on mode 0; distributing it in 14.2 left the measured range
+  attributed to the force landing on mode 0; distributing it left the measured range
   unchanged (0.99951–1.00729), so the residual belongs to the difference form on modal state,
   where Jensen's inequality does not close, and not to the injection site.
 - Before 2026-08-23 the force was `sample * c * 0.08` added into every string with no
@@ -276,18 +293,21 @@ slice to `processWithBridge`.
 **Level and stability are one decision.** The loop is exactly linear in
 `resonance_gain`, so every increase buys proportional sympathetic level and there
 is no saturation to stop it: the useful range runs right up to the critical gain.
-Measured 2026-08-23, the DWG core's critical gain is 0.000741 (44.1 kHz binds,
-because the injection lag is one sample and so a larger fraction of a period
-there). `resonance_gain` is therefore clamped at `piano.maxResonanceGain` =
-0.00037, half the critical gain, and the shipped default of 0.00025 sits a third
-of the way under it. The modal core is about 1000x further from its own cliff and
-is bounded by inheritance, not by its own measurement.
+With the keyboard loss and dispersion curves the conservative DWG bounds
+are 0.0007991 at 44.1 kHz and 0.0008155 at 48 kHz. The default 0.00025 and
+maximum 0.00037 leave factors of 3.20 and 2.16 respectively.
+`sympatheticRadiationGain` compensates for register-dependent resonator
+normalisation at the output of unstruck notes. The bridge still sees the
+original signal. The strike envelope and upper partials also sit outside
+both feedback paths.
 
-Note what this means for headroom: 2.96x under the cliff **is** the safety
-margin, not spare level on top of one. The `noteResonator` normalisation cost
-−45.3 dB at A0 against −8.3 at MIDI 96, and no scalar has that shape — closing
-that gap needs wider resonator bandwidths, more partials or per-target injection
-scaling, not more gain.
+**The open-loop probes are necessary, never sufficient.** `measureResonanceLoopGain`
+drives the bank with a synthetic signal and the pedal held, so it assumes the plant
+is stable and cannot see which notes were struck, at what velocity, how far the
+pedal is down, or inter-note coupling. It once read 0.174 against a bound of 0.5 for a
+renderer that was diverging. Those axes can only be checked by the long closed-loop
+renders in `piano/resonance_growth_test.go`. The method and the full tables are in
+the `maxResonanceGain` comment in `piano/resonance.go`.
 
 One thing deliberately stayed at block rate: `syncResonatingNotes` enrolls
 newly energized groups once per block, because `activeNotes` and the modal arena
@@ -301,7 +321,12 @@ Two-stage linear rendering:
 1. `BodyConvolver`: mono input -> mono output
 2. `SoundboardConvolver` (room stage): mono input -> stereo output
 
-Both are partitioned overlap-add convolution using `algo-dsp`.
+Both stages use 128-frame overlap-add partitions for the first 1024 taps.
+Long responses use 1024-frame partitions for the remaining taps. Their
+offset allows the previous block's output to play while the next block
+fills. Partial callbacks use a direct head and a synchronized overlap-add
+tail in the early stage. See `piano/convolver_stream.go` and
+`piano/convolver_late.go`.
 
 IR loading behavior:
 
@@ -357,12 +382,22 @@ Defaults:
 - Engine default (`NewDefaultParams`) is `dwg`.
 - Web demo initializes with `dwg`, but sets tuned modal knob defaults so switching to `modal` is immediately usable.
 
+The v1 high-accuracy profile uses DWG. `Params.SetProfile("low-cpu")`
+selects modal at eight partials. The same choice is available through
+`piano-render --profile`. With the current radiation path, single-note
+distances on MIDI 48, 60 and 72 are 0.715, 0.622 and 0.396. The two
+major chords in `piano/core_distance_test.go` measure 0.720 and 0.540
+against a regression limit of 0.89. Pedal and coupling behaviour is therefore
+compared relatively across cores (`piano/core_parity_test.go`): both rank the coupling modes
+`static` > `physical` > `off` by injected energy, but their absolute levels are not expected to match.
+
 ## 6. Configuration Surface
 
 Preset loader (`preset/json.go`) validates and applies:
 
 - global gains/mix
-- IR paths
+- IR paths and named body/room pairs (`ir_set`, `ir_sets`)
+- release and pedal noise levels and optional final limiter
 - hammer scales
 - string model and modal knobs
 - unison coupling (`unison_detune_scale`, `unison_crossfeed`, `bridge_coupling`)
@@ -375,6 +410,7 @@ Preset loader (`preset/json.go`) validates and applies:
   - `inharmonicity`
   - `loss`
   - `strike_position`
+  - `detune_cents` and `string_gains`
 
 Invalid `string_model` values are rejected (`must be one of dwg|modal`).
 
@@ -418,6 +454,9 @@ Key commands:
 - `cmd/piano-modal-fit`: calibrates modal knobs against DWG reference renders and writes modal preset/report (`--no-resonance` silences sympathetic resonance for the calibration renders only; the written preset keeps the input preset's `resonance_enabled`)
 - `cmd/piano-fit`: broader optimization workflow
 - `cmd/ir-synth`: synthetic IR generation (body/room style IR assets)
+- `cmd/spectral-compare`: per-band spectral error of one preset against a recording, by time window
+- `cmd/body-ir-audit`: separates a body IR's level effect from its coloration (`just audit-body-ir`)
+- `cmd/opt-bench`: benchmarks the `piano-fit` search against random and Halton controls (`just opt-bench`)
 
 This supports a practical workflow:
 

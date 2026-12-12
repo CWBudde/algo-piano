@@ -79,31 +79,56 @@ a sustained group never deactivates, so they stall there indefinitely.
 Cost was previously a function of how long the run had been going, which also
 made every earlier modal benchmark unreliable.
 
-**Open gap: the flush rate is set by the caller.** `flushDenormalModes` runs from
-`endBlock`, once per `StringBank.Process` call, not on a fixed sample stride.
-`Piano.Process` accepts any block length, and at the slowest per-sample decay a
-mode just above the flush threshold enters the denormal range after 197 samples —
-fine for a 128-frame callback, not fine for the 4800- and 48000-frame calls the
-offline tests use. Measured on the sustained-decay scenario, ~256k frames per
-case, four runs:
-
-| Block length   | Cost per frame |
-| -------------- | -------------- |
-| 128 (callback) | 870-943 ns     |
-| 4800           | 813-845 ns     |
-| 48000          | 1712-1813 ns   |
-
-A 48000-frame call costs about 2x per frame what the callback-sized call does.
-The realtime path is unaffected; offline rendering is not. See the skipped
-`TestModalFlushSurvivesLongProcessCalls` in `piano/denormal_test.go`.
+Both modal paths now flush every 128 advanced samples, independent of
+callback length. A mode starting at the threshold takes at least 197 samples
+to reach denormal magnitude at the fastest supported decay. See
+`TestModalFlushSurvivesLongProcessCalls` for the state and stride checks.
 
 ## Convolver cost
 
-All convolver figures are the median of five `-count=5` runs at default
+### Non-uniform convolution
+
+The body and room convolvers now process the first 1024 taps in 128-frame
+blocks. Each later partition holds 1024 taps. The first late tap has 1024
+samples of delay, enough to finish the previous input block before its output
+is due. This preserves zero added latency, including for one-sample calls.
+A frequency-domain delay line lets all late partitions share a single pair
+of real 2048-point transforms per channel every eight callbacks.
+
+Measured 2026-12-12 on an AMD Ryzen 5 4600H, Linux amd64, Go 1.26.8.
+Each iteration rendered 4096 frames in 32 separate 128-frame calls at 48 kHz.
+The table reports median time per callback across five runs after warmup.
+The uniform rows use the previous implementation on the same input.
+
+| Scheme | Room, stereo 48000 taps | Body, mono 8192 taps |
+| --- | ---: | ---: |
+| Uniform 128 | 6172 µs | 364 µs |
+| Uniform 1024 | 1432 µs | 345 µs |
+| 128 early, 1024 late | **159 µs** | **51 µs** |
+
+The machine was busy (load average 28–29 on 12 threads). The room results
+ranged from 3245 to 11726 µs for uniform 128, 1251 to 1840 µs for uniform
+1024 and 131 to 190 µs for the split. Compare schemes within this run.
+The older measurements below used a different machine under lighter load.
+These are averages over a complete processing cycle. Every eighth callback
+does the late work, so the table does not bound worst-case callback time.
+All schemes allocated once per callback for the returned slice.
+
+`TestConvolverNonUniform` compares the complete tail against direct convolution
+across resets, unequal stereo IR lengths and 1, 128, 333 and 4096-frame calls.
+Maximum peak-relative error was 2.10e-6 against the existing 1e-5 limit.
+
+```bash
+go test ./piano -run '^$' -bench 'ConvolverPartitionSize/(part128|part1024|nonuniform)$' -benchmem -count=5 -benchtime=300ms
+```
+
+### Historical uniform convolution measurements
+
+The following IR-length figures are the median of five `-count=5` runs at default
 benchtime, measured 2026-08-21 at load average 1 to 3.
 
 `BenchmarkSoundboardConvolverIRLength` / `BenchmarkBodyConvolverIRLength`, one
-128-frame block per iteration at the production partition size of 128 — the
+128-frame block per iteration at the former production partition size of 128 — the
 shape of a single audio callback. The realtime budget for that block at 48 kHz
 is **2.67 ms**.
 
@@ -116,7 +141,7 @@ is **2.67 ms**.
 | 192000 (4 s)  | 16.0 ms       | 6.9 ms      | **599%**          |
 
 Cost grows with IR length, as uniform partitioning implies. The practical
-consequence: at the default `partSize = 128` a one-second stereo room IR eats
+consequence: at the old default `partSize = 128` a one-second stereo room IR eats
 40% of the entire block budget before the string bank has been charged for
 anything, and a four-second room IR is 6x over budget on its own. Four-second
 room IRs are not viable at this partition size.
@@ -238,12 +263,11 @@ two of its statements are now obsolete:
   input. `Process(n)` still returns `n` samples at zero added latency, and the
   amortization shows up as the 2.25x at partition 1024 above.
 
-What survives from that revision is the arithmetic for the aligned case — per
-aligned `Process` call the convolver transforms one partition and multiplies it
-against all `irLen / partSize` IR partitions, so that path is `O(irLen · log
-partSize)` and near-constant in `partSize` — and the conclusion that IR length is
-the dominant lever on room-convolver cost. A non-uniform partitioning scheme is
-still the open structural improvement.
+The former aligned path used one overlap-add transform pair per channel,
+sized for the whole kernel plus one input block minus one sample, rounded up
+to a power of two. This explains the large cost jumps when an IR crossed a
+transform size boundary. The partition-size sweep retains this baseline.
+The IR-length and callback-size sweeps now measure the production split.
 
 Re-measure with:
 
@@ -258,7 +282,7 @@ within about 8% of its median across the seven runs.
 ## Idle string bank
 
 `BenchmarkStringBankIdle`: the full persistent 88-key bank, physical coupling
-configured, nothing struck. This is PLAN.md 9.6's "idle full-string-bank cost".
+configured, nothing struck: the cost of owning the whole bank while idle.
 
 Measured between **74 ns and 1.1 µs** per 128-frame block across runs, with zero
 allocations — at worst 0.04% of the 2.67 ms budget. The spread is noise, not
@@ -414,7 +438,7 @@ many keys are held and the sweep stops measuring polyphony at all.
 
 Both cores scale roughly linearly in string count. **The modal core is not
 currently cheaper than DWG** at the default 8 partials — the two are within
-noise of each other across the sweep. PLAN.md 12.4's "low CPU profile defaults
+noise of each other across the sweep. PLAN.md 3.3's "low CPU profile defaults
 to modal" rule should not be adopted on the assumption that modal is faster;
 decide it on measured numbers and on how far `modal_partials` can be reduced
 before quality suffers.
@@ -426,8 +450,8 @@ _Measured 2026-08-21, Go 1.26.5, same machine as above; median of three
 load** — load average 13 to 24 throughout — so read the columns against each
 other, not as absolute budget figures._
 
-`BenchmarkStringBankCouplingModes`, PLAN.md 9.6's "active polyphony with
-coupling off/static/physical". DWG core, one 128-frame block at 48 kHz, budget
+`BenchmarkStringBankCouplingModes`: active polyphony with coupling off, static
+and physical. DWG core, one 128-frame block at 48 kHz, budget
 2.67 ms. Every case is allocation-free.
 
 | Case                    | Pedal | off      | static    | physical  |
@@ -476,8 +500,8 @@ back-to-back run when the production default (`coupling_max_neighbors = 10`)
 was added to the sweep, so the rows are comparable with each other but not with
 the absolute figures in other sections._
 
-`BenchmarkStringBankCouplingGraphDensity`, PLAN.md 9.6's "coupling graph
-density/top-K scaling vs CPU". The struck keys are held fixed at eight
+`BenchmarkStringBankCouplingGraphDensity`: how CPU cost scales with coupling
+graph density and top-K. The struck keys are held fixed at eight
 mid-register keys with the sustain pedal down and physical coupling on; the
 only thing that moves is how dense the precomputed sparse graph is. The number
 of _active_ notes is not fixed — that is the effect being measured. Each case
@@ -553,15 +577,14 @@ The saturated rows (88) and the collapsed rows are stable.
 
 ## Voice cost per block and polyphony sweep
 
-_Measured 2026-08-21, Go 1.26.5, same machine as above; median of five
-`-count=5` runs at default benchtime, at load average 8 to 13. Per-case spreads
-are ±10% to ±25%; the linearity below is the trustworthy part, the third digit
-is not._
+Measured 2026-12-12 with Go 1.26.8, linux/amd64, i7-1255U, pinned to
+logical CPU 2. Five alternating pairs of separate processes, one per core,
+default benchtime, `-tags asm`, `-cpu=1`. One-minute load averages at launch
+were 2.31–2.82 on 12 logical CPUs. Each cell reports the median of five.
 
 `BenchmarkStringBankVoiceCostPerBlock`, one 128-frame block at 48 kHz — the
-shape of a single audio callback, budget 2.67 ms. This closes both of PLAN.md
-13's remaining benchmark boxes: "Voice cost per block at 48k/128 frames" and
-"Polyphony sweep (16/32/64/128 voices)".
+shape of a single audio callback, budget 2.67 ms. It covers both the voice
+cost per block and the polyphony sweep over 16, 32, 64 and 128 voices.
 
 A **voice is one sounding string**, not one key. The bank spans 88 keys, so 128
 simultaneous voices is unreachable if a voice is a key, and the per-string cost
@@ -569,46 +592,38 @@ is what the DSP actually pays. The sweep holds contiguous key ranges starting at
 MIDI 36 and sized to land on each voice target; 128 lands on 130 because the top
 of that range is three-string territory and the count steps by three.
 
-Every range stops at or below **MIDI 91, deliberately**. The DWG core has a known
-defect from roughly MIDI 96 up — runaway DC that never converges, and bit-exact
-silence at MIDI 106-108 — documented under Phase 13 in PLAN.md and reproduced by
-the skipped `TestTrebleRegisterCollapsesInDWGCore`. A 128-voice sweep run over the
-natural range would spend its top third inside that defect, and the DWG column
-would then be measuring a broken filter loop rather than voice cost. Capping at
-91 keeps the two cores comparable.
+Every range stops at or below **MIDI 91**. When the sweep was designed the DWG core
+had a defect from roughly MIDI 96 up (runaway DC, and bit-exact silence at MIDI
+106-108) that would have made its column measure a broken filter loop rather than
+voice cost. That defect is fixed and fenced by
+`TestTrebleRegisterIsStableInDWGCore`, so the cap is no longer needed for
+correctness; it stays so that new runs remain comparable with this table.
 
 Coupling is **disabled**, matching `BenchmarkModalPolyphonyScaling` and for the
 same reason: with coupling on, the active set saturates at ~88 notes regardless
 of how many keys are held and the sweep stops measuring polyphony. The coupled
 case is the section above.
 
-| Voices | Keys  | DWG sec/op | DWG % budget | DWG ns/voice-block | Modal sec/op | Modal % budget | Modal ns/voice-block |
-| ------ | ----- | ---------- | ------------ | ------------------ | ------------ | -------------- | -------------------- |
-| 16     | 36-45 | 63.7 µs    | 2.4%         | 3980               | 72.0 µs      | 2.7%           | 4502                 |
-| 32     | 36-53 | 121 µs     | 4.5%         | 3785               | 133 µs       | 5.0%           | 4160                 |
-| 64     | 36-69 | 265 µs     | 9.9%         | 4138               | 330 µs       | 12.4%          | 5150                 |
-| 130    | 36-91 | 546 µs     | 20.5%        | 4199               | 614 µs       | 23.0%          | 4726                 |
+| Strings | Keys | DWG µs/block | Modal µs/block | Modal saving |
+|---:|:---|---:|---:|---:|
+| 16 | 36–45 | 84.496 | 69.752 | 17.4% |
+| 32 | 36–53 | 161.134 | 134.827 | 16.3% |
+| 64 | 36–69 | 319.209 | 263.194 | 17.5% |
+| 130 | 36–91 | 594.533 | 496.824 | 16.4% |
 
-**Voice cost per block is flat at roughly 4 µs per voice**, 3.8 to 4.2 µs on
-DWG and 4.2 to 5.3 µs on modal, over an 8x range of polyphony. Both cores scale
-linearly in string count with no super-linear term: nothing in the uncoupled
-voice path is quadratic in polyphony.
-
-The headline budget figure: **130 uncoupled voices fit in about 20% of one
-48 kHz / 128-frame callback**, so the string bank alone leaves ample room. Note
-what that budget does _not_ include — a one-second stereo room IR is another 40%
-on its own (see "Convolver cost"), and turning coupling on costs far more than
-the voices do, because it recruits voices that were not struck.
-
-Modal is again not cheaper than DWG at the default 8 partials, consistent with
-the "Polyphony scaling" section above; it is 6% to 25% more expensive across
-this sweep. The `%budget` and `ns/voice-block` metrics are reported by the
-benchmark itself via `b.ReportMetric`, so they need no post-processing.
-
-Re-measure with:
+The ranges were disjoint in each row. At 130 strings DWG used 571–597 µs
+and modal 489–507 µs. This replaces the earlier loaded-machine table. The
+older sign reversal remains unexplained. Neither historical estimate covers
+the current bridge, attack and upper partial processing.
 
 ```bash
-go test ./piano/ -run='^$' -bench='VoiceCostPerBlock|CouplingGraphDensity' -benchmem -count=5
+go test -c -tags asm -o /tmp/piano.test ./piano
+for run in 1 2 3 4 5; do
+    for model in dwg modal; do
+        uptime
+        taskset -c 2 /tmp/piano.test -test.run '^$' -test.bench "^BenchmarkStringBankVoiceCostPerBlock$/./model_$model" -test.cpu 1
+    done
+done
 ```
 
 ## Retained heap (memory footprint comparison)
@@ -621,7 +636,7 @@ the heap figures come from `runtime.ReadMemStats` after a forced GC and are
 not timing-sensitive, and the `-benchtime=1x` and `-benchtime=20x` runs agreed
 to within 112 bytes on every case._
 
-`BenchmarkStringBankRetainedHeap`, PLAN.md 12.4's "memory footprint comparison".
+`BenchmarkStringBankRetainedHeap`, the memory footprint comparison of the two cores.
 This is the **retained live Go heap** of a **constructed** full-compass bank —
 `NewStringBank` + `NewHammerExciter` over MIDI 21-108, physical coupling at 10
 neighbours — not a per-block allocation count. Every other benchmark here
@@ -635,7 +650,7 @@ shipping memory budget.** `MemStats.HeapAlloc` counts only bytes in live Go heap
 objects; it excludes heap-span slack and fragmentation, allocator and runtime
 metadata, goroutine stacks, and all other non-heap resident memory, so the real
 resident set of a plugin instance is strictly larger. What the figures do
-support — and all PLAN.md 12.4 asks of them — is a stable, attributable
+support — and all they are needed for — is a stable, attributable
 comparison of the two cores' data structures against each other, and of how the
 modal core scales with `modal_partials`.
 
@@ -680,6 +695,8 @@ CPU saving turns out to be small and the quality cost real but uncalibrated.
 
 ## Modal partials: quality vs CPU
 
+The original sweep below is historical. See the V1 profile decision at the end of this section for the current renderer.
+
 _Measured 2026-08-22, Go 1.26.5, same machine as the `## Machine` section above
 (12th Gen Intel Core i7-1255U, 12 threads, Linux 6.8.0 amd64). CPU figures are
 the median of **seven independent `go test` invocations**, not `-count=7` inside
@@ -707,8 +724,8 @@ partials).
 Each partial count is scored twice by `analysis.Compare` under the default
 `legacy-v1` profile.
 
-**Against DWG at the same note**, the cross-core reference PLAN.md 12.4 already
-uses. This turned out to answer almost nothing, and that is itself the finding:
+**Against DWG at the same note**, the cross-core reference `TestDWGModalDistanceIsBounded`
+already uses. This turned out to answer almost nothing, and that is itself the finding:
 the overall score moves by **0.004 across a 24x change in partial count** and is
 flat to four decimals above 4 partials. Two reasons, both already documented
 elsewhere in the tree. The score saturates spectrally — at these distances the
@@ -865,48 +882,29 @@ Concretely, from 8 partials:
   partial-level metric alone, and cannot address against DWG at all, since that
   score saturates.
 
-### An unexplained disagreement with the recorded polyphony numbers
+### V1 profile decision and current quality calibration
 
-The seven invocations behind the table above also re-ran
-`BenchmarkStringBankVoiceCostPerBlock` unmodified, in the same processes, so the
-8-partial coupling-off row has a direct anchor. It agrees with itself
-exactly — 97.3 µs in the sweep against 97.0 µs in the polyphony benchmark at 64
-voices — and **disagrees with the figures recorded in "Voice cost per block and
-polyphony sweep" above**, in magnitude and in sign:
+DWG remains the primary v1 core and high-accuracy regression reference.
+The low-CPU profile uses modal with eight partials. The current polyphony
+sweep above supports switching cores without cutting the partial count.
 
-| Voices | DWG recorded 2026-08-21 | DWG re-measured | Modal recorded 2026-08-21 | Modal re-measured |
-| ------ | ----------------------- | --------------- | ------------------------- | ----------------- |
-| 16     | 63.7 µs                 | 37.9 µs         | 72.0 µs                   | 23.2 µs           |
-| 32     | 121 µs                  | 78.8 µs         | 133 µs                    | 48.5 µs           |
-| 64     | 265 µs                  | 153 µs          | 330 µs                    | 97.0 µs           |
-| 130    | 546 µs                  | 302 µs          | 614 µs                    | 194 µs            |
+The engineering acceptance criterion requires removing at least half the
+squared partial-level error of a fundamental-only bank relative to 32 modes.
+Divide the one-mode RMSE by √2 and round down to a tenth of a dB. The
+limits are fixed in `TestModalPartialsQualityCurve`, which also checks the
+ratio against a fresh control. This measures spectral preservation and makes
+no claim about listener preference.
 
-The recorded run has modal 6% to 25% _more_ expensive than DWG. The re-measured
-run has it 36% to 39% _less_ expensive, at every polyphony point, with the
-repository's own unmodified benchmark.
+| Note | One mode dB | Limit dB | Four modes dB | Eight modes dB |
+|---|---:|---:|---:|---:|
+| C2 | 39.72 | 28.0 | 33.59 | 22.89 |
+| C4 | 33.80 | 23.9 | 14.55 | 2.35 |
+| C6 | 4.82 | 3.4 | 0.00 | 0.00 |
 
-What can be said about the difference is that the recorded run was taken "at load
-average 8 to 13" and that this benchmark cannot resolve a 25% effect under that
-load. Re-running `BenchmarkStringBankVoiceCostPerBlock` at `-count=3` with twelve
-busy-loop processes pinned against it (load average 12) inflated every case by
-3x to 20x and produced readings spanning **8x within a single case**: the
-64-voice modal case read 264 µs, 510 µs and 2109 µs on its three consecutive
-repetitions, against 97 µs quiet. A ±25% conclusion drawn from that regime is
-not supported by it.
-
-What **cannot** be said is why the sign flips rather than merely blurring. Load
-alone should inflate both cores similarly. This section does not explain the
-discrepancy and does not edit the earlier table; it records that the two
-disagree, that the newer one was taken on a quiet machine and self-anchored, and
-that resolving it is the remaining step before the 12.4 shipping rule can be
-adopted. See `PIANO-406` in PLAN.md.
-
-Re-measure with:
-
-```bash
-go test ./piano/ -run='TestModalPartials' -v
-go test ./piano/ -run='^$' -bench='BenchmarkModalPartialsSweep|BenchmarkStringBankRetainedHeap' -benchmem
-```
+Four fails in the bass. The DWG distance bound remains in force. Its aggregate
+score is unsuitable for ranking truncation. At C4 one mode scores 0.5890
+against DWG versus 0.6216 at eight, while its partial error grows from
+36.19 to 55.14 dB. The internal reference isolates the removed partials.
 
 ## Reproducing the before/after comparison
 
@@ -923,7 +921,7 @@ benchstat old=old.txt new=new.txt
 ## Optimizer benchmark
 
 Whether `cmd/piano-fit`'s Mayfly search earns its cost against trivial
-controls, and what that means for the PLAN.md 11.6 pipeline re-run:
+controls, and what that means for the PLAN.md 4.9 pipeline re-run:
 [docs/optimizer-audit.md](docs/optimizer-audit.md) is the write-up and the
 verdict. Its tables are generated, not transcribed:
 

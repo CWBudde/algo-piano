@@ -1,46 +1,144 @@
 {
   "reference_path": "reference/c4.wav",
-  "preset_path": "assets/presets/fitted-c4-smoke.json",
+  "preset_path": "assets/presets/fitted-c4-mayfly-test-improve.json",
   "output_preset": "assets/presets/fitted-c4-mayfly-test-improve.json",
   "sample_rate": 48000,
   "note": 60,
-  "elapsed_seconds": 13.131229442,
-  "evaluations": 10,
-  "mayfly_variant": "desma",
-  "best_score": 0.5985883420076893,
-  "best_similarity": 0.09123165315676839,
+  "velocity": 118,
+  "release_after_seconds": 3.5,
+  "method": "double-decay-grid",
+  "provenance": "docs/double-decay-fit.md",
+  "evaluations": 5,
+  "best_score": 0.47922302164442276,
+  "best_similarity": 0.14706331265739425,
   "best_metrics": {
     "sample_rate": 48000,
     "reference_frames": 291878,
-    "candidate_frames": 132608,
-    "aligned_frames": 132543,
-    "lag_samples": 1270,
-    "time_rmse": 0.1637354242239733,
-    "envelope_rmse_db": 13.873456683753265,
-    "spectral_rmse_db": 24.31816988787116,
-    "ref_decay_db_per_s": -7.93959225539705,
-    "cand_decay_db_per_s": -19.48945759644574,
-    "decay_diff_db_per_s": 11.549865341048688,
-    "score": 0.5985883420076893,
-    "similarity": 0.09123165315676839
+    "candidate_frames": 181632,
+    "aligned_frames": 181433,
+    "lag_samples": -116,
+    "time_rmse": 0.0852800477089881,
+    "envelope_rmse_db": 9.001262873557305,
+    "spectral_rmse_db": 31.02312017235938,
+    "ref_decay_db_per_s": -5.729192514623797,
+    "cand_decay_db_per_s": -6.229576633910775,
+    "decay_diff_db_per_s": 0.500384119286978,
+    "spectral_positions": [
+      {
+        "offset_sec": 0,
+        "rmse_db": 21.27864532478057
+      },
+      {
+        "offset_sec": 0.5277708333333333,
+        "rmse_db": 19.12874551858793
+      },
+      {
+        "offset_sec": 1.0555416666666666,
+        "rmse_db": 20.033471682009715
+      },
+      {
+        "offset_sec": 1.5833125,
+        "rmse_db": 20.094333064419576
+      },
+      {
+        "offset_sec": 2.111083333333333,
+        "rmse_db": 20.948703591295523
+      },
+      {
+        "offset_sec": 2.6388541666666665,
+        "rmse_db": 20.849784353114934
+      },
+      {
+        "offset_sec": 3.166625,
+        "rmse_db": 22.40564834275531
+      },
+      {
+        "offset_sec": 3.6943958333333335,
+        "rmse_db": 72.41883200245802
+      }
+    ],
+    "spectral_low_rmse_db": 27.237752326931606,
+    "spectral_mid_rmse_db": 43.36909583034187,
+    "spectral_high_rmse_db": 31.288176954759116,
+    "f0_hz": 261.9258655654898,
+    "partial_level_rmse_db": 15.953555728213953,
+    "partial_freq_rmse_cents": 33.49006122882673,
+    "tristimulus_distance": 0.15676623482675567,
+    "decay_segment_rmse_db_per_s": 15.244985225951147,
+    "ref_rise_time_ms": 25.47695400827249,
+    "cand_rise_time_ms": 25.303427096486818,
+    "attack_rise_diff_ms": 0.1735269117856717,
+    "ref_attack_centroid_hz": 585.7378191999524,
+    "cand_attack_centroid_hz": 451.08472547004027,
+    "attack_centroid_rmse_oct": 0.3864687387718005,
+    "attack_available": true,
+    "time_norm": 0.3411201908359524,
+    "envelope_norm": 0.3000420957852435,
+    "spectral_norm": 1,
+    "decay_norm": 0.012509602982174451,
+    "dominant": "spectral",
+    "partial_level_norm": 1,
+    "partial_freq_norm": 0.6698012245765347,
+    "tristimulus_norm": 0.31353246965351134,
+    "attack_norm": 0.39080691156644226,
+    "decay_segment_norm": 0.5081661741983716,
+    "spectral_saturated": true,
+    "partial_level_saturated": true,
+    "score_profile": "legacy-v1",
+    "score_norms": "legacy",
+    "score": 0.47922302164442276,
+    "similarity": 0.14706331265739425
   },
   "best_knobs": {
-    "hammer_contact_time_scale": 1.5825377883993843,
-    "hammer_damping_scale": 1.1400274722307064,
-    "hammer_exponent_scale": 0.9481195509921069,
-    "hammer_initial_velocity_scale": 1.3449634676372701,
-    "hammer_stiffness_scale": 0.6639338333040743,
-    "ir_dry_mix": 0.025500702844390155,
-    "ir_gain": 0.9906598948150506,
-    "ir_wet_mix": 1.3371010113949167,
-    "output_gain": 0.4133101142645801,
-    "per_note.60.inharmonicity": 0.21833322401875108,
-    "per_note.60.loss": 0.9868750966081806,
-    "per_note.60.strike_position": 0.3694643751500129,
-    "render.release_after": 3.4449164622318666,
-    "render.velocity": 63,
-    "unison_crossfeed": 0.004647047944089481,
-    "unison_detune_scale": 0.13832344987160508
+    "bridge_coupling": 0.027,
+    "unison_detune_scale": 0.75,
+    "unison_crossfeed": 0,
+    "per_note.60.loss": 0.9998
   },
-  "checkpoint_count": 0
+  "previous_fit": {
+    "reference_path": "reference/c4.wav",
+    "preset_path": "assets/presets/fitted-c4-smoke.json",
+    "output_preset": "assets/presets/fitted-c4-mayfly-test-improve.json",
+    "sample_rate": 48000,
+    "note": 60,
+    "elapsed_seconds": 13.131229442,
+    "evaluations": 10,
+    "mayfly_variant": "desma",
+    "best_score": 0.5985883420076893,
+    "best_similarity": 0.09123165315676839,
+    "best_metrics": {
+      "sample_rate": 48000,
+      "reference_frames": 291878,
+      "candidate_frames": 132608,
+      "aligned_frames": 132543,
+      "lag_samples": 1270,
+      "time_rmse": 0.1637354242239733,
+      "envelope_rmse_db": 13.873456683753265,
+      "spectral_rmse_db": 24.31816988787116,
+      "ref_decay_db_per_s": -7.93959225539705,
+      "cand_decay_db_per_s": -19.48945759644574,
+      "decay_diff_db_per_s": 11.549865341048688,
+      "score": 0.5985883420076893,
+      "similarity": 0.09123165315676839
+    },
+    "best_knobs": {
+      "hammer_contact_time_scale": 1.5825377883993843,
+      "hammer_damping_scale": 1.1400274722307064,
+      "hammer_exponent_scale": 0.9481195509921069,
+      "hammer_initial_velocity_scale": 1.3449634676372701,
+      "hammer_stiffness_scale": 0.6639338333040743,
+      "ir_dry_mix": 0.025500702844390155,
+      "ir_gain": 0.9906598948150506,
+      "ir_wet_mix": 1.3371010113949167,
+      "output_gain": 0.4133101142645801,
+      "per_note.60.inharmonicity": 0.21833322401875108,
+      "per_note.60.loss": 0.9868750966081806,
+      "per_note.60.strike_position": 0.3694643751500129,
+      "render.release_after": 3.4449164622318666,
+      "render.velocity": 63,
+      "unison_crossfeed": 0.004647047944089481,
+      "unison_detune_scale": 0.13832344987160508
+    },
+    "checkpoint_count": 0
+  }
 }

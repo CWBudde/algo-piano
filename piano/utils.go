@@ -85,3 +85,51 @@ func xorshift32(state *uint32) uint32 {
 	*state = x
 	return x
 }
+
+// ValidateUnison keeps the bridge mix convex for the coupling model.
+func ValidateUnison(note int, cents, gains []float32) bool {
+	count := 1
+	if note >= 40 {
+		count++
+	}
+	if note >= 70 {
+		count++
+	}
+	if cents != nil && len(cents) != count {
+		return false
+	}
+	for _, c := range cents {
+		if !isFinite(c) || c < -100 || c > 100 {
+			return false
+		}
+	}
+	if gains == nil {
+		return true
+	}
+	if len(gains) != count {
+		return false
+	}
+	var sum float32
+	for _, gain := range gains {
+		if !isFinite(gain) || gain < 0 {
+			return false
+		}
+		sum += gain
+	}
+	return math.Abs(float64(sum-1)) <= 1e-6
+}
+
+func unisonForNote(note int, p *Params) ([]float32, []float32) {
+	cents, gains := defaultUnisonForNote(note)
+	if p != nil {
+		if np := p.PerNote[note]; np != nil && ValidateUnison(note, np.DetuneCents, np.StringGains) {
+			if np.DetuneCents != nil {
+				cents = np.DetuneCents
+			}
+			if np.StringGains != nil {
+				gains = np.StringGains
+			}
+		}
+	}
+	return cents, gains
+}

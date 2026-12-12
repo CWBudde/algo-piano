@@ -6,18 +6,16 @@ import (
 )
 
 // voiceSweepRanges are contiguous key ranges chosen so the number of sounding
-// strings lands on (or just above) the 16/32/64/128 voice targets PLAN.md 13
-// asks for. A voice here is one sounding string, not one key: the bank spans
+// strings lands on (or just above) the 16/32/64/128 voice
+// targets. A voice here is one sounding string, not one key: the bank spans
 // only 88 keys, so 128 simultaneous voices is unreachable if a voice is a key,
 // and the per-string cost is what the DSP actually pays.
 //
-// Every range stops at or below MIDI 91, deliberately. The DWG core has a known
-// defect above roughly MIDI 96 — runaway DC growth, and bit-exact silence at
-// MIDI 106-108, reproduced by the skipped TestTrebleRegisterCollapsesInDWGCore
-// in tuning_test.go. A naive 128-voice sweep would run straight through that
-// region and the DWG figures would then be measuring a broken filter loop
-// rather than voice cost. Keeping the top of the sweep at 91 makes the DWG and
-// modal columns comparable.
+// Every range stops at or below MIDI 91. The cap dates from a DWG defect above
+// roughly MIDI 96 (runaway DC, bit-exact silence at MIDI 106-108) that would
+// have made the sweep measure a broken filter loop rather than voice cost. The
+// defect is fixed, see TestTrebleRegisterIsStableInDWGCore in tuning_test.go;
+// the cap stays so new runs remain comparable with the table in BENCHMARKS.md.
 var voiceSweepRanges = []struct {
 	targetVoices int
 	startKey     int
@@ -31,8 +29,7 @@ var voiceSweepRanges = []struct {
 
 // BenchmarkStringBankVoiceCostPerBlock renders one 128-frame block at 48 kHz —
 // the shape of a single audio callback — at 16, 32, 64 and 128 sounding voices.
-// It closes both of PLAN.md 13's remaining benchmark boxes: "Voice cost per
-// block at 48k/128 frames" and "Polyphony sweep (16/32/64/128 voices)".
+// It covers both the voice cost per block and the polyphony sweep.
 //
 // Besides sec/op it reports two derived figures:
 //

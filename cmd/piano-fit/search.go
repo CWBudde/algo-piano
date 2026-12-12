@@ -17,8 +17,8 @@ import (
 // The two sampler modes are not alternatives anyone should fit with — they are
 // the control conditions the optimizer has to beat. A stochastic search that
 // does not outperform a low-discrepancy sequence at the same evaluation budget
-// is not paying for itself, and PLAN.md:1016 already records one round of
-// piano-fit runs losing to the deterministic Halton sweep. Without a control
+// is not paying for itself, and one round of piano-fit runs is already on
+// record losing to the deterministic Halton sweep (docs/optimizer-audit.md). Without a control
 // in the same harness, on the same objective and the same budget, that
 // comparison stays anecdotal.
 type searchMode string
@@ -42,16 +42,12 @@ func parseSearchMode(raw string) (searchMode, error) {
 	}
 }
 
-// searchOptions carries the search knobs the optimizer audit exposed. Every
-// zero value means "behave exactly as this tool behaved before the audit", so
-// a run that sets none of them reproduces every tracked report bit for bit.
-// That invariant is what protects the recorded history, and
-// TestSearchOptionsZeroValueIsTodaysBehaviour pins it.
+// searchOptions carries the search controls exposed by the optimizer audit.
 type searchOptions struct {
 	// mode selects the sampler. The empty string means searchMayfly.
 	mode searchMode
 	// iters overrides the per-round iteration count. 0 keeps the derived
-	// value; see roundIterations for why the derivation is wrong.
+	// value computed by roundIterations.
 	iters int
 	// warmStart seeds the swarm with the incumbent instead of starting every
 	// round from a uniformly random population.
@@ -77,33 +73,19 @@ func (o searchOptions) effectiveMode() searchMode {
 	return o.mode
 }
 
-// roundIterations converts a per-round evaluation budget into an iteration
-// count.
-//
-// The historical derivation is `budget / (2*pop)`, which assumes a round costs
-// NPop + NPopF evaluations per iteration. It does not. The library also
-// evaluates every crossover offspring and every mutant, and DESMA evaluates
-// its elites on top:
-//
-//	NPop + NPopF + NC + NM + EliteCount = 10 + 10 + 20 + 1 + 5 = 46
-//
-// at this tool's own defaults, against the 20 the derivation assumes. So a
-// nominal 240-evaluation round really wants ~5 iterations' worth of budget but
-// is told to run 12, and reserveEval truncates it mid-search by poisoning the
-// objective. The round never completes and its annealing schedule never
-// finishes — with DanceDamp 0.8 the nuptial dance is already at 0.8^12 ≈ 0.07
-// by the end of a round that then gets thrown away.
-//
-// This function keeps the historical arithmetic when iters is 0 so nothing
-// moves by default, and lets --mayfly-iters set the count directly so the
-// question "how long should a round be" can be measured instead of derived
-// from an incorrect model.
-func roundIterations(opts searchOptions, budget int, pop int) int {
+// roundIterations reserves both initial populations before charging each
+// complete generation for moves, offspring, mutants and DESMA elites.
+// Variant-specific extra evaluations still share the global hard cap.
+func roundIterations(opts searchOptions, budget int, cfg *mayfly.Config) int {
 	if opts.iters > 0 {
 		return opts.iters
 	}
-
-	return maxInt(1, budget/(2*pop))
+	initial := cfg.NPop + cfg.NPopF
+	perIteration := initial + cfg.NC + cfg.NM
+	if cfg.UseDESMA {
+		perIteration += min(cfg.EliteCount, cfg.NPop)
+	}
+	return max(1, (budget-initial)/perIteration)
 }
 
 // applySearchOptions folds the audit overrides into a freshly built config.

@@ -484,3 +484,31 @@ func TestInitCandidateExcludesOutputGainWhenMatched(t *testing.T) {
 		}
 	}
 }
+
+func TestPhysicalCouplingGroup(t *testing.T) {
+	groups, err := parseOptimizeGroups("coupling")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := piano.NewDefaultParams()
+	base.CouplingEnabled = false
+	base.CouplingMode = piano.CouplingModeOff
+	defs, c := initCandidate(base, 48000, []int{48, 60}, 100, 2, groups, false)
+	if len(defs) != 5 {
+		t.Fatalf("expected five shared coupling knobs, got %v", defs)
+	}
+	values := map[string]float64{"coupling_amount": .42, "coupling_harmonic_falloff": 1.8, "coupling_detune_sigma_cents": 36, "coupling_distance_exponent": .75, "coupling_max_neighbors": 7}
+	for i, d := range defs {
+		if _, ok := values[d.Name]; !ok || d.IsInt != (d.Name == "coupling_max_neighbors") {
+			t.Fatalf("unexpected knob %+v", d)
+		}
+		c.Vals[i] = values[d.Name]
+	}
+	_, p, v, release := applyCandidate(base, 48000, 100, 2, defs, c)
+	if !p.CouplingEnabled || p.CouplingMode != piano.CouplingModePhysical || p.CouplingAmount != .42 || p.CouplingHarmonicFalloff != 1.8 || p.CouplingDetuneSigmaCents != 36 || p.CouplingDistanceExponent != .75 || p.CouplingMaxNeighbors != 7 {
+		t.Fatalf("unexpected coupling settings %+v", p)
+	}
+	if base.CouplingEnabled || base.CouplingMode != piano.CouplingModeOff || v != 100 || release != 2 || base.BridgeCoupling != p.BridgeCoupling {
+		t.Fatal("coupling fit changed base, performance or unison settings")
+	}
+}

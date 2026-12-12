@@ -1,8 +1,8 @@
 # Optimizer audit: is the Mayfly search doing its job?
 
-`PLAN.md` 11.6 wants the whole fitting pipeline re-run once the model fixes land.
+`PLAN.md` 4.9 wants the whole fitting pipeline re-run once the model fixes land.
 Before spending that time we need to know whether `cmd/piano-fit`'s Mayfly search
-is a competent optimizer or an expensive random sampler — otherwise 11.6 would
+is a competent optimizer or an expensive random sampler — otherwise 4.9 would
 attribute optimizer failure to the model. **Nothing in this audit tries to
 improve the piano sound.** The deliverable is evidence about the search.
 
@@ -18,7 +18,53 @@ transcribed:
 - [`optimizer-benchmark.md`](optimizer-benchmark.md) — Stages A and B, the real
   audio matrix (`just opt-bench` then `just opt-bench-report`).
 
-## The four suspected mechanisms
+## Renderer and search update
+
+On 2026-12-12 the corrected renderer and re-fitted modal preset yielded
+21.26–37.12 dB spectral RMSE over the 12 renders in `analysis/norms.go`.
+The original gate preset measured 31.45 dB. After revoicing the five tracked DWG fits,
+the gate preset measured 28.255 dB. Four of 12 renders exceeded the
+frozen 30 dB scale, including the modal calibration. All 12 fit inside
+the new 45 dB scale for attack and decay. The August scales remain
+identifiable by generation. Compare reports only within one generation.
+
+The default DESMA round now reserves 20 evaluations for initialization and
+charges 46 per iteration. Four iterations cost 204 calls. A fifth would cost
+250 and exceed the 240-call target. The test compares this accounting with
+the optimizer's returned call count for two offspring ratios. Stage 4 now
+seeds the optimizer from the incumbent.
+
+### Updated matrix
+
+`just opt-bench 1500 5 8 /tmp/piano-matrix` ran four cases, three searches
+and seeds 1–5. All 60 final reports and completion logs recorded 1,500
+evaluations apiece, for 90,000 evaluations. Each run used one fit worker
+and the assembly build. The table gives median final distances, with
+lower values preferred. Compare within rows because the first two
+use different windows and profiles.
+
+| Case | DESMA | Random | Halton |
+| --- | ---: | ---: | ---: |
+| Sustain | **0.322854** | 0.368407 | 0.363728 |
+| Attack | 0.210263 | 0.209365 | **0.208764** |
+| Piano and mix | **0.475049** | 0.497313 | 0.499001 |
+| Joint IR | **0.494421** | 0.540306 | 0.540533 |
+
+Five detailed traces were truncated when temporary storage ran out.
+Repeating those cells with the same binary and seeds reproduced the
+exact winning scores and parameter values. Each of the 60 verified
+traces covers evaluations 2 through 1,500 after the initial evaluation.
+
+The corrected search still wins three cases. Its five joint winners
+measure 43.36–52.48 dB spectral RMSE. The legacy spectral term has
+saturated for every one. Stage 4 therefore enforces the raw spectral
+limit in addition to using a warm start. The matrix itself uses the
+standard baseline configuration, with render controls free to vary.
+It measures performance under the new accounting. The renderer and
+parameter changes prevent attributing the difference from August
+solely to round length.
+
+## The four suspected mechanisms (original audit)
 
 1. **The per-round evaluation budget is wrong.** `roundIterations` derives
    `iters = roundEvals / (2*pop)`, which assumes a round costs `NPop + NPopF`
@@ -176,8 +222,8 @@ Medians of five seeds at 600 evaluations, lower is better:
 
 **On three of four cases the search earns its cost comfortably**, and on
 `joint-ir` warm start beats Halton by 0.053. `attack` is the exception, and it
-is the case that matters most for interpreting the record in `PLAN.md:1016`:
-there, Halton beats every Mayfly configuration tried.
+is the case that matters most for interpreting the earlier record of Mayfly runs losing to
+the deterministic sweep: there, Halton beats every Mayfly configuration tried.
 
 The `halton` column needs a caveat, because the control was defective when three
 of these four rows were measured. The generator did not scramble, so over 39
@@ -313,9 +359,9 @@ normalization bug — `analysis/norms.go` already says as much about the
 attack-rise metric — and **it should be re-checked after the model work rather
 than "fixed" now.** Changing `analysis` norms is out of scope for this branch.
 
-## Verdict for PLAN.md 11.6
+## Verdict for the pipeline re-run (PLAN.md 4.9)
 
-**The optimizer is fit to run 11.6, and it is not the thing to fix first.**
+**The optimizer is fit to run 4.9, and it is not the thing to fix first.**
 
 At an equal evaluation budget the search beats both trivial controls on three of
 four cases, decisively on the widest one — and the widest case is the one whose
@@ -324,14 +370,14 @@ one case it loses is a nearly flat
 landscape where 2400 Halton evaluations find nothing better than 600 do, so no
 optimizer would have distinguished itself there.
 
-What should be checked before 11.6 is the objective, not the search. A fifth of
+What should be checked before 4.9 is the objective, not the search. A fifth of
 the `attack` profile's weight and a third of `legacy-v1`'s is pinned at the
 clamp, which is a consequence of the model still sitting far from the reference.
 Re-measure saturation once the model fixes land; if the spectral term comes back
 inside its norm, the search has more signal to work with than anything measured
 here.
 
-Two smaller items are worth carrying forward:
+Two smaller items are worth carrying forward (both tracked in PLAN.md 4.8):
 
 - The evaluation accounting is wrong by 2.38×, so `--mayfly-round-evals` does
   not mean what it says and rounds are truncated. Fixing the derivation is a

@@ -55,18 +55,15 @@ import (
 // allocates it and pays nothing beyond a copy of the input into the history
 // window.
 //
-// # Bit-identity
+// # Long impulse responses
 //
-// When the pending buffer is empty and a whole partition is available, the block
-// goes straight through the main stage exactly as before. assets/thresholds/c4.json
-// and every tracked report are calibrated on partSize=128 with 128-frame calls,
-// so that path is deliberately left untouched and byte-for-byte identical.
-// Samples emitted through the head/tail split differ from the single-FFT path by
-// float32 round-off (order 1e-6 relative), not by more.
+// Only the first lateSize taps need this small-block path. Longer kernels
+// also use a frequency-domain delay line (see convolver_late.go). The two
+// paths sum to the same convolution within float32 round-off.
 
-// olaLane is one output channel of a partitioned convolution: the fixed-block
-// overlap-add stage over the whole IR, plus the pieces the off-grid path needs.
+// olaLane holds one output channel. ir is the early kernel only.
 type olaLane struct {
+	late     *lateConvolver
 	ir       []float32
 	partSize int
 
@@ -86,6 +83,18 @@ type olaLane struct {
 
 // newOLALane builds a lane for kernel ir at the given partition size.
 func newOLALane(ir []float32, partSize int) (*olaLane, error) {
+	if len(ir) <= lateSize {
+		return newUniformLane(ir, partSize)
+	}
+	early, err := newUniformLane(ir[:lateSize], partSize)
+	if err != nil {
+		return nil, err
+	}
+	early.late, err = newLateConvolver(ir[lateSize:])
+	return early, err
+}
+
+func newUniformLane(ir []float32, partSize int) (*olaLane, error) {
 	ola, err := dspconv.NewStreamingOverlapAdd32(ir, partSize)
 	if err != nil {
 		return nil, err
@@ -190,6 +199,9 @@ func (l *olaLane) emitDirect(hist []float32, end, take, blockOff int, dst []floa
 
 // reset clears the lane's overlap state.
 func (l *olaLane) reset() {
+	if l.late != nil {
+		l.late.reset()
+	}
 	if l.ola != nil {
 		l.ola.Reset()
 	}
@@ -296,8 +308,7 @@ func (s *blockStream) run(input []float32, lanes ...*olaLane) {
 	}
 
 	for i := 0; i < len(input); {
-		// Fast path: a whole partition, on the grid. Bit-identical to the
-		// pre-fix code and to every 128-frame render.
+		// Fast path: a whole early partition, on the grid.
 		if len(s.pending) == 0 && len(input)-i >= p {
 			s.pushHist(input[i : i+p])
 			for _, l := range lanes {
@@ -339,5 +350,10 @@ func (s *blockStream) run(input []float32, lanes ...*olaLane) {
 			}
 		}
 		i += take
+	}
+	for _, l := range lanes {
+		if l.late != nil {
+			l.late.add(l.out, input)
+		}
 	}
 }

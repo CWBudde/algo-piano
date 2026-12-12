@@ -397,7 +397,7 @@ func measureResonanceLoopDecay(t *testing.T, params *Params, sampleRate int, sec
 // The unity line is not merely theoretical. Sweeping ResonanceGain on the DWG
 // core - the loop is linear in it, so the settled probe scales with it exactly -
 // puts the probe's unity crossing at ResonanceGain 0.00092, and the long
-// renders in PLAN.md put the divergence between 0.0007 (creeps up) and 0.0014
+// renders recorded at DefaultResonanceGain put the divergence between 0.0007 (creeps up) and 0.0014
 // (peak 91.5 and climbing). The probe's unity crossing and the renderer's
 // divergence are the same event.
 //
@@ -439,7 +439,7 @@ var resonanceProbeNotes = []int{21, 33, 36, 48, 60, 72, 84}
 //	default            dwg     0.165995       36    0.174449     36    no
 //	modal-calibrated   modal   0.002396       48    0.004234     60    yes, 3.00 s
 //
-// Re-measured 2026-08-23 after PLAN.md 14.2 (bridge coupling) and 14.3
+// Re-measured 2026-08-23 after bridge coupling and the default raise
 // (DefaultResonanceGain 0.00018 -> 0.00025). The "default" rows carry both
 // changes, the "modal-calibrated" rows only the first because that preset pins
 // resonance_gain:
@@ -456,12 +456,12 @@ var resonanceProbeNotes = []int{21, 33, 36, 48, 60, 72, 84}
 // again. The modal hot register has therefore moved back DOWN to 36, undoing
 // the move up the interleave produced.
 //
-// The cause is 14.1 and 14.2, and it is visible in which notes moved. Notes 21,
+// The cause is the two unison coupling changes, and it is visible in which notes moved. Notes 21,
 // 33 and 36 are single-string, so both coupling terms are gated out of them and
 // their readings are bit-identical to the interleaved column. Notes 48 and above
 // are multi-string and every one of them fell. The DWG rows are untouched by the
 // same gating - dwg note 36 is 0.174449 before the default changed, to the
-// digit - so 14.2 did not move the DWG ceiling at all, which is what the
+// digit - so bridge coupling did not move the DWG ceiling at all, which is what the
 // margin study in maxResonanceGain rests on.
 //
 // Both modal rows settle inside the budget, so those two numbers are the loop
@@ -550,7 +550,7 @@ func TestResonanceLoopGainIsBoundedAcrossCores(t *testing.T) {
 //	modal-calibrated   dwg     true           0.199527       0.241305     36    no           decays
 //	modal-calibrated   dwg     false          0.215297       0.060142     21    no           decays
 //
-// Re-measured 2026-08-23 after PLAN.md 14.2 and the 14.3 default raise:
+// Re-measured 2026-08-23 after bridge coupling and the default raise:
 //
 //	params             core    perNoteFilter  now       note  settled?     closed loop
 //	default            modal   true           0.000261  21    no           decays

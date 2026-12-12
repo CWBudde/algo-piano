@@ -8,8 +8,8 @@ import (
 )
 
 // BenchmarkStringBankRetainedHeap measures the **retained live Go heap** held by
-// a constructed full-keyboard string bank — PLAN.md 12.4's "memory footprint
-// comparison". It is deliberately not a `b.ReportAllocs` benchmark: every other
+// a constructed full-keyboard string bank, to compare the memory
+// footprint of the two cores. It is deliberately not a `b.ReportAllocs` benchmark: every other
 // benchmark in this package already reports steady-state per-block allocations,
 // and those are all zero, which says nothing about how many bytes a constructed
 // bank keeps alive for the lifetime of the plugin instance. That is the number
@@ -23,7 +23,7 @@ import (
 // allocator and runtime metadata, goroutine stacks, and every other non-heap
 // mapping the process holds. Real RSS for a plugin instance is therefore
 // strictly larger, by an amount this benchmark cannot see. What the figure IS
-// good for is exactly what PLAN.md 12.4 asks of it: a stable, attributable
+// good for is exactly what it is used for: a stable, attributable
 // comparison of what the DWG and modal data structures cost relative to each
 // other, and how that cost scales with ModalPartials.
 //

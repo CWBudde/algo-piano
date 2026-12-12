@@ -81,11 +81,6 @@ func TestSearchOptionsZeroValueIsTodaysBehaviour(t *testing.T) {
 		t.Fatalf("effectiveMode() = %q, want %q", got, searchMayfly)
 	}
 
-	// The historical derivation: budget / (2*pop).
-	if got, want := roundIterations(zero, 240, 10), 12; got != want {
-		t.Fatalf("roundIterations = %d, want the historical %d", got, want)
-	}
-
 	want, err := newMayflyConfig("desma", 10, 5, 12)
 	if err != nil {
 		t.Fatalf("newMayflyConfig: %v", err)
@@ -95,6 +90,9 @@ func TestSearchOptionsZeroValueIsTodaysBehaviour(t *testing.T) {
 		t.Fatalf("newMayflyConfig: %v", err)
 	}
 	applySearchOptions(got, zero, 10)
+	if n := roundIterations(zero, 240, got); n != 4 {
+		t.Fatalf("want 4 complete iterations, got %d", n)
+	}
 
 	if !reflect.DeepEqual(got, want) {
 		t.Fatal("zero-valued searchOptions modified the mayfly config")
@@ -114,13 +112,12 @@ func TestSearchOptionsOverrides(t *testing.T) {
 		stagnation: 7,
 	}
 
-	if got := roundIterations(opts, 240, 10); got != 40 {
-		t.Fatalf("roundIterations = %d, want the override 40", got)
-	}
-
 	cfg, err := newMayflyConfig("desma", 10, 5, 12)
 	if err != nil {
 		t.Fatalf("newMayflyConfig: %v", err)
+	}
+	if n := roundIterations(opts, 240, cfg); n != 40 {
+		t.Fatalf("override returned %d", n)
 	}
 	if cfg.NC != 20 {
 		t.Fatalf("precondition: NC = %d, want the hardcoded 2*pop = 20", cfg.NC)
@@ -308,29 +305,25 @@ func TestHaltonSamplerBurnsIn(t *testing.T) {
 	}
 }
 
-// TestMeasuredEvalsPerIterationExceedsTheDerivation is the audit's headline
-// finding as an assertion. The round-length derivation assumes a round costs
-// NPop+NPopF = 2*pop evaluations per iteration; the library also evaluates
-// crossover offspring, mutants and DESMA elites. If this test ever starts
-// failing, the derivation has become correct and roundIterations' comment
-// needs to say so.
-func TestMeasuredEvalsPerIterationExceedsTheDerivation(t *testing.T) {
-	defs := searchTestDefs()
-	cfg := searchTestConfig(t, defs, []float64{0.3, 0.7, 0.5})
-	cfg.maxEvals = 2000
-
-	res, err := runOptimization(cfg)
-	if err != nil {
-		t.Fatalf("runOptimization: %v", err)
+func TestRoundBudgetIncludesInitializationAndOffspring(t *testing.T) {
+	for _, ratio := range []float64{0, 1.0} {
+		cfg, err := newMayflyConfig("desma", 10, 3, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts := searchOptions{ncRatio: ratio}
+		applySearchOptions(cfg, opts, 10)
+		cfg.MaxIterations = roundIterations(opts, 240, cfg)
+		cfg.ObjectiveFunc = func(x []float64) float64 { return x[0] }
+		result, err := runMayflyRound(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 20 + cfg.MaxIterations*(20+cfg.NC+cfg.NM+cfg.EliteCount)
+		if result.FuncEvalCount != want || want > 240 || want+20+cfg.NC+cfg.NM+cfg.EliteCount <= 240 {
+			t.Fatalf("ratio %v: got %d calls, estimated %d for %d iterations", ratio, result.FuncEvalCount, want, cfg.MaxIterations)
+		}
 	}
-
-	assumed := float64(2 * cfg.mayflyPop)
-	if res.evalsPerIteration <= assumed {
-		t.Fatalf("measured %.1f evals/iteration, expected more than the assumed %.0f",
-			res.evalsPerIteration, assumed)
-	}
-	t.Logf("measured %.1f evals/iteration against an assumed %.0f (%.2fx)",
-		res.evalsPerIteration, assumed, res.evalsPerIteration/assumed)
 }
 
 // TestTraceRecordsEveryEvaluation keeps the trace honest: a convergence curve

@@ -107,7 +107,7 @@ func TestReportLabelsTheProfileOfTheScoredMetrics(t *testing.T) {
 // A written preset must state its bridge coupling explicitly, for exactly the
 // reason the resonance test above exists - and this field is the sharper case,
 // because zero is the value every fitted preset in assets/presets deliberately
-// carries until PLAN.md 17.1 re-voices them.
+// carries until PLAN.md 4.1 re-voices them.
 //
 // DefaultBridgeCoupling is NON-ZERO, so with omitempty that deliberate zero
 // vanished on write and reloading resurrected it as 0.035. The written preset
@@ -156,9 +156,9 @@ func TestWritePresetJSONStatesBridgeCouplingExplicitly(t *testing.T) {
 // that rings.
 //
 // Unlike bridge_coupling this was never introduced by a feature commit - the
-// tag predates PLAN.md 14.2 - and cmd/piano-modal-fit has always written the
+// tag predates that feature - and cmd/piano-modal-fit has always written the
 // field unconditionally, so the two serialisers disagreed about the same knob.
-// Found while auditing the parameter for PLAN.md 14.3.
+// Found while auditing the parameter for its stability margin.
 func TestWritePresetJSONStatesResonanceGainExplicitly(t *testing.T) {
 	for _, gain := range []float32{0, piano.DefaultResonanceGain} {
 		params := piano.NewDefaultParams()

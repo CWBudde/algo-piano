@@ -25,6 +25,23 @@ type ResonanceEngine struct {
 
 // maxResonanceGain is the ceiling NewResonanceEngine clamps ResonanceGain to.
 //
+// Rechecked with StringScale and sympatheticRadiationGain. The register
+// correction is downstream of the bridge tap. The open-loop sine probes
+// read that tap, and the 120 s closed-loop renders include the correction.
+// Both use DWG, per-note filtering, full pedal and no inter-note coupling.
+//
+//	rate      bridge gain at 0.00025   certificate    sigma root   sigma at clamp
+//	44.1 kHz  0.2283694 (MIDI 36)      0.0007991      0.000923     -0.2379 dB/s
+//	48   kHz  0.2237776 (MIDI 36)      0.0008155      0.000959     -0.2361 dB/s
+//
+// Interpolate the zero of the fitted slope between gains 0.00090 and
+// 0.00095 at 44.1 kHz (-0.01421 and +0.01675 dB/s), and between 0.00095
+// and 0.00100 at 48 kHz (-0.00554 and +0.02494 dB/s). The minimum of the
+// four estimates leaves 3.20x at the shipped gain and 2.16x at the original
+// clamp. Keep both values unchanged.
+//
+// Original calibration and method, before the register and scale changes:
+//
 // This parameter had no upper bound at all until 2026-08-23, alone among the
 // three that close a feedback path around the string bank: maxUnisonCrossfeed
 // (ringing.go) and maxBridgeCoupling (bridge_coupling.go) have always been
@@ -242,7 +259,7 @@ func newNoteResonator(sampleRate int, centerHz float32, bandwidthHz float32, gai
 	// |D| minimum that would instead cap the peak; see below. The naive
 	// b0 = 1-r peaks at roughly 1/(2*sin(w0)), a 1/f0 law that reached 183x
 	// at A0 and pushed the summed sympathetic loop past unity in the bass;
-	// see the Phase 9.6 notes in PLAN.md.
+	// see DefaultResonanceGain.
 	//
 	// Normalisation is at w0 — the partial the resonator is tuned to — and
 	// deliberately NOT at the response's true maximum.
@@ -278,4 +295,30 @@ func (r *noteResonator) process(x float32) float32 {
 	r.y2 = r.y1
 	r.y1 = y
 	return y * r.gain
+}
+
+// sympatheticRadiationGain restores the measured loss from resonator
+// normalisation less the level already recovered by sample-wise injection.
+// Interpolate in dB over MIDI pitch, holding the outer measurements beyond
+// the measured range. Applying this at the output of an unstruck target
+// keeps its gain out of both the sympathetic and inter-string feedback paths.
+func sympatheticRadiationGain(note int, model StringModel) float32 {
+	anchors := [...]struct {
+		note   int
+		lossDB float64
+	}{{21, 45.3}, {36, 38}, {60, 26.1}, {84, 14.2}, {96, 8.3}}
+	recovered := 13.3
+	if model == StringModelModal {
+		recovered = 13.0
+	}
+	loss := anchors[0].lossDB
+	for i := 1; i < len(anchors); i++ {
+		a, b := anchors[i-1], anchors[i]
+		if note <= a.note {
+			break
+		}
+		fraction := float64(min(note, b.note)-a.note) / float64(b.note-a.note)
+		loss = a.lossDB + fraction*(b.lossDB-a.lossDB)
+	}
+	return float32(math.Pow(10, (loss-recovered)/20))
 }

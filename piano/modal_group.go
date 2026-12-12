@@ -27,8 +27,9 @@ const modalNoStrikePos = float32(-1)
 // [modeStart[si], modeStart[si+1]). This layout lets the whole group be advanced
 // by a single vectorized rotate-decay kernel call per sample.
 type ModalStringGroup struct {
-	note int
-	f0   float32
+	flushAge int
+	note     int
+	f0       float32
 
 	// Flat SoA mode state, all backed by soaBuf.
 	re            []float32
@@ -104,8 +105,7 @@ type ModalStringGroup struct {
 }
 
 func newModalStringGroup(sampleRate int, note int, params *Params) *ModalStringGroup {
-	lossGain := float32(0.9998)
-	inharmonicity := float32(0.0)
+	lossGain, inharmonicity := stringSettings(note, params)
 	unisonDetuneScale := float32(1.0)
 	highFreqDamping := float32(0.05)
 	maxPartials := modalMaxPartials
@@ -118,7 +118,7 @@ func newModalStringGroup(sampleRate int, note int, params *Params) *ModalStringG
 		if params.UnisonDetuneScale >= 0 {
 			unisonDetuneScale = params.UnisonDetuneScale
 		}
-		if params.HighFreqDamping > 0 {
+		if params.HighFreqDamping >= 0 {
 			highFreqDamping = params.HighFreqDamping
 		}
 		if params.ModalPartials > 0 {
@@ -136,18 +136,17 @@ func newModalStringGroup(sampleRate int, note int, params *Params) *ModalStringG
 		if params.ModalDampedLoss > 0 {
 			dampedK = params.ModalDampedLoss
 		}
-		if np, ok := params.PerNote[note]; ok && np != nil {
-			if np.Loss > 0.0 && np.Loss <= 1.0 {
-				lossGain = np.Loss
-			}
-			if np.Inharmonicity > 0.0 {
-				inharmonicity = np.Inharmonicity
-			}
+		if params.ModalPrior != nil {
+			gainScale, lossScale := params.ModalPrior.scales(note)
+			gainExp *= gainScale
+			undampedK *= lossScale
+			dampedK *= lossScale
 		}
+
 	}
 
 	freq := midiNoteToFreq(note)
-	detunes, gains := defaultUnisonForNote(note)
+	detunes, gains := unisonForNote(note, params)
 
 	sr := float32(sampleRate)
 	nyquist := 0.5 * sr
@@ -478,15 +477,10 @@ func (g *ModalStringGroup) reduceArenaSample(unisonCrossfeed float32, bridgeCoup
 	return g.applyCrossfeed(g.reduceAcc(), unisonCrossfeed, bridgeCoupling)
 }
 
-// modalCrossfeedScale keeps the unison crossfeed lightweight in modal mode: the
-// force lands on the first mode of each string only, scaled by this factor, so
-// the whole coupling costs one multiply-add per string per sample.
-//
-// The value is the one the pre-2026-08-23 form shipped with. It is deliberately
-// unchanged by the passivity fix below: the difference form injects less than
-// the old bare mix on strings that already move together, so re-voicing the
-// scale is a level decision for the modal re-fit (PLAN.md 17.1), not part of
-// making the term correct.
+// The shared conversion from bridge units also scales bridge damping.
+// Revoice only the relative-motion term by fitting UnisonCrossfeed on
+// the modal preset. The clean fit raised the effective coefficient
+// from 0.0002994 to 0.0008969 without moving the common-mode damper.
 const modalCrossfeedScale = float32(0.08)
 
 // applyCrossfeed couples the strings of a unison to each other through the
@@ -554,11 +548,17 @@ func (g *ModalStringGroup) applyCrossfeed(sample float32, unisonCrossfeed float3
 				// 0.99951-1.00729, the same range - so the 1.02 tolerance
 				// TestModalUnisonCouplingDoesNotPumpTheBank carries is not an
 				// artefact of landing the force on mode 0, as the comment above
-				// assumed, but of the difference form itself. PLAN.md 14.1's
-				// residual stays open.
+				// assumed, but of the difference form itself. That
+				// residual is a known limit, not a scheduled fix.
 				re[i] += alpha * gain[i]
 			}
 		}
+	}
+	// Both the arena and scalar paths pass here once per advanced sample.
+	g.flushAge++
+	if g.flushAge == modalFlushStride {
+		g.flushDenormalModes()
+		g.flushAge = 0
 	}
 	return sample
 }
@@ -576,9 +576,10 @@ func (g *ModalStringGroup) stringGain(si int) float32 {
 // anything audible (~-500 dBFS), so the flush is inaudible but still catches a
 // decaying mode before it reaches denormal territory.
 //
-// Checking once per block is enough: the slowest per-sample decay factor is
+// Checking every modalFlushStride frames is enough: the slowest per-sample decay factor is
 // 0.86, so over 128 samples a mode shrinks by at most ~4.3e-9. A mode just
 // above the threshold therefore stays normal until the next check.
+const modalFlushStride = 128
 const modalFlushThreshold = 1e-25
 
 // flushDenormalModes zeroes modes that have decayed into inaudibility.
@@ -600,8 +601,6 @@ func (g *ModalStringGroup) flushDenormalModes() {
 }
 
 func (g *ModalStringGroup) endBlock(blockEnergy float64, frames int) bool {
-	g.flushDenormalModes()
-
 	if g.isUndamped() {
 		g.active = true
 		g.quietBlocks = 0

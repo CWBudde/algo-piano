@@ -392,3 +392,27 @@ func TestConvolverShortIRBlockSizeContinuity(t *testing.T) {
 		}
 	}
 }
+
+// Cross the split, wrap the spectral history and drain the complete tail,
+// including a partial final IR partition. The right lane stays short.
+func TestConvolverNonUniform(t *testing.T) {
+	left, right := benchmarkIR(5317), decayingIR(431)
+	x := convolverTestSine(7123)
+	wantL := directConvolve(x, left)
+	wantR := directConvolve(x, right)
+	input := append(x, make([]float32, len(left)-1)...)
+	c := NewSoundboardConvolver(48000)
+	c.SetIR(left, right)
+	if c.left.late == nil || c.right.late != nil {
+		t.Fatal("expected only the longer IR to use late partitions")
+	}
+	for _, chunk := range []int{1, 128, 333, 4096} {
+		c.Reset()
+		gotL, gotR := streamStereo(c, input, chunk)
+		errL, errR := relDiff(gotL, wantL), relDiff(gotR[:len(wantR)], wantR)
+		t.Logf("chunk %d relative errors L=%g R=%g", chunk, errL, errR)
+		if !(errL <= convolverRelTolerance && errR <= convolverRelTolerance) {
+			t.Errorf("chunk %d exceeds relative tolerance %g", chunk, convolverRelTolerance)
+		}
+	}
+}

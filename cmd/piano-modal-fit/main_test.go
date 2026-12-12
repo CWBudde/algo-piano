@@ -58,6 +58,7 @@ func TestWeightedScoreHandlesNaN(t *testing.T) {
 
 func TestKnobsNormalizedRoundTrip(t *testing.T) {
 	in := knobSet{
+		UnisonCrossfeed:   .011,
 		ModalPartials:     9,
 		ModalGainExponent: 1.25,
 		ModalExcitation:   1.8,
@@ -74,6 +75,9 @@ func TestKnobsNormalizedRoundTrip(t *testing.T) {
 		}
 	}
 	out := knobsFromNormalized(pos)
+	if math.Abs(out.UnisonCrossfeed-in.UnisonCrossfeed) > 1e-8 {
+		t.Fatal("crossfeed round trip")
+	}
 	if out.ModalPartials != in.ModalPartials {
 		t.Fatalf("partials round-trip mismatch: got=%d want=%d", out.ModalPartials, in.ModalPartials)
 	}

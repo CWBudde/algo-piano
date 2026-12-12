@@ -136,33 +136,14 @@ func TestNonLegacyProfilesUseCalibratedNorms(t *testing.T) {
 	}
 }
 
-// TestCalibratedNormsCoverObservedPopulation is the test that would have caught
-// the NormSpectral problem far earlier. It replays the worst raw value each
-// metric reached across the tracked preset population (measured 2026-08-21 on
-// the post-#14 renderer against reference/c4.wav, note 60, velocity 118,
-// release-after 3.5 s; see CalibratedNorms for the full table and for why
-// modal-calibrated.json is excluded) and asserts that no weighted component
-// saturates. A saturated component contributes a constant, so the optimizer
-// cannot see it move.
-//
-// It earns its keep: it is what caught Decay = 15.0 and AttackCentroid = 1.5,
-// both of which were calibrated against the pre-#14 renderer and no longer
-// cover the population the current one produces.
+// The maxima include the re-fitted modal voice.
 func TestCalibratedNormsCoverObservedPopulation(t *testing.T) {
 	worst := Metrics{
-		TimeRMSE:               0.1508,
-		EnvelopeRMSEDB:         27.8828,
-		SpectralRMSEDB:         68.5563,
-		DecayDiffDBPerS:        17.1393,
-		PartialLevelRMSEDB:     25.4029,
-		PartialFreqRMSECents:   50.0013,
-		TristimulusDistance:    0.4092,
-		DecaySegmentRMSEDBPerS: 21.4234,
-		AttackAvailable:        true,
-		AttackRiseDiffMS:       24.4939,
-		AttackCentroidRMSEOct:  1.6357,
+		TimeRMSE: .139, EnvelopeRMSEDB: 30.98, SpectralRMSEDB: 37.12,
+		DecayDiffDBPerS: 25.23, PartialLevelRMSEDB: 39.57, PartialFreqRMSECents: 53.24,
+		TristimulusDistance: 1.047, DecaySegmentRMSEDBPerS: 21.85,
+		AttackAvailable: true, AttackRiseDiffMS: 10.84, AttackCentroidRMSEOct: 1.675,
 	}
-
 	for _, name := range Profiles() {
 		if name == ProfileLegacyV1 {
 			continue // deliberately frozen and known to saturate
@@ -184,17 +165,23 @@ func TestCalibratedNormsCoverObservedPopulation(t *testing.T) {
 	}
 }
 
-// TestLegacySpectralStillSaturates records, rather than fixes, the state of the
-// frozen profile. legacy-v1 keeps NormSpectral = 30.0 and therefore keeps
-// saturating on every real preset; that is the cost of comparability, and
-// piano-distance warns about it on every run. If this ever stops being true,
-// the legacy score has changed and every recorded number needs re-measuring.
-func TestLegacySpectralStillSaturates(t *testing.T) {
-	m := Metrics{SpectralRMSEDB: 47.775} // the BEST spectral RMSE in the population
-	c := findComponent(t, Components(m, DefaultWeights()), ComponentSpectral)
-	if !c.Saturated || c.Norm != 1.0 {
-		t.Errorf("legacy spectral component unexpectedly unsaturated (norm=%v): "+
-			"the frozen legacy score has changed and every recorded number needs re-measuring", c.Norm)
+func TestSpectralSaturationAfterRevoice(t *testing.T) {
+	if NormsGeneration(calibratedAugustNorms()) != NormsAugust {
+		t.Fatal("historical generation lost")
+	}
+	for _, raw := range []float64{21.256, 31.453, 37.116} {
+		m := Metrics{SpectralRMSEDB: raw}
+		for _, profile := range []string{ProfileLegacyV1, ProfileDecayV1, ProfileAttackV1} {
+			w, err := WeightsForProfile(profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := findComponent(t, Components(m, w), ComponentSpectral)
+			want := profile == ProfileLegacyV1 && raw >= 30
+			if got.Saturated != want {
+				t.Errorf("%s at %f dB: saturated=%v, want %v", profile, raw, got.Saturated, want)
+			}
+		}
 	}
 }
 

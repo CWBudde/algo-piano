@@ -4,7 +4,7 @@ package main
 //
 // cmd/piano-wasm is built with `//go:build js && wasm`, so none of its code can
 // be compiled - let alone executed - on the host that runs `go test`. There is
-// therefore no way to call the exports and check them. What can still be
+// also a js/wasm test that exercises real exported callbacks. What can be
 // checked, and what actually breaks in practice, is the *name contract* between
 // the two sides: main.go registers a set of globals with js.Global().Set, and
 // web/main.js plus web/piano-worklet.js call those globals by name. A rename on

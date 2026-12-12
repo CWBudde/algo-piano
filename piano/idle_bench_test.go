@@ -7,7 +7,7 @@ import (
 
 // BenchmarkStringBankIdle measures the floor cost of owning the full persistent
 // 88-key string bank with nothing playing — the price the engine pays every
-// block just for existing. This is PLAN.md 9.6's "idle full-string-bank cost".
+// block just for existing.
 //
 // Both pedal states are measured, and what the pair currently confirms is that
 // damper state on its own does not activate idle groups: StringBank.SetSustain

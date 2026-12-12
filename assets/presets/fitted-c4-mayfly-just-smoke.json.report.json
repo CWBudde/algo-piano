@@ -1,46 +1,144 @@
 {
   "reference_path": "reference/c4.wav",
-  "preset_path": "assets/presets/default.json",
+  "preset_path": "assets/presets/fitted-c4-mayfly-just-smoke.json",
   "output_preset": "assets/presets/fitted-c4-mayfly-just-smoke.json",
   "sample_rate": 48000,
   "note": 60,
-  "elapsed_seconds": 8.323490418,
-  "evaluations": 6,
-  "mayfly_variant": "desma",
-  "best_score": 0.5249067629546185,
-  "best_similarity": 0.12250210667252734,
+  "velocity": 118,
+  "release_after_seconds": 3.5,
+  "method": "double-decay-grid",
+  "provenance": "docs/double-decay-fit.md",
+  "evaluations": 0,
+  "best_score": 0.48514864129853214,
+  "best_similarity": 0.14361853380610443,
   "best_metrics": {
     "sample_rate": 48000,
     "reference_frames": 291878,
-    "candidate_frames": 140416,
-    "aligned_frames": 140397,
-    "lag_samples": 1132,
-    "time_rmse": 0.13617115099094212,
-    "envelope_rmse_db": 11.59912546785022,
-    "spectral_rmse_db": 23.236854845207155,
-    "ref_decay_db_per_s": -7.210050401547875,
-    "cand_decay_db_per_s": -15.86963824545842,
-    "decay_diff_db_per_s": 8.659587843910545,
-    "score": 0.5249067629546185,
-    "similarity": 0.12250210667252734
+    "candidate_frames": 179328,
+    "aligned_frames": 179188,
+    "lag_samples": -90,
+    "time_rmse": 0.09597756099629448,
+    "envelope_rmse_db": 8.922325214986927,
+    "spectral_rmse_db": 28.567734052390936,
+    "ref_decay_db_per_s": -5.750080865997612,
+    "cand_decay_db_per_s": -8.402218853778502,
+    "decay_diff_db_per_s": 2.6521379877808897,
+    "spectral_positions": [
+      {
+        "offset_sec": 0,
+        "rmse_db": 22.271313361932414
+      },
+      {
+        "offset_sec": 0.5211041666666667,
+        "rmse_db": 19.040073871238487
+      },
+      {
+        "offset_sec": 1.0422083333333334,
+        "rmse_db": 19.710127527105783
+      },
+      {
+        "offset_sec": 1.5633125,
+        "rmse_db": 20.274710077940387
+      },
+      {
+        "offset_sec": 2.084416666666667,
+        "rmse_db": 20.624340514484054
+      },
+      {
+        "offset_sec": 2.6055208333333333,
+        "rmse_db": 21.88857497171365
+      },
+      {
+        "offset_sec": 3.126625,
+        "rmse_db": 22.498290416628056
+      },
+      {
+        "offset_sec": 3.6477291666666667,
+        "rmse_db": 61.91677672551709
+      }
+    ],
+    "spectral_low_rmse_db": 27.823162282329626,
+    "spectral_mid_rmse_db": 41.96230013298736,
+    "spectral_high_rmse_db": 28.34689849945972,
+    "f0_hz": 261.9258655654898,
+    "partial_level_rmse_db": 14.132540036009058,
+    "partial_freq_rmse_cents": 36.38164937944327,
+    "tristimulus_distance": 0.17758424181395965,
+    "decay_segment_rmse_db_per_s": 13.62792080727207,
+    "ref_rise_time_ms": 25.47695400827249,
+    "cand_rise_time_ms": 24.809255230712715,
+    "attack_rise_diff_ms": 0.6676987775597745,
+    "ref_attack_centroid_hz": 585.7378191999524,
+    "cand_attack_centroid_hz": 688.9200340861715,
+    "attack_centroid_rmse_oct": 0.2574869779874699,
+    "attack_available": true,
+    "time_norm": 0.3839102439851779,
+    "envelope_norm": 0.29741084049956423,
+    "spectral_norm": 0.9522578017463645,
+    "decay_norm": 0.06630344969452225,
+    "dominant": "spectral",
+    "partial_level_norm": 1,
+    "partial_freq_norm": 0.7276329875888653,
+    "tristimulus_norm": 0.3551684836279193,
+    "attack_norm": 0.2741794474264643,
+    "decay_segment_norm": 0.454264026909069,
+    "partial_level_saturated": true,
+    "score_profile": "legacy-v1",
+    "score_norms": "legacy",
+    "score": 0.48514864129853214,
+    "similarity": 0.14361853380610443
   },
   "best_knobs": {
-    "hammer_contact_time_scale": 1.0893513002424182,
-    "hammer_damping_scale": 0.7519752513163735,
-    "hammer_exponent_scale": 1.0250292099663656,
-    "hammer_initial_velocity_scale": 1.296208134241264,
-    "hammer_stiffness_scale": 1.0148549264225597,
-    "ir_dry_mix": 0.20081950903354892,
-    "ir_gain": 1.7605860877848856,
-    "ir_wet_mix": 1.1134488364812631,
-    "output_gain": 1.0448496105154292,
-    "per_note.60.inharmonicity": 0.5267166169334676,
-    "per_note.60.loss": 0.9928561059073713,
-    "per_note.60.strike_position": 0.12219228460378825,
-    "render.release_after": 2.890467027315234,
-    "render.velocity": 102,
-    "unison_crossfeed": 0.0005779884361000929,
-    "unison_detune_scale": 1.7467352820306785
+    "bridge_coupling": 0.035,
+    "unison_detune_scale": 1,
+    "unison_crossfeed": 0,
+    "per_note.60.loss": 0.9998
   },
-  "checkpoint_count": 0
+  "previous_fit": {
+    "reference_path": "reference/c4.wav",
+    "preset_path": "assets/presets/default.json",
+    "output_preset": "assets/presets/fitted-c4-mayfly-just-smoke.json",
+    "sample_rate": 48000,
+    "note": 60,
+    "elapsed_seconds": 8.323490418,
+    "evaluations": 6,
+    "mayfly_variant": "desma",
+    "best_score": 0.5249067629546185,
+    "best_similarity": 0.12250210667252734,
+    "best_metrics": {
+      "sample_rate": 48000,
+      "reference_frames": 291878,
+      "candidate_frames": 140416,
+      "aligned_frames": 140397,
+      "lag_samples": 1132,
+      "time_rmse": 0.13617115099094212,
+      "envelope_rmse_db": 11.59912546785022,
+      "spectral_rmse_db": 23.236854845207155,
+      "ref_decay_db_per_s": -7.210050401547875,
+      "cand_decay_db_per_s": -15.86963824545842,
+      "decay_diff_db_per_s": 8.659587843910545,
+      "score": 0.5249067629546185,
+      "similarity": 0.12250210667252734
+    },
+    "best_knobs": {
+      "hammer_contact_time_scale": 1.0893513002424182,
+      "hammer_damping_scale": 0.7519752513163735,
+      "hammer_exponent_scale": 1.0250292099663656,
+      "hammer_initial_velocity_scale": 1.296208134241264,
+      "hammer_stiffness_scale": 1.0148549264225597,
+      "ir_dry_mix": 0.20081950903354892,
+      "ir_gain": 1.7605860877848856,
+      "ir_wet_mix": 1.1134488364812631,
+      "output_gain": 1.0448496105154292,
+      "per_note.60.inharmonicity": 0.5267166169334676,
+      "per_note.60.loss": 0.9928561059073713,
+      "per_note.60.strike_position": 0.12219228460378825,
+      "render.release_after": 2.890467027315234,
+      "render.velocity": 102,
+      "unison_crossfeed": 0.0005779884361000929,
+      "unison_detune_scale": 1.7467352820306785
+    },
+    "checkpoint_count": 0
+  },
+  "reused_search": "assets/presets/fitted-c4-mayfly-smoke.json.report.json"
 }
