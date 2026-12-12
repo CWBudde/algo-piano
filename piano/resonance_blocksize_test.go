@@ -179,7 +179,7 @@ func TestResonanceLoopIsBlockSizeInvariantWithoutEngine(t *testing.T) {
 // public Piano.Process, where the convolvers sit in the path.
 //
 // Bit-identity is NOT available here and the test must not ask for it:
-// convolver_stream.go documents that a block which is not a whole partition goes
+// internal/convolution/convolver_stream.go documents that a block which is not a whole partition goes
 // through a head/tail split rather than the single-FFT path and differs from it
 // by float32 round-off, order 1e-6 relative. numFrames = 128 equals partSize, so
 // the reference takes the aligned path and none of the candidates do. What this

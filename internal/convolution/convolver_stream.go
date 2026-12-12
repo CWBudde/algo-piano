@@ -1,4 +1,4 @@
-package piano
+package convolution
 
 import (
 	dspconv "github.com/cwbudde/algo-dsp/dsp/conv"

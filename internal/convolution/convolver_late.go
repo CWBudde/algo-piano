@@ -1,4 +1,4 @@
-package piano
+package convolution
 
 import algofft "github.com/cwbudde/algo-fft"
 

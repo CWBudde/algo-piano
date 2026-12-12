@@ -325,8 +325,8 @@ Both stages use 128-frame overlap-add partitions for the first 1024 taps.
 Long responses use 1024-frame partitions for the remaining taps. Their
 offset allows the previous block's output to play while the next block
 fills. Partial callbacks use a direct head and a synchronized overlap-add
-tail in the early stage. See `piano/convolver_stream.go` and
-`piano/convolver_late.go`.
+tail in the early stage. See `internal/convolution/convolver_stream.go` and
+`internal/convolution/convolver_late.go`.
 
 IR loading behavior:
 

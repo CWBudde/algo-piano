@@ -1,4 +1,4 @@
-package piano
+package convolution
 
 import (
 	"fmt"
@@ -13,7 +13,10 @@ func benchmarkIR(n int) []float32 {
 	ir := make([]float32, n)
 	state := uint32(0x9e3779b9)
 	for i := range ir {
-		v := float32(xorshift32(&state))*2.3283064e-10*2.0 - 1.0
+		state ^= state << 13
+		state ^= state >> 17
+		state ^= state << 5
+		v := float32(state)*2.3283064e-10*2.0 - 1.0
 		ir[i] = v * float32(math.Exp(-4.0*float64(i)/float64(n)))
 	}
 	return ir

@@ -119,7 +119,7 @@ across resets, unequal stereo IR lengths and 1, 128, 333 and 4096-frame calls.
 Maximum peak-relative error was 2.10e-6 against the existing 1e-5 limit.
 
 ```bash
-go test ./piano -run '^$' -bench 'ConvolverPartitionSize/(part128|part1024|nonuniform)$' -benchmem -count=5 -benchtime=300ms
+go test ./internal/convolution -run '^$' -bench 'ConvolverPartitionSize/(part128|part1024|nonuniform)$' -benchmem -count=5 -benchtime=300ms
 ```
 
 ### Historical uniform convolution measurements
@@ -248,7 +248,7 @@ two of its statements are now obsolete:
   not merely expensive." The stream being wrong was a real defect, not a property
   of partitioned convolution, and it is fixed: the padding is gone and the output
   is now correct at every partition size and every call size (see
-  `piano/convolver_stream.go` and `TestConvolverBlockSizeContinuity`). Every
+  `internal/convolution/convolver_stream.go` and `TestConvolverBlockSizeContinuity`). Every
   partition-sweep row above 128 in that revision's table was measuring incorrect
   output and is superseded by the table above.
 - It said that making partition size a real lever "would take cross-callback
@@ -272,7 +272,7 @@ The IR-length and callback-size sweeps now measure the production split.
 Re-measure with:
 
 ```bash
-go test ./piano/ -run='^$' -bench='Convolver' -benchmem -count=7
+go test ./internal/convolution -run='^$' -bench='Convolver' -benchmem -count=7
 ```
 
 Room `ir8k` was the noisiest case in the IR-length family, spreading 0.32 to

@@ -153,7 +153,7 @@ assert equality with no tolerance.
 - `TestPianoResonanceRenderIsBlockSizeStable` (`resonance_blocksize_test.go`) — the same
   comparison through the public `Piano.Process`, bounded at 1e-5 relative rather than exact:
   a non-partition-sized block goes through the convolvers' head/tail split and differs by
-  ~1e-6 relative round-off (`convolver_stream.go`)
+  ~1e-6 relative round-off (`internal/convolution/convolver_stream.go`)
 - `TestSetStringModelKeepsResonanceWired` (`resonance_blocksize_test.go`) — `SetStringModel`
   rebuilds the ringing state, and a fresh bank starts unwired, so this pins that
   `attachResonance` runs again afterwards and that the loop still drives a silent held note
@@ -322,7 +322,7 @@ unison-coupling fix the second assumption was false for the DWG core, and they r
 against the 0.5 bound for a configuration whose render grew 5x in two minutes.
 `TestDWGResonanceLongRenderDecays` and the two decay tests are what pin the loop end to end.
 
-## `convolver.go`
+## `internal/convolution/convolver.go`
 
 - `TestPartitionedConvolverMatchesDirectConvolution` (`convolver_test.go`)
 - `TestConvolverResetClearsTail` (`convolver_test.go`)
@@ -331,10 +331,11 @@ against the 0.5 bound for a configuration whose render grew 5x in two minutes.
 - `TestConvolverMatchesDirectConvolutionLongIR` (`convolver_test.go`) — IRs of 512 and 8192 taps, i.e. longer than one partition, for both `SoundboardConvolver` and `BodyConvolver`
 - `TestConvolverBlockSizeContinuity` (`convolver_test.go`) — one stream chopped into chunks of 1, 63, 64, 100, 128, 256 and 333 must convolve the same; regression test for the non-`partSize` block defect
 - `TestConvolverShortIRBlockSizeContinuity` (`convolver_test.go`) — the same sweep over IRs of 1, 32, 64, 127, 128 and 129 taps crossed with chunks of 1, 63, 64, 100, 128, 200, 255, 256, 333 and 1200; regression test for the input history being sized from the tail stage's priming window, which is zero for a single-partition IR
+- `TestConvolverNonUniform` (`convolver_test.go`) — checks the full tail across the early and late partition split
 - `TestConvolverImpulseRecoversIR` (`convolver_test.go`) — pins zero added latency
 - `TestConvolverResetMidStreamStartsFresh` (`convolver_test.go`) — `Reset()` off a partition boundary
 
-## `convolver_stream.go`
+## `internal/convolution/convolver_stream.go`
 
 - Covered by the five streaming tests listed under `convolver.go` above; the
   partition plumbing has no public surface of its own.
@@ -355,7 +356,6 @@ against the 0.5 bound for a configuration whose render grew 5x in two minutes.
   - `TestTuningAccuracy` (`string_waveguide_test.go`)
   - `TestUnisonDetuneProducesBeating` (`string_waveguide_test.go`)
   - `TestStringBankUnisonStringCountByRange` (`ringing_test.go`)
-  - `TestPartitionedConvolverMatchesDirectConvolution` (`convolver_test.go`)
 
 ## Cross-core comparisons
 
