@@ -20,6 +20,8 @@ sample-accurate state is required.
 
 - **4.9** — The numerical target remains open; 4.10 isolates the residual error and 4.11 tests a targeted model change. The best replay that passed all five limits measured 0.4332 and 23.65 dB against targets below 0.25 and 10 dB. The shipped gate remains at 0.4837 and 28.25 dB.
 
+- **5.4** — Extract the convolver behind the existing public API without changing audio or callback behavior.
+
 ## Verification record
 
 - **1.1–1.2** — `just gate-c4` passed all five unchanged fences. Before the double-decay fit, rise measured 25.8 ms against 25.5 ms, spectral RMSE 31.5 dB and high-band RMSE 32.0 dB. The revoiced preset measured 24.8 ms, 28.25 dB and 28.08 dB respectively. See `piano/upper_partials_test.go` and `piano/onset_test.go`.
@@ -352,8 +354,26 @@ Nothing here is meant to change the rendered signal, so it is safe to run after 
       `piano/denormal_test.go`. The realtime path is unaffected, but a 48000-frame call costs about 2x per frame
       what a 128-frame call does. See "Denormal flush" in BENCHMARKS.md.
 
+
+### 5.4 Extract the body and room convolver without changing the sound
+
+The root `piano` package has 20 production Go files and 43 test files. Split along a dependency boundary,
+not to reduce the file count. Do this as a separate mechanical change; it need not block 4.10 or 4.11.
+
+- [ ] Move the partitioned convolution implementation and its focused tests/benchmarks to
+      `internal/convolution`. Keep the dependency one-way: the internal package processes audio blocks
+      and never imports `piano`; preset policy, default-IR selection and engine routing stay in `piano`.
+- [ ] Keep existing public constructors, types and methods in `piano` source-compatible, and keep the
+      JS/WASM contract unchanged. Leave engine-level integration tests in `piano` with the users of the API.
+- [ ] Compare pre/post stereo output for the shipped C4 fit and a representative pedal render, and run
+      the existing convolver correctness, callback allocation, benchmark and WASM contract checks.
+      Require unchanged render output and no material callback time or allocation regression.
+- [ ] Leave the engine, hammer, DWG/modal string models and sympathetic resonance together for now.
+      Consider splitting another subsystem only after this extraction shows a concrete benefit.
+
 **Done when:** convolver latency and throughput are decided by measurement rather than by one uniform partition
-size, and the web demo is verified against the current engine API with no playability regression.
+size, the web demo is verified against the current engine API with no playability regression, and the
+convolver is independently testable without changes to sound, compatibility or realtime cost.
 
 ---
 
