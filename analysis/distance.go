@@ -75,6 +75,10 @@ func CompareWithWeights(reference []float64, candidate []float64, sampleRate int
 // CompareWithOptions returns objective distance metrics and a combined score
 // in [0,1] under the supplied options.
 func CompareWithOptions(reference []float64, candidate []float64, sampleRate int, opt Options) Metrics {
+	return compare(reference, candidate, sampleRate, opt, nil)
+}
+
+func compare(reference, candidate []float64, sampleRate int, opt Options, trace *SpectralTrace) Metrics {
 	w := opt.Weights
 	if w.isZero() {
 		w = DefaultWeights()
@@ -159,7 +163,10 @@ func CompareWithOptions(reference []float64, candidate []float64, sampleRate int
 		m.EnvelopeRMSEDB = rms1(envDiff)
 	}
 
-	spectResult := spectralRMSEDBMulti(refA, candA, sampleRate)
+	if trace != nil {
+		trace.CandidateStart = len(candidate) - len(cand) + max(0, -lag)
+	}
+	spectResult := spectralRMSEDBMulti(refA, candA, sampleRate, trace)
 	m.SpectralRMSEDB = spectResult.overall
 	m.SpectralPositions = spectResult.positions
 	m.SpectralLowRMSEDB = spectResult.lowRMSE
@@ -643,7 +650,7 @@ const (
 
 // spectralRMSEDBMulti computes spectral RMSE across multiple time positions
 // with phase-aware weighting (attack > sustain > decay) and per-band breakdown.
-func spectralRMSEDBMulti(a []float64, b []float64, sampleRate int) spectralResult {
+func spectralRMSEDBMulti(a []float64, b []float64, sampleRate int, trace *SpectralTrace) spectralResult {
 	n := len(a)
 	if len(b) < n {
 		n = len(b)
@@ -729,6 +736,10 @@ func spectralRMSEDBMulti(a []float64, b []float64, sampleRate int) spectralResul
 			bw[i] = b[pos+i] * hann[i]
 		}
 
+		var frame *SpectralFrame
+		if trace != nil {
+			frame = trace.addFrame(pos, weight, bins, binHz, a[pos:pos+winSize], b[pos:pos+winSize], sampleRate)
+		}
 		var posSum float64
 		var lowSum, midSum, highSum float64
 		cnt := bins - 1
@@ -736,6 +747,9 @@ func spectralRMSEDBMulti(a []float64, b []float64, sampleRate int) spectralResul
 		computeBins := func(getMag func(k int) (float64, float64)) {
 			for k := 1; k < bins; k++ {
 				da, db := getMag(k)
+				if frame != nil {
+					frame.ReferenceDB[k-1], frame.CandidateDB[k-1] = da, db
+				}
 				d := da - db
 				dsq := d * d
 				posSum += dsq
