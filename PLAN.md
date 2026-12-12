@@ -18,7 +18,7 @@ sample-accurate state is required.
 
 ## Remaining work
 
-- **4.9** — Only the numerical target remains open. The best replay that passed all five limits measured 0.4332 and 23.65 dB against targets below 0.25 and 10 dB. The shipped gate remains at 0.4837 and 28.25 dB.
+- **4.9** — The numerical target remains open; 4.10 isolates the residual error and 4.11 tests a targeted model change. The best replay that passed all five limits measured 0.4332 and 23.65 dB against targets below 0.25 and 10 dB. The shipped gate remains at 0.4837 and 28.25 dB.
 
 ## Verification record
 
@@ -273,7 +273,7 @@ The optimizer is fit to run 4.9; the objective, not the search, is what to fix f
 
 ### 4.9 Re-run the full optimization pipeline
 
-Deliberately the last fitting step. Running it before the renderer, parameter surface, core profile, individual
+Deliberately the last planned pipeline replay before targeted follow-up. Running it before the renderer, parameter surface, core profile, individual
 passes, body-IR selection and coupling calibration above are settled would produce presets that immediately need
 another full run. The commands are in `docs/optimization-workflow.md`.
 
@@ -289,6 +289,39 @@ pass either ships behind the gate or is retired on evidence, the inharmonicity p
 default synthetic IR is selected on multi-note validation, coupling strength can be calibrated from multi-note
 recordings, and the four-stage pipeline has been re-run with C4 distance and its sub-metrics stable across the
 changes.
+
+
+### 4.10 Attribute the remaining C4 spectral error
+
+Start with the shipped gate preset and the constrained stage-3 candidate from the December replay. Recreate
+that candidate from the documented recipe if the local artifacts are unavailable. Keep the current
+48 kHz C4 gate inputs, preset and thresholds unchanged.
+
+- [ ] Add a reproducible diagnostic that reports contributions to the existing spectral metric by time
+      window (attack, sustain, and post-release) and frequency band. Use the same alignment, weighting and
+      denominator as the gate; squared contributions must sum back to the full-spectrum result. Keep
+      pre-/post-22.05 kHz bins separate to distinguish the reference bandwidth from the audible-band gap.
+- [ ] Run paired, level-matched comparisons of the two presets. For dominant cells, inspect partial
+      frequencies and levels, and compare dry versus body/room output to separate string/excitation error
+      from radiation-chain coloration. Use the archived replay split (17.59 dB below 22.05 kHz and
+      13.65 dB above for unconstrained stage 3) as a cross-check, not an acceptance threshold.
+- [ ] Record the largest contributors, a reproducible command and the evidence for the first model
+      hypothesis to test. No new fit or baseline promotion is needed to close this step.
+
+### 4.11 Test a targeted model change, then re-fit
+
+Start after 4.10 identifies a dominant contributor. Change one mechanism at a time; don't broaden the
+search or relax the gate to compensate for a renderer deficiency.
+
+- [ ] Choose one evidence-backed change (for example onset excitation, high-partial decay, or body
+      response, depending on 4.10) and compare it with the unchanged renderer at fixed preset settings.
+      Require a measurable improvement in the targeted time/band cell and in full-spectrum RMSE.
+- [ ] Re-fit the affected parameters with the same seeds and budget for control and candidate. Replay the
+      exported candidate with resonance restored, check all five existing C4 limits with practical margin
+      over rerun variability, and spot-check held-out pitches and velocities against the shipped model.
+- [ ] Record the comparison and keep the shipped preset unless the candidate passes the unchanged gate
+      and improves both target metrics without a held-out regression. Keep 4.9 open until the original
+      targets are actually met; treat any preset promotion or gate re-baseline as a separate review.
 
 ---
 
