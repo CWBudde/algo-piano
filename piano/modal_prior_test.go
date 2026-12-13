@@ -17,12 +17,12 @@ func TestModalPriorRegisterAndResidual(t *testing.T) {
 	p.ModalPrior.Residual = map[int]float32{60: -.25}
 	for _, n := range []int{47, 48, 59, 60, 71, 72} {
 		g := newModalStringGroup(48000, n, p)
-		switch {
-		case n == 47 || n == 72:
+		switch n {
+		case 47, 72:
 			if g.gainExp != reference.gainExp || g.undampedK != reference.undampedK || g.dampedK != reference.dampedK {
 				t.Errorf("prior leaked into MIDI %d", n)
 			}
-		case n == 60:
+		case 60:
 			if !(g.gain[1] < reference.gain[1] && g.gain[1] > newModalStringGroup(48000, 59, p).gain[1] && g.decayUndamped[1] < reference.decayUndamped[1] && g.decayDamped[1] < reference.decayDamped[1]) {
 				t.Fatal("per-note offset did not narrow the shared adjustment")
 			}

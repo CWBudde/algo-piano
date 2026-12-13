@@ -27,10 +27,10 @@ func (k *keyStateTracker) NoteOff(note int) {
 const hammerForceScale = 0.2
 
 type hammerStrike struct {
-	contactState
-	note      int
-	strikePos float32
-	hammer    *Hammer
+	contactState //nolint:unused // Accessed only with the offline build tag.
+	note         int
+	strikePos    float32
+	hammer       *Hammer
 
 	// Attack noise state.
 	noiseRemaining int     // samples left in noise burst
@@ -43,11 +43,11 @@ type hammerStrike struct {
 
 // HammerExciter manages short-lived nonlinear hammer contact events.
 type HammerExciter struct {
-	contactStudy
-	sampleRate int
-	params     *Params
-	softPedal  bool
-	active     [128][]*hammerStrike
+	contactStudy //nolint:unused // Accessed only with the offline build tag.
+	sampleRate   int
+	params       *Params
+	softPedal    bool
+	active       [128][]*hammerStrike
 }
 
 func NewHammerExciter(sampleRate int, params *Params) *HammerExciter {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"math"
 	"os"
@@ -125,6 +126,38 @@ func TestValidationRegressionBlocksWrite(t *testing.T) {
 	}
 	if loaded.ModalPrior == nil || loaded.ModalPrior.Middle.Loss != .5 || base.ModalPrior != nil {
 		t.Fatal("wrong validated preset or mutated baseline")
+	}
+}
+
+type failingReport struct {
+	writesBeforeFailure int
+	err                 error
+}
+
+func (w *failingReport) Write(p []byte) (int, error) {
+	if w.writesBeforeFailure == 0 {
+		return 0, w.err
+	}
+	w.writesBeforeFailure--
+	return len(p), nil
+}
+
+func TestReportFailureBlocksWrite(t *testing.T) {
+	rows := []recording{{Note: 60}, {Note: 62}}
+	base := piano.NewDefaultParams()
+	base.StringModel = piano.StringModelModal
+	failure := errors.New("report output closed")
+	evaluate := func(*piano.Params, recording, []float64) float64 { return 1 }
+
+	for _, successfulWrites := range []int{0, 1} {
+		path := filepath.Join(t.TempDir(), "out.json")
+		w := &failingReport{writesBeforeFailure: successfulWrites, err: failure}
+		if err := fitAndValidate(rows, base, path, w, evaluate); !errors.Is(err, failure) {
+			t.Fatalf("after %d writes: got %v, want %v", successfulWrites, err, failure)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("preset should not exist after report failure; stat returned %v", err)
+		}
 	}
 }
 

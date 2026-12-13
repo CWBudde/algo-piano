@@ -45,7 +45,7 @@ func newUpperPartials(rate, note int) upperPartials {
 		r := math.Exp(-(1.85 + f/6000) / sr)
 		u.modes[i] = upperMode{
 			pole: complex(float32(c*r), float32(s*r)),
-			gain: float32(0.0019 * math.Pow(3500/f, 3)),
+			gain: float32(0.0019 * math.Pow(3500/f, 3)), //nolint:staticcheck // Keep the existing floating-point evaluation for baseline audio.
 		}
 		u.n++
 	}

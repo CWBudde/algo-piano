@@ -37,7 +37,7 @@ func load(path string, base *piano.Params) ([]recording, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // Read-only manifest; decoder errors are handled below.
 	dec := json.NewDecoder(f)
 	dec.DisallowUnknownFields()
 	var rows []recording
@@ -232,7 +232,9 @@ func fitAndValidate(rows []recording, base *piano.Params, output string, w io.Wr
 		return err
 	}
 	candidate.ModalPrior = prior
-	fmt.Fprintf(w, "%s parameters %d vs %d independent\n", analysis.ProfileBalancedV2, dims, 3*len(rows))
+	if _, err := fmt.Fprintf(w, "%s parameters %d vs %d independent\n", analysis.ProfileBalancedV2, dims, 3*len(rows)); err != nil {
+		return fmt.Errorf("write fit report: %w", err)
+	}
 	pass := true
 	for _, r := range rows {
 		if r.ValidationVelocity != 0 {
@@ -240,7 +242,9 @@ func fitAndValidate(rows []recording, base *piano.Params, output string, w io.Wr
 		}
 		baseline := evaluate(base, r, r.validation)
 		fitted := evaluate(&candidate, r, r.validation)
-		fmt.Fprintf(w, "MIDI %d validation baseline %.8f fitted %.8f\n", r.Note, baseline, fitted)
+		if _, err := fmt.Fprintf(w, "MIDI %d validation baseline %.8f fitted %.8f\n", r.Note, baseline, fitted); err != nil {
+			return fmt.Errorf("write MIDI %d validation report: %w", r.Note, err)
+		}
 		if !(fitted <= baseline) || math.IsInf(baseline, 0) {
 			pass = false
 		}
