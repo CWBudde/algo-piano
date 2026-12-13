@@ -36,7 +36,7 @@ type runReport struct {
 	ReleaseAfterSec float64             `json:"release_after_seconds"`
 	DurationSec     float64             `json:"elapsed_seconds"`
 	Evaluations     int                 `json:"evaluations"`
-	MayflyVariant   string              `json:"mayfly_variant"`
+	MayflyVariant   string              `json:"mayfly_variant,omitempty"`
 	BestScore       float64             `json:"best_score"`
 	BestSimilarity  float64             `json:"best_similarity"`
 	BestMetrics     analysis.Metrics    `json:"best_metrics"`
@@ -246,6 +246,9 @@ func writeOutputs(req outputRequest) error {
 		scoreNorms = ""
 	}
 
+	if req.searchMode != "" && req.searchMode != searchMayfly {
+		req.variant = ""
+	}
 	rep := runReport{
 		ReferencePath:     req.referencePath,
 		PresetPath:        req.presetPath,

@@ -102,10 +102,10 @@ func main() {
 
 	noResonance := flag.Bool("no-resonance", false, "Disable sympathetic resonance during optimization (faster evals)")
 	cpuProfile := flag.String("cpuprofile", "", "Write CPU profile to file")
-	mayflyVariant := flag.String("mayfly-variant", "desma", "Mayfly variant: ma|desma|olce|eobbma|gsasma|mpma|aoblmoa")
+	mayflyVariant := flag.String("mayfly-variant", "desma", "Mayfly variant: ma|desma|olce|eobbma|gsasma|hmma|mpma|aoblmoa")
 	mayflyPop := flag.Int("mayfly-pop", 10, "Male and female population size per Mayfly run")
 	mayflyRoundEvals := flag.Int("mayfly-round-evals", 240, "Target evaluation budget including initial populations, offspring, mutants and DESMA elites")
-	searchFlag := flag.String("search", string(searchMayfly), "Where candidate positions come from: mayfly|random|halton. "+
+	searchFlag := flag.String("search", string(searchMayfly), "Where candidate positions come from: mayfly|random|halton|cma|cma-sep|cma-block. CMA starts at the preset. "+
 		"The two samplers are control conditions, not fitting modes: a stochastic search that cannot beat a "+
 		"low-discrepancy sequence at the same eval budget is not paying for itself. They feed the same objective, "+
 		"budget accounting and best-tracking, so the sampling strategy is the only thing that differs. "+
@@ -113,6 +113,7 @@ func main() {
 		"sweep's sequence is a different, unscrambled one unless --sweep-joint-scramble is given")
 	tracePath := flag.String("trace", "", "Write a JSONL convergence trace, one record per evaluation "+
 		"{eval, t_sec, worker, aggregate, best}. Empty disables tracing")
+	sigma := flag.Float64("cma-sigma", .01, "Initial CMA-ES step size as a fraction of each normalized search range")
 	mayflyIters := flag.Int("mayfly-iters", 0, "Iterations per Mayfly round (0 derives it from --mayfly-round-evals)")
 	mayflyWarmStart := flag.Bool("mayfly-warm-start", false, "Seed each Mayfly round's swarm with the current best "+
 		"candidate (one male, one female) instead of starting from a uniformly random population. Without it, "+
@@ -347,6 +348,9 @@ func main() {
 	if err != nil {
 		die("invalid --search: %v", err)
 	}
+	if !(*sigma > 0 && *sigma <= 1) {
+		die("--cma-sigma must be in (0,1]")
+	}
 	parsedWorkers, err := parseWorkersFlag(*workers)
 	if err != nil {
 		die("invalid workers value: %v", err)
@@ -523,6 +527,7 @@ func main() {
 
 		search: searchOptions{
 			mode:       searchModeValue,
+			sigma:      *sigma,
 			iters:      *mayflyIters,
 			warmStart:  *mayflyWarmStart,
 			ncRatio:    *mayflyNCRatio,
@@ -633,8 +638,12 @@ func main() {
 		die("failed to write outputs: %v", err)
 	}
 
+	algorithm := string(searchModeValue)
+	if searchModeValue == searchMayfly {
+		algorithm = strings.ToLower(*mayflyVariant)
+	}
 	fmt.Printf("Done evals=%d elapsed=%.1fs best_score=%.4f best_similarity=%.2f%% notes=%v variant=%s\n",
-		result.evals, result.elapsed, result.bestScore, result.bestMetrics.Similarity*100.0, sortedNotes(notes), strings.ToLower(*mayflyVariant))
+		result.evals, result.elapsed, result.bestScore, result.bestMetrics.Similarity*100.0, sortedNotes(notes), algorithm)
 	if len(scoreConstraints) > 0 {
 		fmt.Printf("Constraints %s: rejected=%d, winner %s\n",
 			formatScoreConstraints(scoreConstraints),

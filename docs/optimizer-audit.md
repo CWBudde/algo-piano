@@ -18,6 +18,55 @@ transcribed:
 - [`optimizer-benchmark.md`](optimizer-benchmark.md) — Stages A and B, the real
   audio matrix (`just opt-bench` then `just opt-bench-report`).
 
+## C4 local optimization, December 13, 2026
+
+Use **separable CMA-ES** for local refinement of a fitted C4 preset.
+The earlier matrix below tested a broader search over several objectives.
+These results apply to the 18 piano and mix parameters near the previous
+best passing C4 export. They do not establish which method wins from the
+default preset or while synthesizing new IRs.
+
+The incumbent scored 0.41822957 with 22.11846 dB spectral RMSE. All arms
+used the same preset, renderer, full legacy-v1 objective and five raw
+limits. Each used seeds 1, 7, 19, 31 and 43 and 600 search evaluations per
+seed including the initial point. Each run used one fit worker and
+`GOMAXPROCS=1` with the assembly build. The comparison used 60 independent
+processes on the same host. Every exported preset passed a separate
+`piano-distance` replay with resonance. The replay scores agreed with the
+fit reports to within 0.00001. No coordinate polish was included in this
+ranking. The decision uses the median score across all five seeds.
+
+| Algorithm                            | Median score | Best score | Median spectral dB | Seeds improving score |
+| ------------------------------------ | -----------: | ---------: | -----------------: | --------------------: |
+| Original DESMA v0.5.1                |     0.418230 |   0.418225 |             22.118 |                     1 |
+| MA v0.7.1                            |     0.418230 |   0.418005 |             22.118 |                     2 |
+| DESMA v0.7.1                         |     0.418230 |   0.418204 |             22.118 |                     1 |
+| OLCE                                 |     0.417784 |   0.417318 |             22.118 |                     3 |
+| MPMA                                 |     0.418230 |   0.416504 |             22.118 |                     1 |
+| EOBBMA, GSASMA, HMMA, AOBLMOA (each) |     0.418230 |   0.418230 |             22.118 |                     0 |
+| Full CMA-ES                          |     0.417092 |   0.416431 |             22.191 |                     5 |
+| Block CMA-ES                         |     0.417222 |   0.416891 |             22.282 |                     5 |
+| Separable CMA-ES                     |     0.416915 |   0.415960 |             22.176 |                     5 |
+
+All updated Mayfly variants use v0.7.1 and `--mayfly-warm-start`.
+The original control uses the previous fitter and module versions.
+CMA-ES v0.1.0 uses reflected bounds, a normalized initial standard
+deviation of 0.01 and the incumbent as its mean. Block mode groups four
+consecutive coordinates at a time. Each worker owns a distribution and
+restarts from the latest incumbent after convergence. For a reproducible
+trajectory use one worker. This test compares the configured search
+strategies, including their different initialization and restart rules.
+The modest lead across five seeds is specific to this task.
+
+The old fitter could return a seed-only success after Mayfly setup
+failed or repeatedly retry invalid rounds. Both errors now fail the run.
+The updated DESMA configuration uses 20 initial points and 52 calls
+per generation (20 moves, 20 crossover children, two mutants, ten
+elites). Four generations cost 228 evaluations. Additional operations
+specific to other variants still share the global evaluation cap.
+The Mayfly upgrade also incorporates upstream corrections to female
+best tracking, ranked initialization and the variant update rules.
+
 ## Renderer and search update
 
 On 2026-12-12 the corrected renderer and re-fitted modal preset yielded
@@ -28,8 +77,8 @@ frozen 30 dB scale, including the modal calibration. All 12 fit inside
 the new 45 dB scale for attack and decay. The August scales remain
 identifiable by generation. Compare reports only within one generation.
 
-The default DESMA round now reserves 20 evaluations for initialization and
-charges 46 per iteration. Four iterations cost 204 calls. A fifth would cost
+With Mayfly v0.5.1, the default DESMA round reserved 20 evaluations for initialization and
+charged 46 per iteration. Four iterations cost 204 calls. A fifth would cost
 250 and exceed the 240-call target. The test compares this accounting with
 the optimizer's returned call count for two offspring ratios. Stage 4 now
 seeds the optimizer from the incumbent.

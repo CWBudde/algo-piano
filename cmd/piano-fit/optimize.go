@@ -327,6 +327,7 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 			elapsed:          time.Since(start).Seconds(),
 			evals:            1,
 			variant:          variant,
+			searchMode:       cfg.search.effectiveMode(),
 			defs:             cfg.defs,
 			best:             best,
 			bestScore:        initialEval.aggregate,
@@ -461,6 +462,7 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 								elapsed:          time.Since(start).Seconds(),
 								evals:            int(atomic.LoadInt64(&evals)),
 								variant:          variant,
+								searchMode:       cfg.search.effectiveMode(),
 								defs:             cfg.defs,
 								best:             bestSnapshot,
 								bestScore:        bestEvalSnapshot.aggregate,
@@ -513,6 +515,15 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 				return evalRes.aggregate
 			}
 
+			if mode := cfg.search.effectiveMode(); mode.isCMA() {
+				err := runCMA(cfg.search, cfg.seed+int64(workerID-1), deadline,
+					func() int { return cfg.maxEvals - int(atomic.LoadInt64(&evals)) },
+					func() []float64 { return toNormalized(currentBestCandidate(state), cfg.defs) }, objective)
+				if err != nil {
+					recordSearchErr(fmt.Errorf("%s search failed: %w", mode, err))
+				}
+				return
+			}
 			if mode := cfg.search.effectiveMode(); mode != searchMayfly {
 				var halton *qmc.Halton
 				if mode == searchHalton {
@@ -565,7 +576,7 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 
 				mayflyConfig, err := newMayflyConfig(variant, cfg.mayflyPop, len(cfg.defs), 1)
 				if err != nil {
-					fmt.Fprintf(os.Stderr, "mayfly round %d setup failed: %v\n", round, err)
+					recordSearchErr(fmt.Errorf("mayfly round %d setup failed: %w", round, err))
 					return
 				}
 				applySearchOptions(mayflyConfig, cfg.search, cfg.mayflyPop)
@@ -579,7 +590,8 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 				runOpts := warmStartOptions(cfg.search, currentBestCandidate(state), cfg.defs)
 				res, err := runMayflyRound(mayflyConfig, runOpts...)
 				if err != nil {
-					fmt.Fprintf(os.Stderr, "mayfly round %d failed: %v\n", round, err)
+					recordSearchErr(fmt.Errorf("mayfly round %d failed: %w", round, err))
+					return
 				}
 				stats.observe(res)
 			}
@@ -709,6 +721,7 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 				elapsed:          time.Since(start).Seconds(),
 				evals:            int(atomic.LoadInt64(&evals)) + evalNum,
 				variant:          variant,
+				searchMode:       cfg.search.effectiveMode(),
 				defs:             cfg.defs,
 				best:             cand,
 				bestScore:        ev.aggregate,
@@ -1273,6 +1286,8 @@ func newMayflyConfig(variant string, pop int, dims int, iters int) (*mayfly.Conf
 		cfg = mayfly.NewEOBBMAConfig()
 	case "gsasma":
 		cfg = mayfly.NewGSASMAConfig()
+	case "hmma":
+		cfg = mayfly.NewHMMAConfig()
 	case "mpma":
 		cfg = mayfly.NewMPMAConfig()
 	case "aoblmoa":

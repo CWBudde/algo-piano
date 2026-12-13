@@ -309,6 +309,69 @@ go run --tags asm ./cmd/piano-fit \
     --resume=false
 ```
 
+## Local C4 refinement with CMA-ES
+
+The [five-seed comparison](optimizer-audit.md#c4-local-optimization-december-13-2026)
+favored `--search cma-sep` for the local piano and mix fit. Full and
+block covariance are available via `cma` and `cma-block`. The general
+default stays Mayfly DESMA. The optimizer benchmark used the existing
+local `out/stages-20261213/refined.json` and its stage 2 body WAV.
+Use fresh paths for new runs. These are local experiments, with no change
+to the shipped presets or thresholds.
+
+From the repository root, the following Bash commands reproduce the two
+starting points and the two final fits with the local recording and
+December 13 starting preset present. For the other benchmark cells,
+substitute the seed and search flags in the first two calls. The Mayfly
+arms all use warm starts. All fits keep resonance on.
+
+```bash
+export GOMAXPROCS=1
+start=out/stages-20261213/refined.json
+knobs=$(jq -r '.best_knobs | keys | join(",")' "$start.report.json")
+dir=$(mktemp -d)
+go build -tags asm -o "$dir/fit" ./cmd/piano-fit
+fit_c4_local() {
+    local input=$1 name=$2 seed=$3
+    shift 3
+    "$dir/fit" --preset "$input" --output-preset "$dir/$name.json" \
+        --work-dir "$dir/$name" --resume=false --fixed-render --optimize piano,mix \
+        --seed "$seed" --workers 1 --time-budget 3600 --checkpoint-every 0 \
+        --gate-thresholds assets/thresholds/c4.json "$@"
+}
+fit_c4_local "$start" sep 43 --search cma-sep --max-evals 600
+fit_c4_local "$start" mpma 43 --mayfly-variant mpma --mayfly-warm-start --max-evals 600
+for pair in sep-82 mpma-77; do
+    fit_c4_local "$dir/${pair%-*}.json" "$pair" "${pair#*-}" \
+        --search cma-sep --max-evals 1500 --polish --polish-evals 720 \
+        --polish-rounds 24 --polish-step 0.002 --polish-min-step 0.000025 \
+        --polish-knobs "$knobs" --metric-constraint spectral_rmse_db:22.11846 \
+        --metric-constraint attack_rise_diff_ms:7.35
+    just gate-c4 "preset=$dir/$pair.json"
+done
+```
+
+The refinement used seeds 60–83. Remainders 0, 1 and 2 modulo three
+started from the incumbent, separable CMA-ES seed 43 and MPMA seed 43
+respectively. The extra bounds held spectral and attack errors close to
+or below the incumbent. Sixteen exports passed all seven limits. Eight
+failed the experiment's stricter criteria. The fitter writes the preset
+and returns a failure for an infeasible result, including MPMA-started
+seed 77. Replay it separately to check the original five limits.
+
+| Export                            | Legacy score | Spectral dB |  Time RMSE | Rise error ms |
+| --------------------------------- | -----------: | ----------: | ---------: | ------------: |
+| Incumbent                         |     0.418230 |     22.1185 | 0.10201403 |          7.35 |
+| Seed 82, best under extra limits  |     0.413982 |     22.0530 | 0.10249993 |          3.77 |
+| Seed 77, best under original gate |     0.413098 |     21.5417 | 0.10249438 |          7.45 |
+
+Both exports passed independent assembly and pure Go replays. Seed 82
+has only about 0.00000007 time RMSE margin. Seed 77 missed the additional
+attack ceiling by 0.10 ms. Neither meets the 4.9 targets. Local presets
+and listening WAVs are in `out/finetune/cma-sep-{77,82}.{json,wav}`.
+Keep the relative path to `out/stages-20261213/stage2-ir-body.wav`
+when loading either preset.
+
 ## C4 pipeline replay, December 2026
 
 The run used `just fit-c4-stages 600` with a fresh output directory and

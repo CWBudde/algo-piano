@@ -25,7 +25,10 @@ type searchMode string
 
 const (
 	// searchMayfly is the production search and the default.
-	searchMayfly searchMode = "mayfly"
+	searchMayfly   searchMode = "mayfly"
+	searchCMA      searchMode = "cma"
+	searchSepCMA   searchMode = "cma-sep"
+	searchBlockCMA searchMode = "cma-block"
 	// searchRandom draws uniform points in the unit hypercube.
 	searchRandom searchMode = "random"
 	// searchHalton walks the same Halton sequence the sweep's joint stage
@@ -35,15 +38,16 @@ const (
 
 func parseSearchMode(raw string) (searchMode, error) {
 	switch searchMode(raw) {
-	case searchMayfly, searchRandom, searchHalton:
+	case searchMayfly, searchRandom, searchHalton, searchCMA, searchSepCMA, searchBlockCMA:
 		return searchMode(raw), nil
 	default:
-		return "", fmt.Errorf("unknown search mode %q (valid: mayfly, random, halton)", raw)
+		return "", fmt.Errorf("unknown search mode %q (valid: mayfly, random, halton, cma, cma-sep, cma-block)", raw)
 	}
 }
 
 // searchOptions carries the search controls exposed by the optimizer audit.
 type searchOptions struct {
+	sigma float64
 	// mode selects the sampler. The empty string means searchMayfly.
 	mode searchMode
 	// iters overrides the per-round iteration count. 0 keeps the derived
@@ -81,9 +85,13 @@ func roundIterations(opts searchOptions, budget int, cfg *mayfly.Config) int {
 		return opts.iters
 	}
 	initial := cfg.NPop + cfg.NPopF
-	perIteration := initial + cfg.NC + cfg.NM
+	// Crossover creates pairs. Mutation generates NM children per sex.
+	perIteration := initial + 2*(cfg.NC/2)
+	if !cfg.UseAOBLMOA {
+		perIteration += 2 * cfg.NM
+	}
 	if cfg.UseDESMA {
-		perIteration += min(cfg.EliteCount, cfg.NPop)
+		perIteration += cfg.EliteCount
 	}
 	return max(1, (budget-initial)/perIteration)
 }

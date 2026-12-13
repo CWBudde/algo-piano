@@ -21,6 +21,7 @@ func TestNewMayflyConfig(t *testing.T) {
 		{variant: "eobbma"},
 		{variant: "gsasma"},
 		{variant: "mpma"},
+		{variant: "hmma"},
 		{variant: "aoblmoa"},
 		{variant: "bogus", wantErr: true},
 	}

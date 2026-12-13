@@ -136,7 +136,7 @@ func TestSearchOptionsOverrides(t *testing.T) {
 }
 
 func TestParseSearchMode(t *testing.T) {
-	for _, raw := range []string{"mayfly", "random", "halton"} {
+	for _, raw := range []string{"mayfly", "random", "halton", "cma", "cma-sep", "cma-block"} {
 		if _, err := parseSearchMode(raw); err != nil {
 			t.Fatalf("parseSearchMode(%q): %v", raw, err)
 		}
@@ -196,14 +196,14 @@ func positionsEqual(a, b []float64) bool {
 	return true
 }
 
-// TestSamplerModesRespectTheEvalBudget checks the control conditions consume
+// TestSearchModesRespectTheEvalBudget checks the control conditions consume
 // exactly the budget they were given. A control that spends a different number
 // of evaluations than the optimizer it is compared against measures nothing.
-func TestSamplerModesRespectTheEvalBudget(t *testing.T) {
+func TestSearchModesRespectTheEvalBudget(t *testing.T) {
 	defs := searchTestDefs()
 	target := []float64{0.3, 0.7, 0.5}
 
-	for _, mode := range []searchMode{searchRandom, searchHalton} {
+	for _, mode := range []searchMode{searchRandom, searchHalton, searchCMA, searchSepCMA, searchBlockCMA} {
 		t.Run(string(mode), func(t *testing.T) {
 			cfg := searchTestConfig(t, defs, target)
 			cfg.search = searchOptions{mode: mode}
@@ -319,8 +319,8 @@ func TestRoundBudgetIncludesInitializationAndOffspring(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := 20 + cfg.MaxIterations*(20+cfg.NC+cfg.NM+cfg.EliteCount)
-		if result.FuncEvalCount != want || want > 240 || want+20+cfg.NC+cfg.NM+cfg.EliteCount <= 240 {
+		want := 20 + cfg.MaxIterations*(20+cfg.NC+2*cfg.NM+cfg.EliteCount)
+		if result.FuncEvalCount != want || want > 240 || want+20+cfg.NC+2*cfg.NM+cfg.EliteCount <= 240 {
 			t.Fatalf("ratio %v: got %d calls, estimated %d for %d iterations", ratio, result.FuncEvalCount, want, cfg.MaxIterations)
 		}
 	}
@@ -448,5 +448,58 @@ func TestSamplerRejectsANonSamplerMode(t *testing.T) {
 	}
 	if err := run.run(); err == nil {
 		t.Fatal("samplerRun must refuse a mode that is not a sampler")
+	}
+}
+
+func TestMayflyFailuresAreFatal(t *testing.T) {
+	for _, variant := range []string{"unknown", "desma"} {
+		cfg := searchTestConfig(t, searchTestDefs(), []float64{.1, .2, .3})
+		cfg.mayflyVariant = variant
+		cfg.search.ncRatio = 3 // invalid parent pair count at library validation
+		if _, err := runOptimization(cfg); err == nil {
+			t.Fatalf("%s: failed search returned success", variant)
+		}
+	}
+}
+
+func TestCMARepeatability(t *testing.T) {
+	for _, mode := range []searchMode{searchCMA, searchSepCMA, searchBlockCMA} {
+		t.Run(string(mode), func(t *testing.T) {
+			run := func(workers int) float64 {
+				defs := searchTestDefs()
+				cfg := searchTestConfig(t, defs, []float64{.08, .06, .10})
+				cfg.workers = workers
+				cfg.search.mode = mode
+				cfg.maxEvals = 231
+				r, err := runOptimization(cfg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if r.evals != cfg.maxEvals || r.bestScore >= cfg.evaluatorScoreAt(t, cfg.initCandidate) {
+					t.Fatalf("evals=%d score=%g", r.evals, r.bestScore)
+				}
+				return r.bestScore
+			}
+			if run(1) != run(1) {
+				t.Fatal("fixed seed changed result")
+			}
+			run(3)
+		})
+	}
+}
+
+func TestCMAInitialSigma(t *testing.T) {
+	first := func(sigma float64) float64 {
+		remaining := 1
+		var x float64
+		err := runCMA(searchOptions{mode: searchSepCMA, sigma: sigma}, 17, time.Now().Add(time.Second), func() int { return remaining }, func() []float64 { return []float64{.5, .5, .5} }, func(v []float64) float64 { remaining--; x = v[0]; return x })
+		if err != nil || remaining != 0 {
+			t.Fatalf("remaining %d error %v", remaining, err)
+		}
+		return x - .5
+	}
+	a, b := first(.001), first(.002)
+	if a == 0 || math.Abs(b-2*a) > 1e-12 {
+		t.Fatalf("steps %g and %g", a, b)
 	}
 }
