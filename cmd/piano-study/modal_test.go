@@ -7,6 +7,9 @@ import (
 	"os"
 	"slices"
 	"testing"
+
+	"github.com/cwbudde/algo-piano/internal/compact"
+	"github.com/cwbudde/algo-piano/internal/modalnoise"
 )
 
 func tone() []float64 {
@@ -173,10 +176,42 @@ func TestUnevenBands(t *testing.T) {
 	for bands := 1; bands <= 256; bands++ {
 		for b := range bands {
 			for k := b * (noiseN / 2) / bands; k < (b+1)*(noiseN/2)/bands; k++ {
-				if bandForBin(k, bands) != b {
+				if modalnoise.BandForBin(k, bands) != b {
 					t.Fatal(bands, b, k)
 				}
 			}
+		}
+	}
+}
+
+// Compare the entire streaming performance to the offline voice, allowing
+// for the short fade that prevents a discontinuity at the end of playback.
+func TestWebCompactParity(t *testing.T) {
+	data, err := os.ReadFile("../../internal/compact/c4.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v voice
+	if err = json.Unmarshal(data, &v); err != nil || !v.valid() {
+		t.Fatal("invalid voice", err)
+	}
+	e := compact.New(v.Rate)
+	for _, note := range []int{60, 71, 83} {
+		want := v.render(note, v.Gain, v.Seed)
+		e.Reset()
+		e.NoteOn(note, 127)
+		var buf [256]float32
+		for pos := 0; pos < len(want); pos += 128 {
+			e.Render(buf[:])
+			for i := 0; i < 128 && pos+i < len(want)-v.Rate/100; i++ {
+				if math.Abs(float64(buf[i*2])-want[pos+i]) > 1e-6 {
+					t.Fatalf("note %d sample %d differs", note, pos+i)
+				}
+			}
+		}
+		e.Render(buf[:])
+		if buf != [256]float32{} {
+			t.Fatal("voice did not end")
 		}
 	}
 }

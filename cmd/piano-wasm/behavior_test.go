@@ -25,7 +25,7 @@ func TestWebNoteAndPedal(t *testing.T) {
 		}
 		return math.Sqrt(energy / float64(blocks*256))
 	}
-	for _, model := range []string{"dwg", "modal"} {
+	for _, model := range []string{"dwg", "modal", "compact"} {
 		t.Run(model, func(t *testing.T) {
 			tail := func(depth any) float64 {
 				jsHost.Call("wasmInit", 48000)
@@ -62,5 +62,78 @@ func TestWebNoteAndPedal(t *testing.T) {
 				t.Fatal("continuous damper response or boolean endpoints changed")
 			}
 		})
+	}
+}
+
+func TestWebCompactControls(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 44100)
+	render := func() float64 {
+		var peak float64
+		for range 24 {
+			host.Call("wasmProcessBlock", 128)
+			for _, x := range outputBuffer {
+				peak = max(peak, math.Abs(float64(x)))
+			}
+		}
+		return peak
+	}
+	for _, note := range []int{60, 64, 67, 83} {
+		host.Call("wasmNoteOn", note, 96)
+	}
+	if p := render(); !(p > 0 && p < 2) {
+		t.Fatalf("compact chord peak %g", p)
+	}
+	for _, name := range []string{"noise", "partial1", "partials"} {
+		if !host.Call("wasmSetCompactParameter", name, 0).Bool() {
+			t.Fatal(name)
+		}
+	}
+	render()
+	if render() != 0 {
+		t.Fatal("muted spectrum still audible")
+	}
+	host.Call("wasmSetStringModel", "dwg")
+	host.Call("wasmNoteOn", 60, 118)
+	if render() == 0 {
+		t.Fatal("DWG silent")
+	}
+	host.Call("wasmSetStringModel", "compact")
+	if render() != 0 {
+		t.Fatal("compact strike survived switch")
+	}
+	host.Call("wasmSetStringModel", "dwg")
+	if render() != 0 {
+		t.Fatal("frozen DWG tail")
+	}
+}
+
+func TestWebModelEdits(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 48000)
+	host.Call("wasmSetLimiterEnabled", true)
+	defer host.Call("wasmSetLimiterEnabled", false)
+	for _, model := range []string{"dwg", "modal"} {
+		if !host.Call("wasmSetStringModel", model, `{"output_gain":5}`).Bool() {
+			t.Fatal("valid override rejected")
+		}
+		if host.Call("wasmSetStringModel", model, `{"modal_partials":0}`).Bool() {
+			t.Fatal("invalid override accepted")
+		}
+		for _, note := range []int{60, 64, 67, 72, 76, 79, 83} {
+			host.Call("wasmNoteOn", note, 127)
+		}
+		var peak float64
+		for range 64 {
+			host.Call("wasmProcessBlock", 128)
+			for _, x := range outputBuffer {
+				peak = max(peak, math.Abs(float64(x)))
+			}
+		}
+		if !(peak > 0 && peak <= limiterPeak+1e-6) {
+			t.Fatal(model, peak)
+		}
 	}
 }

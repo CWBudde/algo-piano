@@ -170,23 +170,6 @@ func (v voice) ring(y []float64, ratio float64) {
 	}
 }
 
-func (v voice) radiation(frame int, dst []float32) []float32 {
-	if len(v.Knots) == 0 {
-		return v.Noise[frame]
-	}
-	for i := 1; i < len(v.Knots); i++ {
-		if frame > v.Knots[i] {
-			continue
-		}
-		u := float64(frame-v.Knots[i-1]) / float64(v.Knots[i]-v.Knots[i-1])
-		for b, a := range v.Noise[i-1] {
-			dst[b] = float32(float64(a) * math.Pow(float64(v.Noise[i][b])/float64(a), u))
-		}
-		return dst
-	}
-	return v.Noise[len(v.Noise)-1]
-}
-
 // Four independent phases hide the latency of the recursive multiply.
 // Return the exact next phase index even for non-multiple release points.
 func accumulate(y []float64, z, step complex128) complex128 {

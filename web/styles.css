@@ -49,6 +49,7 @@ body::before {
 
 .stage {
     width: min(1280px, 100%);
+    grid-template-columns: minmax(0, 1fr);
     margin: 0 auto;
     display: grid;
     gap: clamp(16px, 2vw, 28px);
@@ -220,6 +221,7 @@ body::before {
 .key {
     position: relative;
     cursor: pointer;
+    touch-action: none;
     user-select: none;
     transition: transform 70ms ease, box-shadow 90ms ease, filter 90ms ease;
 }
@@ -282,6 +284,7 @@ body::before {
 }
 
 .key.black {
+    left: calc(var(--before) * (var(--white-key-width) + 2 * var(--white-key-gap)) - var(--black-key-width) / 2);
     width: var(--black-key-width);
     height: 140px;
     border: 1px solid #06070a;
@@ -680,11 +683,107 @@ body::before {
 }
 
 @media (max-width: 980px) {
-    .control-deck {
-        grid-template-columns: 1fr;
-    }
-
     .stage {
         gap: 16px;
+    }
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.play-strip,
+.octave-switch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.play-strip {
+    flex-wrap: wrap;
+    font-weight: 700;
+}
+
+.play-strip select {
+    width: 155px;
+}
+
+.octave-switch button {
+    width: auto;
+    padding: 10px 14px;
+}
+
+.octave-switch kbd {
+    display: inline-block;
+    margin-right: 6px;
+    font: inherit;
+    border-bottom: 1px solid currentColor;
+}
+
+.coupling-select {
+    background-color: var(--panel);
+    color-scheme: dark;
+}
+
+.control-card {
+    min-width: 0;
+    align-content: start;
+}
+
+#compact-controls,
+#velocity-controls,
+#ir-controls {
+    gap: 17px;
+}
+
+.parameter-heading {
+    gap: 5px;
+}
+
+.parameter-heading output {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.control-slider:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 6px;
+}
+
+details.control-card summary {
+    cursor: pointer;
+    color: var(--gold-bright);
+    font-weight: 700;
+}
+
+.partial-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    padding: 20px 0 8px;
+}
+
+@media (max-width: 980px) {
+    .control-deck,
+    .partial-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .control-deck,
+    .partial-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .title-line {
+        width: 22px;
+    }
+
+    :root {
+        --white-key-width: clamp(24px, calc((100vw - 116px) / 7), 32px);
+        --white-key-gap: 1px;
+        --black-key-width: calc(var(--white-key-width) * 0.68);
     }
 }

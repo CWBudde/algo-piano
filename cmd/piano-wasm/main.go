@@ -3,40 +3,35 @@
 package main
 
 import (
+	"math"
 	"strings"
 	"syscall/js"
 	"unsafe"
 
 	"github.com/cwbudde/algo-dsp/dsp/effects/dynamics"
 	"github.com/cwbudde/algo-dsp/dsp/effects/reverb"
+	"github.com/cwbudde/algo-piano/internal/compact"
+	"github.com/cwbudde/algo-piano/internal/webvoice"
 	"github.com/cwbudde/algo-piano/piano"
 )
 
 var (
-	globalPiano  *piano.Piano
-	outputBuffer []float32
-	masterGain   = float32(1)
-	limiterOn    bool
-	limiters     [2]*dynamics.Limiter
-	reverbOn     bool
-	reverbs      [2]*reverb.Reverb
+	webRate       int
+	globalPiano   *piano.Piano
+	compactPiano  *compact.Engine
+	compactActive bool
+	outputBuffer  []float32
+	masterGain    = float32(1)
+	limiterOn     bool
+	limiters      [2]*dynamics.Limiter
+	reverbOn      bool
+	reverbs       [2]*reverb.Reverb
 )
 
 const (
 	limiterCeilingDB = -1.0
 	limiterReleaseMS = 80.0
 	defaultReverbWet = 0.2
-)
-
-// Provisional modal profile from initial DWG->modal calibration run (notes 36,48,60,72,84).
-const (
-	webModalPartials     = 2
-	webModalGainExponent = float32(0.4)
-	webModalExcitation   = float32(2.7738688)
-	webModalUndampedLoss = float32(0.4)
-	webModalDampedLoss   = float32(0.9669802)
-	webMinNote           = 60
-	webMaxNote           = 83
 )
 
 func main() {
@@ -53,6 +48,8 @@ func registerExports() {
 	js.Global().Set("wasmSetSustain", js.FuncOf(wasmSetSustain))
 	js.Global().Set("wasmSetSustainAmount", js.FuncOf(wasmSetSustainAmount))
 	js.Global().Set("wasmSetCouplingMode", js.FuncOf(wasmSetCouplingMode))
+	js.Global().Set("wasmSetCompactParameter", js.FuncOf(wasmSetCompactParameter))
+	js.Global().Set("wasmGetVoiceDefaults", js.FuncOf(wasmGetVoiceDefaults))
 	js.Global().Set("wasmSetStringModel", js.FuncOf(wasmSetStringModel))
 	js.Global().Set("wasmLoadIR", js.FuncOf(wasmLoadIR))
 	js.Global().Set("wasmSetIRMix", js.FuncOf(wasmSetIRMix))
@@ -70,15 +67,10 @@ func wasmInit(this js.Value, args []js.Value) interface{} {
 	}
 	sampleRate := args[0].Int()
 
-	params := piano.NewDefaultParams()
-	params.ModalPartials = webModalPartials
-	params.ModalGainExponent = webModalGainExponent
-	params.ModalExcitation = webModalExcitation
-	params.ModalUndampedLoss = webModalUndampedLoss
-	params.ModalDampedLoss = webModalDampedLoss
-	params.MinNote = webMinNote
-	params.MaxNote = webMaxNote
-	globalPiano = piano.NewPiano(sampleRate, 16, params)
+	webRate = sampleRate
+	globalPiano = nil
+	compactPiano = compact.New(sampleRate)
+	compactActive = true
 	initOutputEffects(float64(sampleRate))
 
 	// Pre-allocate output buffer for 128 stereo frames
@@ -86,6 +78,17 @@ func wasmInit(this js.Value, args []js.Value) interface{} {
 
 	println("Piano initialized at", sampleRate, "Hz")
 	return nil
+}
+
+func wasmGetVoiceDefaults(this js.Value, args []js.Value) interface{} {
+	if len(args) == 0 {
+		return ""
+	}
+	raw, err := webvoice.Defaults(args[0].String())
+	if err != nil {
+		return ""
+	}
+	return raw
 }
 
 func initOutputEffects(sampleRate float64) {
@@ -111,49 +114,69 @@ func initOutputEffects(sampleRate float64) {
 }
 
 func wasmNoteOn(this js.Value, args []js.Value) interface{} {
-	if len(args) < 2 || globalPiano == nil {
+	if len(args) < 2 || compactPiano == nil {
 		return nil
 	}
 	note := args[0].Int()
 	velocity := args[1].Int()
-	globalPiano.NoteOn(note, velocity)
+	if compactActive {
+		compactPiano.NoteOn(note, velocity)
+	} else {
+		globalPiano.NoteOn(note, velocity)
+	}
 	return nil
 }
 
 func wasmKeyDown(this js.Value, args []js.Value) interface{} {
-	if len(args) < 1 || globalPiano == nil {
+	if len(args) < 1 || compactPiano == nil {
 		return nil
 	}
 	note := args[0].Int()
-	globalPiano.KeyDown(note)
+	if !compactActive {
+		globalPiano.KeyDown(note)
+	}
 	return nil
 }
 
 func wasmNoteOff(this js.Value, args []js.Value) interface{} {
-	if len(args) < 1 || globalPiano == nil {
+	if len(args) < 1 || compactPiano == nil {
 		return nil
 	}
 	note := args[0].Int()
-	globalPiano.NoteOff(note)
+	if compactActive {
+		compactPiano.NoteOff(note)
+	} else {
+		globalPiano.NoteOff(note)
+	}
 	return nil
 }
 
 func wasmSetSustain(this js.Value, args []js.Value) interface{} {
-	if len(args) < 1 || globalPiano == nil {
+	if len(args) < 1 || compactPiano == nil {
 		return nil
 	}
 	down := args[0].Bool()
-	globalPiano.SetSustainPedal(down)
+	if down {
+		compactPiano.Sustain(1)
+	} else {
+		compactPiano.Sustain(0)
+	}
+	if !compactActive {
+		globalPiano.SetSustainPedal(down)
+	}
 	return nil
 }
 
 // wasmSetSustainAmount sets continuous sustain pedal depth in [0,1], mapping a
 // half-pedal onto physical damper contact rather than a release timer.
 func wasmSetSustainAmount(this js.Value, args []js.Value) interface{} {
-	if len(args) < 1 || globalPiano == nil {
+	if len(args) < 1 || compactPiano == nil {
 		return nil
 	}
-	globalPiano.SetSustainPedalAmount(float32(args[0].Float()))
+	compactPiano.Sustain(args[0].Float())
+	if !compactActive {
+		globalPiano.SetSustainPedalAmount(float32(args[0].Float()))
+	}
 	return nil
 }
 
@@ -167,12 +190,37 @@ func wasmSetCouplingMode(this js.Value, args []js.Value) interface{} {
 }
 
 func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
-	if len(args) < 1 || globalPiano == nil {
+	if len(args) < 1 || compactPiano == nil {
 		return false
 	}
-	modelRaw := strings.TrimSpace(strings.ToLower(args[0].String()))
-	model := piano.StringModel(modelRaw)
-	return globalPiano.SetStringModel(model)
+	name := strings.TrimSpace(strings.ToLower(args[0].String()))
+	if name == "compact" {
+		if !compactActive {
+			compactPiano.Reset()
+		}
+		compactActive = true
+		globalPiano = nil
+		return true
+	}
+	var overrides string
+	if len(args) > 1 {
+		overrides = args[1].String()
+	}
+	next, err := webvoice.New(webRate, name, overrides)
+	if err != nil {
+		println("cannot select model:", err.Error())
+		return false
+	}
+	globalPiano = next
+	compactActive = false
+	return true
+}
+
+func wasmSetCompactParameter(this js.Value, args []js.Value) interface{} {
+	if compactPiano == nil || len(args) < 2 || args[1].Type() != js.TypeNumber {
+		return false
+	}
+	return compactPiano.Set(args[0].String(), args[1].Float())
 }
 
 // wasmLoadIR applies an impulse response at runtime.
@@ -320,26 +368,33 @@ func clamp01(value float64) float64 {
 }
 
 func wasmProcessBlock(this js.Value, args []js.Value) interface{} {
-	if len(args) < 1 || globalPiano == nil {
+	if len(args) < 1 || compactPiano == nil {
 		return 0
 	}
 
 	numFrames := args[0].Int()
+	if numFrames < 1 {
+		return 0
+	}
 	if numFrames > 128 {
 		numFrames = 128
 	}
 
-	// Process audio
-	output := globalPiano.Process(numFrames)
+	output := outputBuffer[:2*numFrames]
+	if compactActive {
+		compactPiano.Render(output)
+	} else {
+		copy(output, globalPiano.Process(numFrames))
+	}
 	processOutputEffects(output)
-
-	// Copy to persistent buffer
-	copy(outputBuffer, output)
 
 	// Return pointer to buffer in WASM linear memory
 	ptr := &outputBuffer[0]
 	return float64(uintptr(unsafe.Pointer(ptr)))
 }
+
+// Enforce the advertised ceiling even during the limiter attack.
+var limiterPeak = math.Pow(10, limiterCeilingDB/20)
 
 func processOutputEffects(output []float32) {
 	for i := 0; i+1 < len(output); i += 2 {
@@ -350,7 +405,7 @@ func processOutputEffects(output []float32) {
 			}
 			sample *= float64(masterGain)
 			if limiterOn && limiters[channel] != nil {
-				sample = limiters[channel].ProcessSample(sample)
+				sample = max(-limiterPeak, min(limiterPeak, limiters[channel].ProcessSample(sample)))
 			}
 			output[i+channel] = float32(sample)
 		}

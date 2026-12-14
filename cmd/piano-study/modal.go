@@ -3,11 +3,11 @@ package main
 import (
 	"math"
 	"math/cmplx"
-	"math/rand/v2"
 	"sort"
 
 	fft "github.com/cwbudde/algo-fft"
 	"github.com/cwbudde/algo-piano/analysis"
+	"github.com/cwbudde/algo-piano/internal/modalnoise"
 )
 
 // A modal instrument for one isolated strike. Store slowly varying complex
@@ -115,7 +115,7 @@ func fitVoice(x []float64, rate, note, count, hop, bands int) voice {
 }
 
 // Use a fixed-width filter bank, independent of the metric's windows.
-const noiseN = 2048
+const noiseN = modalnoise.Size
 
 func fitNoise(x []float64, bands int) [][]float32 {
 	p := fftPlan(noiseN)
@@ -148,9 +148,6 @@ func fitNoise(x []float64, bands int) [][]float32 {
 	return frames
 }
 
-// Invert the floor boundaries used by fitNoise, including uneven bands.
-func bandForBin(k, bands int) int { return ((k+1)*bands - 1) / (noiseN / 2) }
-
 func (v voice) render(note int, noiseGain float64, seed uint64) []float64 {
 	y := make([]float64, v.Samples)
 	ratio := math.Exp2(float64(note-v.Note) / 12)
@@ -181,32 +178,7 @@ func (v voice) render(note int, noiseGain float64, seed uint64) []float64 {
 			}
 		}
 	}
-	if noiseGain == 0 || len(v.Noise) == 0 {
-		return y
-	}
-	p := fftPlan(noiseN)
-	buf := make([]float64, noiseN)
-	spec := make([]complex128, noiseN/2+1)
-	rng := rand.New(rand.NewPCG(seed, 29))
-	var win [noiseN]float64
-	for j := range win {
-		win[j] = math.Sin(math.Pi * float64(j) / noiseN)
-	}
-	scratch := make([]float32, len(v.Noise[0]))
-	for frame := 0; frame*(noiseN/2) < len(y)+noiseN/2; frame++ {
-		levels := v.radiation(frame, scratch)
-		for k := 1; k < noiseN/2; k++ {
-			scale := float64(levels[bandForBin(k, len(levels))]) * noiseGain / math.Sqrt2
-			spec[k] = complex(scale*rng.NormFloat64(), scale*rng.NormFloat64())
-		}
-		check(p.Inverse(buf, spec))
-		for j, x := range buf {
-			i := (frame-1)*(noiseN/2) + j
-			if i >= 0 && i < len(y) {
-				y[i] += x * win[j]
-			}
-		}
-	}
+	check(modalnoise.Add(y, v.Knots, v.Noise, noiseGain, seed))
 	return y
 }
 

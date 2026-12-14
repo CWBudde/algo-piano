@@ -58,6 +58,8 @@ var wasmExportContract = []string{
 	"wasmSetSustainAmount",
 	"wasmSetCouplingMode",
 	"wasmSetStringModel",
+	"wasmGetVoiceDefaults",
+	"wasmSetCompactParameter",
 	"wasmLoadIR",
 	"wasmSetIRMix",
 	"wasmSetMasterGain",

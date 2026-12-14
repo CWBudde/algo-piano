@@ -5,23 +5,23 @@ let outputNode = null;
 let wasmMemory = null;
 let wasmMemoryBuffer = null;
 let initAudioPromise = null;
-const pendingNotes = new Map();
 const heldNotes = new Set();
 const latchedNotes = new Set();
-const latchedReleaseArmed = new Set();
-const mousePressedNotes = new Set();
-let wasmReady = false;
+// Remember the note struck by each key/pointer even across octave changes.
+const pressedInputs = new Map();
+const computerKeys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J', 'K'];
+let keyboardRoot = 60;
 let audioReady = false;
 let sustainPedalDown = false;
 let damperEngaged = true;
 let sustainLevel = 50;
 let masterVolume = 100;
-let limiterEnabled = false;
+let limiterEnabled = true;
 let reverbEnabled = false;
 let reverbAmount = 20;
 let noteVelocity = 96;
-let couplingMode = 'static';
-let stringModel = 'dwg';
+const physicalVoices = {};
+let stringModel = 'compact';
 const velocityCurve = {
     mode: 'power',
     exponent: 1.7,
@@ -38,6 +38,7 @@ function normalizeVelocityCurveMode(mode) {
     return 'power';
 }
 
+let syncVelocityControls;
 function setVelocityCurve(config = {}) {
     if (config.mode !== undefined) {
         velocityCurve.mode = normalizeVelocityCurveMode(config.mode);
@@ -54,6 +55,7 @@ function setVelocityCurve(config = {}) {
             velocityCurve.floor = Math.min(0.99, clamp01(floor));
         }
     }
+    if (syncVelocityControls) syncVelocityControls();
 }
 
 function applyVelocityCurveFromURL() {
@@ -81,7 +83,7 @@ async function init() {
         // Load WASM
         const go = new Go();
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm'),
+            fetch('dist/piano.wasm?v=compact-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -98,8 +100,23 @@ async function init() {
             throw new Error('WASM exports not found');
         }
 
-        wasmReady = true;
-        updateStatus('WASM loaded. Click any key to start audio.');
+        window.loadPianoIR = (kind, buffer) => wasmLoadIR(kind, buffer);
+        for (const model of ['dwg', 'modal']) {
+            const defaults = JSON.parse(wasmGetVoiceDefaults(model));
+            physicalVoices[model] = {
+                defaults,
+                overrides: {},
+                coupling: defaults.coupling_mode || 'static',
+                mix: {
+                    bodyDry: defaults.body_dry_mix,
+                    bodyGain: defaults.body_ir_gain,
+                    roomWet: defaults.room_wet_mix,
+                    roomGain: defaults.room_gain
+                }
+            };
+        }
+
+        updateStatus('Click a piano key or press A to start. Z and X switch octaves.');
 
         // Generate piano keyboard
         generateKeyboard();
@@ -147,20 +164,11 @@ function generateKeyboard() {
 
     const whiteKeyPattern = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
     const blackKeyOffsets = [1, 3, 6, 8, 10]; // C# D# F# G# A#
-    const computerKeys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J', 'K'];
-
-    const rootStyles = getComputedStyle(document.documentElement);
-    const whiteKeyWidth = parseFloat(rootStyles.getPropertyValue('--white-key-width')) || 52;
-    const whiteKeyGap = parseFloat(rootStyles.getPropertyValue('--white-key-gap')) || 2;
-    const whiteKeyMargin = whiteKeyGap;
-    const blackKeyWidth = parseFloat(rootStyles.getPropertyValue('--black-key-width')) || 34;
-
     // Generate white keys first
     for (let octave = 0; octave < numOctaves; octave++) {
         for (let i = 0; i < whiteKeyPattern.length; i++) {
             const noteOffset = whiteKeyPattern[i];
             const midiNote = startNote + octave * 12 + noteOffset;
-            const keyIndex = octave * 12 + noteOffset;
 
             const key = document.createElement('div');
             key.className = 'key white';
@@ -168,9 +176,6 @@ function generateKeyboard() {
 
             const label = document.createElement('div');
             label.className = 'key-label';
-            if (keyIndex < computerKeys.length) {
-                label.textContent = computerKeys[keyIndex];
-            }
             key.appendChild(label);
 
             keysContainer.appendChild(key);
@@ -182,7 +187,6 @@ function generateKeyboard() {
         for (let i = 0; i < 12; i++) {
             if (blackKeyOffsets.includes(i)) {
                 const midiNote = startNote + octave * 12 + i;
-                const keyIndex = octave * 12 + i;
 
                 const key = document.createElement('div');
                 key.className = 'key black';
@@ -191,16 +195,10 @@ function generateKeyboard() {
                 // Position black keys between white keys
                 // Each white key takes up (width + 2*margin) space
                 const whiteKeysBefore = whiteKeyPattern.filter(n => n < i).length;
-                const totalWhiteKeysSpace = (whiteKeyWidth + whiteKeyMargin * 2);
-                const leftPos = (whiteKeysBefore + octave * 7) * totalWhiteKeysSpace -
-                                blackKeyWidth / 2;
-                key.style.left = `${leftPos}px`;
+                key.style.setProperty('--before', whiteKeysBefore + octave * 7);
 
                 const label = document.createElement('div');
                 label.className = 'key-label';
-                if (keyIndex < computerKeys.length) {
-                    label.textContent = computerKeys[keyIndex];
-                }
                 key.appendChild(label);
 
                 keysContainer.appendChild(key);
@@ -212,49 +210,66 @@ function generateKeyboard() {
     attachKeyboardListeners();
 }
 
-function normalizeCouplingMode(mode) {
-    const normalized = String(mode || '').trim().toLowerCase();
-    if (normalized === 'off' || normalized === 'static' || normalized === 'physical') {
-        return normalized;
-    }
-    return 'static';
-}
-
 function setCouplingMode(mode) {
-    couplingMode = normalizeCouplingMode(mode);
-    const select = document.getElementById('coupling-mode');
-    if (select && select.value !== couplingMode) {
-        select.value = couplingMode;
+    const voice = physicalVoices[stringModel];
+    if (!voice) return;
+    if (!audioReady || wasmSetCouplingMode(mode)) {
+        voice.coupling = mode;
     }
-    if (!audioReady || typeof wasmSetCouplingMode === 'undefined') {
-        return;
-    }
-    const ok = wasmSetCouplingMode(couplingMode);
-    if (ok === false) {
-        console.warn('Failed to set coupling mode:', couplingMode);
-    }
+    document.getElementById('coupling-mode').value = voice.coupling;
 }
 
 function normalizeStringModel(model) {
     const normalized = String(model || '').trim().toLowerCase();
-    if (normalized === 'dwg' || normalized === 'modal') {
-        return normalized;
-    }
-    return 'dwg';
+    return ['compact', 'dwg', 'modal'].includes(normalized) ? normalized : 'compact';
 }
 
 function setStringModel(model) {
-    stringModel = normalizeStringModel(model);
+    const next = normalizeStringModel(model);
     const select = document.getElementById('string-model');
-    if (select && select.value !== stringModel) {
+    const voice = physicalVoices[next];
+    const changed = next !== stringModel;
+    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}))) {
         select.value = stringModel;
+        updateStatus('Error: Could not select the requested voice.');
+        return false;
     }
-    if (!audioReady || typeof wasmSetStringModel === 'undefined') {
-        return;
+    stringModel = next;
+    select.value = next;
+    const compact = next === 'compact';
+    document.getElementById('tone-heading').textContent = select.selectedOptions[0].textContent;
+    document.getElementById('compact-controls').hidden = !compact;
+    document.getElementById('compact-partial-panel').hidden = !compact;
+    document.getElementById('physical-controls').hidden = compact;
+    document.getElementById('physical-parameters').hidden = compact;
+    if (voice) {
+        if (changed) showPhysicalParameters(voice);
+        setCouplingMode(voice.coupling);
     }
-    const ok = wasmSetStringModel(stringModel);
-    if (ok === false) {
-        console.warn('Failed to set string model:', stringModel);
+    if (!audioReady) return true;
+    if (compact) {
+        for (const [name, value] of Object.entries(compactValues)) {
+            pushCompactParameter(name, value);
+        }
+    } else {
+        pushIRMix();
+    }
+    pushSustainToEngine();
+    return true;
+}
+
+function pushCompactParameter(name, value) {
+    if (audioReady && stringModel === 'compact' && !wasmSetCompactParameter(name, value)) {
+        updateStatus('Error: Could not set ' + name);
+    }
+}
+
+const compactValues = {};
+
+function pushIRMix() {
+    if (audioReady && stringModel !== 'compact') {
+        const irMix = physicalVoices[stringModel].mix;
+        wasmSetIRMix(irMix.bodyDry, irMix.bodyGain, irMix.roomWet, irMix.roomGain);
     }
 }
 
@@ -319,6 +334,161 @@ function sendKeyDownToWasm(note, midiVelocity) {
     }
 }
 
+function updateSliderFill(slider, value) {
+    const min = Number(slider.min) || 0;
+    const max = Number(slider.max) || 100;
+    const pct = `${((value - min) / (max - min)) * 100}%`;
+    slider.style.background = `linear-gradient(90deg, rgba(222, 189, 126, 0.9) 0%, rgba(222, 189, 126, 0.42) ${pct}, rgba(31, 34, 41, 0.85) ${pct}, rgba(31, 34, 41, 0.85) 100%)`;
+}
+
+// Keep units and normalization next to each control definition.
+function slider(group, id, label, min, max, step, value, format, onInput) {
+    const row = document.createElement('div');
+    row.className = 'parameter-control';
+    const heading = document.createElement('div');
+    heading.className = 'parameter-heading';
+    const caption = document.createElement('label');
+    caption.htmlFor = id;
+    caption.textContent = label;
+    const output = document.createElement('output');
+    output.id = id + '-value';
+    output.setAttribute('for', id);
+    const input = document.createElement('input');
+    Object.assign(input, { id, type: 'range', className: 'control-slider', min, max, step, value });
+    heading.append(caption, output);
+    row.append(heading, input);
+    document.getElementById(group).append(row);
+
+    function display(v) {
+        input.value = v;
+        output.value = format(v);
+        updateSliderFill(input, v);
+    }
+    input.addEventListener('input', () => {
+        display(input.valueAsNumber);
+        if (onInput) onInput(input.valueAsNumber);
+    });
+    display(value);
+    return { input, display };
+}
+
+function setupParameters() {
+    const percent = v => Math.round(v * 100) + '%';
+    const partialControls = [];
+    function compact(name, label, min, max, step, value, format, group = 'compact-controls') {
+        compactValues[name] = value;
+        return slider(group, 'compact-' + name, label, min, max, step, value, format, v => {
+            compactValues[name] = v;
+            pushCompactParameter(name, v);
+            if (name === 'partials') {
+                partialControls.forEach((control, index) => control.input.disabled = index >= v);
+            }
+        });
+    }
+    compact('tuning', 'Tuning', -100, 100, 1, 0, v => v + ' ct');
+    compact('partials', 'Partials', 1, 12, 1, 12, String);
+    compact('brightness', 'Brightness', -12, 12, 0.1, 0, v => v + ' dB/oct');
+    compact('noise', 'Diffuse noise', 0, 2, 0.01, 1, percent);
+    compact('onset', 'Low attack noise', 0, 2, 0.01, 1, percent);
+    // Rebuild the diffuse buffer only when the seed edit is committed.
+    compactValues.seed = 1;
+    const seed = slider('compact-controls', 'compact-seed', 'Noise seed', 0, 255, 1, 1, String);
+    seed.input.addEventListener('change', () => {
+        compactValues.seed = seed.input.valueAsNumber;
+        pushCompactParameter('seed', compactValues.seed);
+    });
+    compact('decay', 'Decay', 0.5, 2, 0.01, 1, v => v.toFixed(2) + '×');
+    compact('release', 'Release', 20, 2000, 10, 220, v => v + ' ms');
+    for (let i = 1; i <= 12; i++) {
+        partialControls.push(compact('partial' + i, 'Partial ' + i, 0, 2, 0.01, 1, percent, 'partial-controls'));
+    }
+
+    const curve = document.getElementById('velocity-curve');
+    curve.addEventListener('change', () => setVelocityCurve({ mode: curve.value }));
+    const exp = slider('velocity-controls', 'velocity-exponent', 'Exponent', 0.1, 4, 0.1, velocityCurve.exponent,
+        v => String(v), v => setVelocityCurve({ exponent: v }));
+    const floor = slider('velocity-controls', 'velocity-floor', 'Silent zone', 0, 0.99, 0.01, velocityCurve.floor,
+        percent, v => setVelocityCurve({ floor: v }));
+    slider('velocity-controls', 'keyboard-velocity', 'Keyboard velocity', 1, 127, 1, noteVelocity,
+        String, v => noteVelocity = v);
+    syncVelocityControls = () => {
+        curve.value = velocityCurve.mode;
+        exp.input.disabled = velocityCurve.mode !== 'power';
+        exp.display(velocityCurve.exponent);
+        floor.display(velocityCurve.floor);
+    };
+    syncVelocityControls();
+}
+
+function releaseAll() {
+    pressedInputs.clear();
+    latchedNotes.clear();
+    for (const note of heldNotes) {
+        handleNoteOff(note);
+        syncKeyVisual(note);
+    }
+}
+
+// Read the fitted values from the embedded preset. Formatting affects the
+// output label only. Untouched fields never pass through a slider on rebuild.
+function showPhysicalParameters(voice) {
+    const names = { bodyDry: 'Body dry', bodyGain: 'Body gain', roomWet: 'Room wet', roomGain: 'Room gain' };
+    document.getElementById('ir-controls').replaceChildren();
+    for (const [name, label] of Object.entries(names)) {
+        const gain = name.endsWith('Gain');
+        slider('ir-controls', 'ir-' + name, label, gain ? 0.01 : 0, gain ? 4 : 2, 'any',
+            voice.mix[name], v => Number((v * 100).toFixed(2)) + '%', v => {
+                voice.mix[name] = v;
+                pushIRMix();
+            });
+    }
+
+    const fields = [
+        ['output_gain', 'Voice gain', 0.01, 5, '×'],
+        ['hammer_stiffness_scale', 'Hammer stiffness', 0.6, 1.8],
+        ['hammer_exponent_scale', 'Hammer exponent', 0.8, 1.2],
+        ['hammer_damping_scale', 'Hammer damping', 0.6, 1.8],
+        ['hammer_initial_velocity_scale', 'Hammer velocity', 0.7, 1.4],
+        ['hammer_contact_time_scale', 'Contact time', 0.7, 1.6],
+        ['unison_detune_scale', 'Unison detune', 0, 2],
+        ['unison_crossfeed', 'Unison crossfeed', 0, 0.02],
+        ['bridge_coupling', 'Bridge coupling', 0, 0.1],
+        ['coupling_amount', 'Coupling amount', 0, 1],
+        ['resonance_gain', 'Resonance gain', 0, 0.002],
+        ['attack_noise_level', 'Attack noise', 0, 0.5],
+        ['attack_noise_duration_ms', 'Noise length', 0.1, 20, ' ms'],
+        ['attack_noise_color', 'Noise color', -12, 0, ' dB/oct']
+    ];
+    if (stringModel === 'dwg') {
+        fields.push(['high_freq_damping', 'Treble damping', 0, 0.99]);
+    } else {
+        fields.push(
+            ['modal_partials', 'Partials', 1, 32],
+            ['modal_gain_exponent', 'Gain exponent', 0.4, 3.2],
+            ['modal_excitation', 'Excitation', 0.2, 4],
+            ['modal_undamped_loss', 'Undamped loss', 0.4, 2.4],
+            ['modal_damped_loss', 'Damped loss', 0.4, 3.2]
+        );
+    }
+
+    document.getElementById('synthesis-controls').replaceChildren();
+    for (const [name, label, min, max, unit = ''] of fields) {
+        const read = () => voice.overrides[name] ?? voice.defaults[name];
+        const control = slider('synthesis-controls', name, label, min, max,
+            name === 'modal_partials' ? 1 : 'any', read(), v => Number(v.toFixed(5)) + unit);
+        // Recreate the physical model only once when the edit is committed.
+        control.input.addEventListener('change', () => {
+            const previous = voice.overrides;
+            voice.overrides = { ...previous, [name]: control.input.valueAsNumber };
+            releaseAll();
+            if (!setStringModel(stringModel)) {
+                voice.overrides = previous;
+                control.display(read());
+            }
+        });
+    }
+}
+
 function attachKeyboardListeners() {
     const keys = document.querySelectorAll('.key');
     const sustainButton = document.getElementById('sustain-pedal');
@@ -334,13 +504,6 @@ function attachKeyboardListeners() {
     const reverbButton = document.getElementById('reverb-toggle');
     const reverbAmountSlider = document.getElementById('reverb-amount');
     const reverbAmountValue = document.getElementById('reverb-amount-value');
-
-    function updateSliderFill(slider, value) {
-        const min = Number(slider.min) || 0;
-        const max = Number(slider.max) || 100;
-        const pct = `${((value - min) / (max - min)) * 100}%`;
-        slider.style.background = `linear-gradient(90deg, rgba(222, 189, 126, 0.9) 0%, rgba(222, 189, 126, 0.42) ${pct}, rgba(31, 34, 41, 0.85) ${pct}, rgba(31, 34, 41, 0.85) 100%)`;
-    }
 
     function syncPedalUI() {
         sustainButton.classList.toggle('active', sustainPedalDown);
@@ -393,107 +556,48 @@ function attachKeyboardListeners() {
     updateSliderFill(reverbAmountSlider, reverbAmount);
     syncPedalUI();
     syncOutputUI();
-    setCouplingMode(couplingModeSelect ? couplingModeSelect.value : couplingMode);
-    setStringModel(stringModelSelect ? stringModelSelect.value : stringModel);
+    setupParameters();
+    setStringModel(stringModelSelect.value);
+
+    function press(input, note, velocity) {
+        pressedInputs.set(input, note);
+        handleNoteOn(note, velocity);
+        syncKeyVisual(note);
+    }
+
+    function release(input) {
+        const note = pressedInputs.get(input);
+        if (note === undefined) return;
+        pressedInputs.delete(input);
+        if (!latchedNotes.has(note) && !Array.from(pressedInputs.values()).includes(note)) {
+            handleNoteOff(note);
+        }
+        syncKeyVisual(note);
+    }
 
     keys.forEach(key => {
-        const note = parseInt(key.dataset.note, 10);
-
-        key.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-        });
-
-        // Mouse events
-        key.addEventListener('mousedown', (e) => {
-            if (e.button !== 0 && e.button !== 2) {
-                return;
-            }
-            e.preventDefault();
-
+        const note = Number(key.dataset.note);
+        key.addEventListener('contextmenu', event => event.preventDefault());
+        key.addEventListener('pointerdown', event => {
+            if (event.button !== 0 && event.button !== 2) return;
+            event.preventDefault();
+            key.setPointerCapture(event.pointerId);
             if (latchedNotes.has(note)) {
-                latchedReleaseArmed.add(note);
-                return;
-            }
-
-            if (e.button === 2) {
+                latchedNotes.delete(note);
+            } else if (event.button === 2) {
                 latchedNotes.add(note);
-                if (!heldNotes.has(note)) {
-                    const velocityNorm = normalizedVelocityFromPointerY(e.clientY, key);
-                    handleNoteOn(note, velocityNorm);
-                }
-                syncKeyVisual(note);
-                return;
             }
-
-            mousePressedNotes.add(note);
-            const velocityNorm = normalizedVelocityFromPointerY(e.clientY, key);
-            handleNoteOn(note, velocityNorm);
-            syncKeyVisual(note);
+            const velocity = midiVelocityFromNormalized(normalizedVelocityFromPointerY(event.clientY, key));
+            press(event.pointerId, note, velocity);
         });
-
-        key.addEventListener('mouseup', (e) => {
-            if (e.button !== 0 && e.button !== 2) {
-                return;
-            }
-            e.preventDefault();
-
-            if (latchedReleaseArmed.has(note)) {
-                latchedReleaseArmed.delete(note);
-                latchedNotes.delete(note);
-                mousePressedNotes.delete(note);
-                handleNoteOff(note);
-                syncKeyVisual(note);
-                return;
-            }
-
-            mousePressedNotes.delete(note);
-            if (latchedNotes.has(note)) {
-                syncKeyVisual(note);
-                return;
-            }
-
-            handleNoteOff(note);
-            syncKeyVisual(note);
-        });
-
-        key.addEventListener('mouseleave', () => {
-            if (mousePressedNotes.has(note) && !latchedNotes.has(note)) {
-                mousePressedNotes.delete(note);
-                handleNoteOff(note);
-                syncKeyVisual(note);
-            }
-        });
-
-        // Touch events
-        key.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            const touch = e.touches && e.touches.length > 0 ? e.touches[0] : null;
-            const velocityNorm = touch ? normalizedVelocityFromPointerY(touch.clientY, key) : (noteVelocity / 127);
-            handleNoteOn(note, velocityNorm);
-            syncKeyVisual(note);
-        });
-
-        key.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            if (latchedNotes.has(note)) {
-                latchedNotes.delete(note);
-            }
-            handleNoteOff(note);
-            syncKeyVisual(note);
-        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            key.addEventListener(type, event => release(event.pointerId));
+        }
     });
 
-    document.addEventListener('mouseup', () => {
-        if (latchedReleaseArmed.size === 0) {
-            return;
-        }
-        for (const note of Array.from(latchedReleaseArmed)) {
-            latchedReleaseArmed.delete(note);
-            latchedNotes.delete(note);
-            mousePressedNotes.delete(note);
-            handleNoteOff(note);
-            syncKeyVisual(note);
-        }
+    window.addEventListener('blur', () => {
+        releaseAll();
+        setSustainState(false);
     });
 
     sustainButton.addEventListener('click', () => {
@@ -537,54 +641,51 @@ function attachKeyboardListeners() {
         pushOutputToEngine();
     });
 
-    if (couplingModeSelect) {
-        couplingModeSelect.value = normalizeCouplingMode(couplingModeSelect.value);
-        couplingModeSelect.addEventListener('change', (event) => {
-            setCouplingMode(event.target.value);
-        });
+    couplingModeSelect.addEventListener('change', () => setCouplingMode(couplingModeSelect.value));
+    stringModelSelect.addEventListener('change', () => {
+        releaseAll();
+        setStringModel(stringModelSelect.value);
+    });
+
+    const octaveButtons = document.querySelectorAll('[data-octave]');
+    function chooseOctave(octave) {
+        keyboardRoot = (octave + 1) * 12;
+        for (const key of keys) {
+            key.querySelector('.key-label').textContent = computerKeys[key.dataset.note - keyboardRoot] || '';
+        }
+        for (const button of octaveButtons) {
+            const active = Number(button.dataset.octave) === octave;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        }
+        const keyboard = document.getElementById('piano-keyboard');
+        keyboard.scrollLeft = octave === 4 ? 0 : keyboard.scrollWidth;
     }
-    if (stringModelSelect) {
-        stringModelSelect.value = normalizeStringModel(stringModelSelect.value);
-        stringModelSelect.addEventListener('change', (event) => {
-            setStringModel(event.target.value);
-        });
-    }
+    octaveButtons.forEach(button => button.addEventListener('click', () => {
+        chooseOctave(Number(button.dataset.octave));
+    }));
+    chooseOctave(4);
 
-    // Computer keyboard
-    const keyMap = buildKeyMap();
-    let pressedKeys = new Set();
-
-    document.addEventListener('keydown', (e) => {
-        if (e.repeat) return;
-
-        if (e.code === 'Space') {
-            e.preventDefault();
+    document.addEventListener('keydown', event => {
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.code === 'Space') {
+            if (event.target.closest?.('button:focus-visible, summary:focus-visible, select:focus-visible')) return;
+            event.preventDefault();
             setSustainState(!sustainPedalDown);
             return;
         }
-
-        const note = keyMap.get(e.key.toUpperCase());
-        if (note !== undefined && !pressedKeys.has(e.key)) {
-            pressedKeys.add(e.key);
-            handleNoteOn(note, noteVelocity / 127);
-            syncKeyVisual(note);
-        }
-    });
-
-    document.addEventListener('keyup', (e) => {
-        if (e.code === 'Space') {
+        const key = event.key.toUpperCase();
+        if (key === 'Z' || key === 'X') {
+            chooseOctave(key === 'Z' ? 4 : 5);
             return;
         }
-
-        const note = keyMap.get(e.key.toUpperCase());
-        if (note !== undefined) {
-            pressedKeys.delete(e.key);
-            if (!latchedNotes.has(note)) {
-                handleNoteOff(note);
-            }
-            syncKeyVisual(note);
+        const index = computerKeys.indexOf(key);
+        if (index >= 0 && keyboardRoot + index <= 83) {
+            event.preventDefault();
+            press(key, keyboardRoot + index, noteVelocity);
         }
     });
+    document.addEventListener('keyup', event => release(event.key.toUpperCase()));
 }
 
 // Pushes the current pedal state to the engine. The slider is the pedal's
@@ -617,18 +718,6 @@ function pushOutputToEngine() {
     if (typeof wasmSetReverbAmount !== 'undefined') {
         wasmSetReverbAmount(reverbAmount / 100);
     }
-}
-
-function buildKeyMap() {
-    const map = new Map();
-    const keys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J', 'K'];
-    const startNote = 60;
-
-    keys.forEach((key, index) => {
-        map.set(key, startNote + index);
-    });
-
-    return map;
 }
 
 async function initAudio() {
@@ -703,17 +792,11 @@ async function initAudio() {
         };
 
         outputNode.connect(audioContext.destination);
-        await audioContext.resume();
-
         audioReady = true;
-        setCouplingMode(couplingMode);
         setStringModel(stringModel);
-        pushSustainToEngine();
         pushOutputToEngine();
+        await audioContext.resume();
         updateStatus(`Ready! Sample rate: ${audioContext.sampleRate} Hz`);
-
-        // Try to load IR
-        loadIR();
     })();
 
     try {
@@ -733,35 +816,25 @@ async function initAudio() {
     }
 }
 
-function handleNoteOn(note, velocityNormalized = noteVelocity / 127) {
+function handleNoteOn(note, midiVelocity) {
     if (heldNotes.has(note)) {
         return;
     }
     heldNotes.add(note);
-    const midiVelocity = midiVelocityFromNormalized(velocityNormalized);
 
     if (!audioReady) {
-        pendingNotes.set(note, midiVelocity);
-        initAudio()
-            .then(() => {
-                if (audioReady && heldNotes.has(note) && pendingNotes.has(note)) {
-                    sendKeyDownToWasm(note, pendingNotes.get(note));
-                }
-            })
-            .catch(() => {
-                // initAudio already updates UI with the error details.
-            });
-        return;
+        // The WASM engine is initialized synchronously before resume() waits.
+        // Queue the strike now so a quick first tap still reaches the engine.
+        initAudio().catch(() => heldNotes.delete(note));
+        if (!audioReady) return;
     }
-
     sendKeyDownToWasm(note, midiVelocity);
 }
 
 function handleNoteOff(note) {
-    if (!heldNotes.has(note) && !pendingNotes.has(note)) {
+    if (!heldNotes.has(note)) {
         return;
     }
-    pendingNotes.delete(note);
     heldNotes.delete(note);
     if (!audioReady) return;
 
@@ -775,39 +848,6 @@ function handleNoteOff(note) {
 function handleSustain(down) {
     sustainPedalDown = down;
     pushSustainToEngine();
-}
-
-// Dual-IR mix applied once a room IR is active.
-// (bodyDry, bodyGain, roomWet, roomGain)
-const IR_MIX_WITH_ROOM = [0.7, 1.0, 0.35, 1.0];
-
-async function loadIR() {
-    try {
-        const response = await fetch('dist/assets/ir/default_96k.wav');
-        if (!response.ok) {
-            console.warn('IR not found, continuing without convolution');
-            return;
-        }
-
-        const arrayBuffer = await response.arrayBuffer();
-        if (typeof wasmLoadIR === 'undefined') {
-            console.warn('wasmLoadIR unavailable, continuing without convolution');
-            return;
-        }
-
-        if (wasmLoadIR('room', arrayBuffer) === false) {
-            console.warn('Room IR could not be applied, continuing without convolution');
-            return;
-        }
-
-        if (typeof wasmSetIRMix !== 'undefined') {
-            wasmSetIRMix(...IR_MIX_WITH_ROOM);
-        }
-
-        console.log('Room IR loaded and applied');
-    } catch (error) {
-        console.warn('Failed to load IR:', error);
-    }
 }
 
 // Initialize on load
