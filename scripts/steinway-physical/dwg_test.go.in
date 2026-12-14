@@ -1,0 +1,201 @@
+package piano
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"math/cmplx"
+	"os"
+	"testing"
+)
+
+func TestPitchAudit(t *testing.T) {
+	raw, _ := os.ReadFile(os.Getenv("D") + "/final.json")
+	var notes map[int]StudyNote
+	if e := json.Unmarshal(raw, &notes); e != nil {
+		t.Fatal(e)
+	}
+	for _, sr := range []int{44100, 48000} {
+		var acc, err, peak, off, pmax, old float64
+		total := 0
+		for n := 48; n <= 83; n++ {
+			hz := [12]float64{}
+			for l := 0; l < 3; l++ {
+				var ref struct{ Modes []struct{ Hz float64 } }
+				name := fmt.Sprintf("%s/src/I%d-%d.voice.json", os.Getenv("D"), n, l)
+				raw, e := os.ReadFile(name)
+				if e != nil {
+					t.Fatal(e)
+				}
+				if e = json.Unmarshal(raw, &ref); e != nil {
+					t.Fatal(e)
+				}
+				for k, m := range ref.Modes {
+					if l == 0 {
+						hz[k] = m.Hz
+					} else if l == 1 {
+						t := notes[n]
+						t.Rate[k] = m.Hz
+						notes[n] = t
+					} else {
+						a, b, c := hz[k], notes[n].Rate[k], m.Hz
+						hz[k] = a + b + c - min(a, b, c) - max(a, b, c)
+					}
+				}
+			}
+			hz = StudyStretch(hz)
+			r := hz[3] / (4 * hz[0])
+			b := (r*r - 1) / 15
+			f := notes[n].Hz[0]
+			fs := float64(sr)
+			s := NewStringWaveguide(sr, float32(f))
+			s.SetLoopLoss(.9999, 0)
+			s.studyDispersion(f, fs, b)
+			if s.studyA == 0 {
+				t.Fatal(n, "fallback")
+			}
+			x := make([]float64, sr*3/4)
+			s.InjectForceNext(1)
+			for i := range x {
+				x[i] = float64(s.Process())
+			}
+			for k, h := range hz {
+				h = h / hz[0] * f
+				// estimate center using phase advance over short time, then refine.
+				proj := func(start int, center float64) complex128 {
+					var z complex128
+					c := cmplx.Rect(1, -2*math.Pi*center/fs)
+					p := cmplx.Rect(1, -2*math.Pi*center*float64(start)/fs)
+					for j, a := range x[start : start+3072] {
+						z += p * complex(a*(1-math.Cos(2*math.Pi*float64(j)/3072)), 0)
+						p *= c
+					}
+					return z
+				}
+				center := h
+				for _, step := range []int{256, 1536, 8192, 22050} {
+					center += cmplx.Phase(proj(5000+step, center)/proj(5000, center)) * fs / (2 * math.Pi * float64(step))
+				}
+				cents := math.Abs(1200 * math.Log2(center/h))
+				if k == 0 {
+					off = max(off, cents)
+				}
+				if k < 6 {
+					pmax = max(pmax, cents)
+					acc += cents
+				}
+				err += cents
+				peak = max(peak, cents)
+				old += math.Abs(1200 * math.Log2(f*float64(k+1)/h))
+				total++
+			}
+		}
+		t.Log(sr, "mean, max, max f0, mean first6, max first6, harmonic ideal mean", err/float64(total), peak, off, acc*2/float64(total), pmax, old/float64(total))
+	}
+}
+func TestStabilityAudit(t *testing.T) {
+	raw, _ := os.ReadFile(os.Getenv("D") + "/final.json")
+	var notes map[int]*StudyNote
+	if e := json.Unmarshal(raw, &notes); e != nil {
+		t.Fatal(e)
+	}
+	for _, sr := range []int{44100, 48000} {
+		for _, weak := range []bool{false, true} {
+			p := NewDefaultParams()
+			p.StringModel = StringModelDWG
+			p.Study = make(map[int]*StudyNote)
+			p.UnisonCrossfeed = .0001
+			p.BridgeCoupling = .004
+			p.BodyDryMix = 1
+			p.RoomWetMix = 0
+			p.ResonanceEnabled = false
+			p.MinNote = 48
+			p.MaxNote = 83
+			for n, v := range notes {
+				x := *v
+				x.Loops = [3][4]float64{}
+				x.Spatial = false
+				x.Fast = 8
+				x.Split = .7
+				x.Skew = 2.3
+				b := .0003 * math.Exp2(float64(n-60)/8)
+				for k := range x.Hz {
+					x.Hz[k] = x.Hz[0] * float64(k+1) * math.Sqrt(1+b*float64(k*(k+2)))
+				}
+				if weak {
+					x.Loss = .12
+					x.Treble = .0001
+				}
+				p.Study[n] = &x
+				p.PerNote[n] = &NoteParams{StrikePosition: .119}
+			}
+			bank := NewStringBank(sr, p)
+			for n := 48; n <= 83; n++ {
+				n := n
+				g := bank.groups[n]
+				t.Run(fmt.Sprintf("%d_%t_%d", sr, weak, n), func(t *testing.T) {
+					t.Parallel()
+					g.setKeyDown(true)
+					for _, s := range g.strings {
+						s.InjectForceNext(1)
+					}
+					var start, end, peak float64
+					for j := 0; j < 20*sr; j++ {
+						x := float64(g.processSample(p.UnisonCrossfeed, p.BridgeCoupling))
+						if j < sr {
+							start += x * x
+						}
+						if j >= 19*sr {
+							end += x * x
+						}
+						peak = max(peak, math.Abs(x))
+						if !(peak < 1e3) {
+							break
+						}
+					}
+					if !(peak < 2 && end < start*.2) {
+						t.Errorf("peak %g end/start %.6g", peak, end/start)
+					}
+				})
+			}
+		}
+	}
+}
+func TestProjectionAudit(t *testing.T) {
+	var worst float64
+	for n := 48; n <= 83; n++ {
+		f := 440 * math.Exp2(float64(n-69)/12)
+		b := .0003 * math.Exp2(float64(n-60)/8)
+		for _, sr := range []float64{44100, 48000} {
+			var v StudyNote
+			for k := range v.Hz {
+				v.Hz[k] = f * float64(k+1) * math.Sqrt(1+b*float64(k*(k+2)))
+				v.Phase[k] = math.Pi * math.Sin(float64(k+1))
+			}
+			for k := range v.Hz {
+				var strike hammerStrike
+				strike.weight[k] = 1
+				kernel := make([]float32, int(sr/f+.5))
+				strike.projectStrike(kernel, &v, sr)
+				for j := -1; j < 12; j++ {
+					freq := 0.
+					if j >= 0 {
+						freq = v.Hz[j]
+					}
+					var val, want complex128
+					if j == k {
+						want = cmplx.Rect(1, v.Phase[k]-math.Pi*.5)
+					}
+					for i, x := range kernel {
+						val += cmplx.Rect(float64(x)*2/float64(len(kernel)), -2*math.Pi*freq*(float64(i)+.5)/sr)
+					}
+					worst = max(worst, cmplx.Abs(val-want))
+				}
+			}
+		}
+	}
+	t.Log("max response error", worst)
+	if !(worst < 1e-6) {
+		t.Fail()
+	}
+}

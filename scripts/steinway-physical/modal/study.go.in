@@ -1,0 +1,122 @@
+package piano
+
+import (
+	"math"
+	"math/cmplx"
+)
+
+type Pole struct {
+	Hz, Rate float64
+	X, Y     [3]float64
+}
+type StudyNote struct {
+	Poles []Pole
+	Corr  [2]float64
+	Shift [3]float64
+}
+
+func (sb *StringBank) calibrate(p *Params) {
+	sb.study = true
+	sr := float64(sb.sampleRate)
+	for n := sb.minNote; n <= sb.maxNote; n++ {
+		v := p.Study[n]
+		if v == nil {
+			continue
+		}
+		sb.upper[n].scatter = 0
+		sb.upper[n].n = 0
+		g := sb.modalGroups[n]
+		for i := range g.gains {
+			for j := g.modeStart[i]; j < g.modeStart[i+1]; j++ {
+				a := v.Poles[j]
+				w := 2 * math.Pi * a.Hz / sr
+				g.cosW[j], g.sinW[j] = float32(math.Cos(w)), float32(math.Sin(w))
+				g.decayUndamped[j] = float32(math.Exp(-a.Rate / sr))
+				g.decayDamped[j] = float32(math.Exp(-(a.Rate + 33) / sr))
+				g.gain[j] = 1 / math32sqrt(float32(max(1., a.Hz/float64(g.f0))))
+				g.order[j] = max(1, int32(math.Round(a.Hz/float64(g.f0))))
+			}
+		}
+		g.fillShapeVector(g.shapeRes, modalResonanceStrikePos)
+		g.fillShapeVector(g.shapeCoup, modalCouplingStrikePos)
+		g.updateDamperState()
+	}
+}
+func math32sqrt(x float32) float32 { return float32(math.Sqrt(float64(x))) }
+
+func (ev *hammerStrike) prepare(h *HammerExciter, vel int) {
+	v := h.params.Study[ev.note]
+	sr := float64(h.sampleRate)
+	hammer := ev.hammer
+	vel = max(1, min(127, vel))
+	duration := .00095 * math.Pow(200/float64(midiNoteToFreq(ev.note)), .48) * (1.23 - .45*float64(vel)/127)
+	makePulse := func(hammer *Hammer) []float32 {
+		hammer.contactMaxSamples = max(6, int(math.Ceil(duration*sr)))
+		hammer.releaseSamples = 0
+		pulse := make([]float32, hammer.contactMaxSamples)
+		var sum float32
+		for i := range pulse {
+			t := min(1., max(0., 3*(1-float64(i+1)/(duration*sr))))
+			pulse[i] = hammer.Step(0) * float32(t*t*(3-2*t))
+			sum += pulse[i]
+		}
+		if sum <= 0 {
+			return nil
+		}
+		for i := range pulse {
+			pulse[i] /= sum
+		}
+
+		return pulse
+	}
+	pulse := makePulse(hammer)
+	if len(pulse) == 0 {
+		return
+	}
+	// Reference contact uses only the calibrated default hammer. Changes
+	// to felt stiffness, hardness or velocity scale remain audible.
+	nominal := makePulse(NewHammer(h.sampleRate, vel))
+	ev.pulse = pulse
+	j := 0
+	t := max(0., float64(vel-32)/48)
+	if vel > 80 {
+		j = 1
+		t = float64(vel-80) / 47
+	}
+	level := min(1., float64(vel)/32)
+	levels := [3]float64{.26, .55, 1}
+	a, b := (1-t)*levels[j], t*levels[j+1]
+	level *= (a + b) / math.Sqrt(a*a+b*b+2*a*b*v.Corr[j])
+	ev.weight = make([]complex64, len(v.Poles))
+	for i, p := range v.Poles {
+		// Rotate through the relative recording delay when interpolating.
+		// The anchor layers recover exactly their measured complex phases.
+		delta := 2 * math.Pi * p.Hz * (v.Shift[j+1] - v.Shift[j])
+		c := (complex(p.X[j], p.Y[j])*cmplx.Rect(1-t, -t*delta) + complex(p.X[j+1], p.Y[j+1])*cmplx.Rect(t, (1-t)*delta)) * complex(level, 0)
+		inv := cmplx.Rect(math.Exp(p.Rate/sr), -2*math.Pi*p.Hz/sr)
+		var resp complex128
+		for k := len(nominal) - 1; k >= 0; k-- {
+			resp = resp*inv + complex(float64(nominal[k]), 0)
+		}
+		if cmplx.Abs(resp) > .0001 && p.Hz < .47*sr {
+			ev.weight[i] = complex64(c * inv / resp)
+		}
+	}
+}
+func (ev *hammerStrike) excite(sb *StringBank) {
+	x := ev.pulse[0]
+	ev.pulse = ev.pulse[1:]
+	n := ev.note
+	g := sb.modalGroups[n]
+	for i := range g.gains {
+		f := x / g.gains[i]
+		for j := g.modeStart[i]; j < g.modeStart[i+1]; j++ {
+			y := f / g.gain[j]
+			g.re[j] += y * real(ev.weight[j])
+			g.im[j] += y * imag(ev.weight[j])
+		}
+	}
+	if sb.attackAge[n] == 0 {
+		sb.attackAge[n] = 1
+	}
+}

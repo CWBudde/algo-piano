@@ -1,0 +1,123 @@
+package piano
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"testing"
+)
+
+func sourceFile(name string, v any) {
+	x, e := os.ReadFile(os.Getenv("D") + "/" + name)
+	if e != nil {
+		panic(e)
+	}
+	if e = json.Unmarshal(x, v); e != nil {
+		panic(e)
+	}
+}
+func studyAudit(m StringModel) *Params {
+	p := NewDefaultParams()
+	if m == StringModelModal {
+		sourceFile("modal/aligned.json", &p.Study)
+	} else {
+		sourceFile("final.json", &p.Study)
+	}
+	p.MinNote, p.MaxNote = 48, 83
+	p.ModalPartials = 12
+	p.ModalGainExponent = .5
+	p.UnisonCrossfeed = .000002
+	p.BridgeCoupling = .000002
+	if m == "dwg" {
+		p.BridgeCoupling = .004
+		p.UnisonCrossfeed = .0001
+	}
+	p.StringModel = m
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	for n := range p.Study {
+		p.PerNote[n] = &NoteParams{StrikePosition: .119}
+	}
+	return p
+}
+func rmsAudit(x []float32) float64 {
+	var sum float64
+	for _, y := range x {
+		sum += float64(y) * float64(y)
+	}
+	return 10 * math.Log10(sum/float64(len(x)))
+}
+func TestAuditNoise(t *testing.T) {
+	p := studyAudit(StringModel(os.Getenv("MODEL")))
+	p.AttackNoiseLevel = .001
+	instr := NewPiano(48000, 16, p)
+	instr.NoteOn(60, 80)
+	instr.Process(128)
+}
+func TestAuditHeld(t *testing.T) {
+	for _, m := range []StringModel{StringModel(os.Getenv("MODEL"))} {
+		p := studyAudit(m)
+		for _, note := range []int{48, 60, 72, 83} {
+			instr := NewPiano(48000, 16, p)
+			instr.NoteOn(note, 80)
+			first := instr.Process(240)
+			instr.NoteOff(note)
+			for range 75 {
+				instr.Process(128)
+			}
+			instr.SetSustainPedal(true)
+			for range 10 {
+				instr.Process(128)
+			}
+			age := instr.ringing.bank.attackAge[note]
+			pre := instr.Process(240)
+			instr.NoteOn(note, 80)
+			second := instr.Process(240)
+			t.Logf("%s note %d age %d first %.2f pre %.2f second %.2f delta %.2fdB", m, note, age, rmsAudit(first), rmsAudit(pre), rmsAudit(second), rmsAudit(second)-rmsAudit(first))
+		}
+	}
+}
+func TestAuditLinear(t *testing.T) {
+	for _, m := range []StringModel{StringModel(os.Getenv("MODEL"))} {
+		for _, sr := range []int{44100, 48000} {
+			var maxerr float64
+			for _, note := range []int{48, 60, 72, 83} {
+				p := studyAudit(m)
+				p.ResonanceEnabled = false
+				p.CouplingEnabled = false
+				p.MinNote = note
+				p.MaxNote = note
+				for _, damp := range []bool{false, true} {
+					both := NewPiano(sr, 16, p)
+					old := NewPiano(sr, 16, p)
+					fresh := NewPiano(sr, 16, p)
+					for _, instr := range []*Piano{old, both} {
+						instr.SetSustainPedal(true)
+						instr.NoteOn(note, 80)
+						instr.Process(sr / 4)
+						instr.NoteOff(note)
+						instr.Process(543)
+					}
+					both.NoteOn(note, 112)
+					fresh.NoteOn(note, 112)
+					for j := 0; j < 20; j++ {
+						if j == 3 && damp {
+							for _, instr := range []*Piano{both, old, fresh} {
+								instr.NoteOff(note)
+								instr.SetSustainPedalAmount(.35)
+							}
+						}
+						x, y, z := both.Process(61), old.Process(61), fresh.Process(61)
+						for i := range x {
+							maxerr = max(maxerr, math.Abs(float64(x[i]-y[i]-z[i])))
+						}
+					}
+				}
+			}
+			t.Logf("%s at %d max abs residual %.4g", m, sr, maxerr)
+			if maxerr > 3e-5 {
+				t.Errorf("%s at %d fails", m, sr)
+			}
+		}
+	}
+}

@@ -1,0 +1,836 @@
+package main
+
+import (
+	"context"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	cma "github.com/CWBudde/go-cma-es"
+	fft "github.com/cwbudde/algo-fft"
+	"github.com/cwbudde/algo-piano/internal/compact"
+	"github.com/cwbudde/algo-piano/internal/fitcommon"
+	"github.com/cwbudde/algo-piano/internal/webvoice"
+	"github.com/cwbudde/algo-piano/piano"
+	"math"
+	"math/cmplx"
+	"os"
+	"slices"
+	"sync"
+)
+
+var d = os.Getenv("D") + "/"
+var root = d + "src/"
+var velocities = []int{32, 80, 127}
+var levels = []float64{.26 * 3000 / 32768, .55 * 3000 / 32768, 3000. / 32768}
+
+func must(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+func read(path string) []byte      { b, e := os.ReadFile(path); must(e); return b }
+func load(path string, x any)      { must(json.Unmarshal(read(path), x)) }
+func save(path string, x any)      { b, e := json.Marshal(x); must(e); must(os.WriteFile(path, b, 0644)) }
+func clip(x, a, b float64) float64 { return min(b, max(a, x)) }
+func db(x float64) float64         { return 20 * math.Log10(max(x, 1e-10)) }
+func rms(a []float32) float64 {
+	var s float64
+	for _, x := range a {
+		s += float64(x) * float64(x)
+	}
+	return math.Sqrt(s / float64(len(a)))
+}
+func params(m string, bank map[int]*piano.StudyNote) *piano.Params {
+	p := piano.NewDefaultParams()
+	p.StringModel = piano.StringModel(m)
+	p.Study = bank
+	p.MinNote, p.MaxNote = 48, 83
+	p.ModalPartials = 12
+	p.ModalGainExponent = .5
+	p.UnisonCrossfeed = .0001
+	p.BridgeCoupling = .0006
+	if m == "dwg" {
+		p.BridgeCoupling = .004
+	}
+	p.BodyDryMix = 1
+	p.RoomWetMix = 0
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	for n := range bank {
+		p.PerNote[n] = &piano.NoteParams{StrikePosition: .119}
+	}
+	return p
+}
+func strike(p *piano.Piano, n, vel, samples int) []float32 {
+	p.NoteOn(n, vel)
+	x := make([]float32, samples)
+	for i := 0; i < samples; i += 128 {
+		a := p.Process(128)
+		for j := range min(128, samples-i) {
+			x[i+j] = a[2*j]
+		}
+	}
+	return x
+}
+
+type obs struct {
+	Amp   [3][12]float64
+	Level [3]float64
+}
+
+func measure(x []float32, hz [12]float64) obs {
+	var o obs
+	for i, r := range [][2]int{{0, 9600}, {9600, 48000}, {48000, 96000}} {
+		o.Level[i] = rms(x[r[0]:r[1]])
+	}
+	const size = 3072
+	var window [size]float64
+	for i := range window {
+		window[i] = 1 - math.Cos(2*math.Pi*float64(i)/size)
+	}
+	for k, f := range hz {
+		w := 2 * math.Pi * f / 48000
+		a := 2 * math.Cos(w)
+		for i, starts := range [][]int{{480, 2400, 4800, 6400}, {10400, 15500, 22000, 30000, 38000}, {48000, 56000, 66000, 78000, 89000}} {
+			var power float64
+			for _, s := range starts {
+				var u, v float64
+				for j, y := range x[s : s+size] {
+					u, v = window[j]*float64(y)+a*u-v, u
+				}
+				power += u*u + v*v - a*u*v
+			}
+			o.Amp[i][k] = 2 * math.Sqrt(power/float64(len(starts))) / size
+		}
+	}
+	return o
+}
+func target(n int, v *piano.StudyNote) (out [3]obs) {
+	var raw [3][]float32
+	var hz [3][12]float64
+	for l := range 3 {
+		name := fmt.Sprintf("I%d-%d", n, l)
+		var ref struct{ Modes []struct{ Hz float64 } }
+		load(root+name+".voice.json", &ref)
+		for k, m := range ref.Modes {
+			hz[l][k] = m.Hz
+		}
+		dir := root
+		b := read(dir + name + ".wav")[44:]
+		x := make([]float32, 96000)
+		for i := range x {
+			x[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:])))
+		}
+		gain := float32(levels[l] / rms(x[:9600]))
+		for i := range x {
+			x[i] *= gain
+		}
+		raw[l] = x
+	}
+	for k := range 12 {
+		a := []float64{hz[0][k], hz[1][k], hz[2][k]}
+		slices.Sort(a)
+		v.Hz[k] = a[1]
+	}
+	v.Hz = piano.StudyStretch(v.Hz)
+	for l := range 3 {
+		out[l] = measure(raw[l], v.Hz)
+	}
+	return
+}
+func fit(m string, n int) *piano.StudyNote {
+	v := &piano.StudyNote{Detune: clip(670/(440*math.Exp2(float64(n-69)/12)), 1.0, 4.0), Loss: .75}
+	ref := target(n, v)
+	// Retain the measured piano tuning and partial stretch.
+	f := 440 * math.Exp2(float64(n-69)/12)
+
+	v.Treble = .3 * math.Pow(300/f, 3)
+	for k := range 12 {
+		v.Rate[k] = 1 + .28*float64(k)
+		for l := range 3 {
+			a := ref[l].Amp[0][k] * 1.3
+			if m == "modal" {
+				a *= math.Sqrt(float64(k+1)) / math.Abs(math.Sin(math.Pi*.119*float64(k+1)))
+			}
+			v.Gain[l][k] = a
+		}
+	}
+	p := params(m, map[int]*piano.StudyNote{n: v})
+	p.MinNote = n
+	p.MaxNote = n
+	for it := range 10 {
+		var late float64
+		var slope, weights [12]float64
+		for l, vel := range velocities {
+			z := strike(piano.NewPiano(48000, 16, p), n, vel, 96000)
+			got := measure(z, v.Hz)
+			late += math.Log((got.Level[2]/got.Level[0])/(ref[l].Level[2]/ref[l].Level[0])) / 3
+			for k := range 12 {
+				a := ref[l].Amp[0][k]
+				b := got.Amp[0][k]
+				floor := levels[l] * .003
+				rel := func(i int) float64 { return math.Log((ref[l].Amp[i][k] + floor) / (got.Amp[i][k] + floor)) }
+				weight := math.Sqrt(a / levels[l])
+				slope[k] += weight * clip(.5*(rel(1)-rel(0))+.55*(rel(2)-rel(0)), -2, 2)
+				weights[k] += weight
+				if it < 9 {
+					v.Gain[l][k] *= math.Pow(clip((a+floor)/(b+floor), .25, 4), .84)
+				} else {
+					v.Gain[l][k] *= levels[l] / got.Level[0]
+				}
+			}
+		}
+		if it >= 5 && it < 8 {
+			v.Loss = clip(v.Loss+.72*late, .12, 6)
+			for k := range v.Rate {
+				v.Rate[k] = clip(v.Rate[k]+.72*late, .32, 18)
+			}
+		}
+		if it < 5 {
+			var high, w float64
+			for k := range 12 {
+				delta := slope[k] / max(weights[k], .001)
+				v.Rate[k] = clip(v.Rate[k]-.86*delta, .15, 18)
+				if k == 0 {
+					v.Loss = clip(v.Loss-.8*delta, .05, 5)
+				} else if k < 6 {
+					high += slope[k]
+					w += weights[k]
+				}
+			}
+			v.Treble = clip(v.Treble*math.Exp(-1.25*high/max(w, .001)), .0001, 12)
+		}
+	}
+	return v
+}
+
+type bank = map[int]*piano.StudyNote
+
+func parallel(job func(int)) {
+	var wg sync.WaitGroup
+	lim := make(chan bool, 36)
+	for n := 48; n <= 83; n++ {
+		lim <- true
+		wg.Go(func() { job(n); <-lim })
+	}
+	wg.Wait()
+}
+func main() {
+	if len(os.Args) < 2 {
+		panic("expected a study command")
+	}
+	switch os.Args[1] {
+	case "seed":
+		b := bank{}
+		var mu sync.Mutex
+		parallel(func(n int) { v := fit("dwg", n); mu.Lock(); b[n] = v; mu.Unlock() })
+		save(d+"initial.json", b)
+	case "loops":
+		loops()
+	case "spatial":
+		spatial()
+	case "loss":
+		lossPolish()
+	case "eval":
+		evaluate()
+	case "tail":
+		held()
+	case "demo", "sweep":
+		b := bank{}
+		load(d+"final.json", &b)
+		if os.Args[1] == "demo" {
+			demo("dwg", b)
+		} else {
+			sweep("dwg", b)
+		}
+	default:
+		panic("unknown study command")
+	}
+}
+func engine(m string, b bank, rate int, old bool) *piano.Piano {
+	if old {
+		p, e := webvoice.New(rate, m, "{}")
+		must(e)
+		return p
+	}
+	return piano.NewPiano(rate, 16, params(m, b))
+}
+func demo(m string, b bank) {
+	var events []struct {
+		Time             float64
+		Type, Key, Value int
+	}
+	load(d+"midi.json", &events)
+	for _, old := range []bool{false, true} {
+		name := m
+		if old {
+			name += "old"
+		}
+		if old && os.Getenv("NEWONLY") != "" {
+			continue
+		}
+		p := engine(m, b, 48000, old)
+		x := make([]float32, 38*48000)
+		j := 0
+		peak := 0.
+		for i := 0; i < len(x); i += 128 {
+			for j < len(events) && events[j].Time*48000 <= float64(i) {
+				ev := events[j]
+				j++
+				if ev.Type == 176 {
+					p.SetSustainPedal(ev.Value >= 64)
+				} else if ev.Type == 144 && ev.Value != 0 {
+					p.NoteOn(ev.Key, ev.Value)
+				} else {
+					p.NoteOff(ev.Key)
+				}
+			}
+			a := p.Process(128)
+			for k := range 128 {
+				x[i+k] = a[2*k]
+				peak = max(peak, math.Abs(float64(x[i+k])))
+			}
+		}
+		fmt.Println(name, j, peak, db(rms(x)), db(rms(x[len(x)-4800:])))
+		if !(peak > 0 && peak < 100) {
+			panic("peak")
+		}
+		for i := range x {
+			x[i] /= float32(peak * 1.05)
+		}
+		must(fitcommon.WriteMonoFloat32WAV(d+name+".wav", x, 48000))
+	}
+}
+func sweep(m string, b bank) {
+	parallel(func(n int) {
+		for _, rate := range []int{44100, 48000} {
+			p := params(m, b)
+			p.MinNote = n
+			p.MaxNote = n
+			prev := -200.
+			minrise := 100.
+			worst := 0
+			for vel := 1; vel <= 127; vel++ {
+				x := strike(piano.NewPiano(rate, 16, p), n, vel, rate/5)
+				level := db(rms(x))
+				if math.IsNaN(level) {
+					panic("nan")
+				}
+				if level-prev < minrise {
+					minrise = level - prev
+					worst = vel
+				}
+				prev = level
+			}
+			fmt.Println(m, n, rate, minrise, worst)
+		}
+	})
+}
+
+func raw(n, l int) []float32 {
+	b := read(fmt.Sprintf("%sI%d-%d.wav", root, n, l))[44:]
+	x := make([]float32, 96000)
+	for i := range x {
+		x[i] = float32(int16(binary.LittleEndian.Uint16(b[2*i:])))
+	}
+	return x
+}
+
+type spectrum struct {
+	a   []float64
+	lev float64
+}
+type analyzer struct {
+	plan       *fft.PlanReal[float64, complex128]
+	window, in []float64
+	spec       []complex128
+	starts     []int
+}
+
+func analysis(size int, starts []int) *analyzer {
+	p, e := fft.NewPlanReal64(size)
+	must(e)
+	a := &analyzer{p, make([]float64, size), make([]float64, size), make([]complex128, size/2+1), starts}
+	for i := range size {
+		a.window[i] = (1 - math.Cos(2*math.Pi*float64(i)/float64(size))) / float64(size)
+	}
+	return a
+}
+func (a *analyzer) frames(x []float32) []spectrum {
+	gain := 1 / max(1e-12, rms(x[:9600]))
+	out := make([]spectrum, len(a.starts))
+	for i, start := range a.starts {
+		frame := x[start : start+len(a.in)]
+		for j, y := range frame {
+			a.in[j] = gain * float64(y) * a.window[j]
+		}
+		must(a.plan.Forward(a.spec, a.in))
+		f := spectrum{make([]float64, len(a.in)/4), gain * rms(frame)}
+		for j := range f.a {
+			z := a.spec[j]
+			f.a[j] = math.Sqrt(real(z)*real(z) + imag(z)*imag(z))
+		}
+		out[i] = f
+	}
+	return out
+}
+func distance(t, y []spectrum) (score, linear, env float64) {
+	for i, f := range t {
+		var d1, d2, e1, e2 float64
+		for k, u := range f.a {
+			v := y[i].a[k]
+			delta := math.Sqrt(u+.0004) - math.Sqrt(v+.0004)
+			d1 += delta * delta
+			e1 += u
+			d2 += (u - v) * (u - v)
+			e2 += u * u
+		}
+		score += math.Sqrt(d1 / max(.15, e1))
+		linear += math.Sqrt(d2 / max(.003, e2))
+		env += math.Abs(db(f.lev+.002) - db(y[i].lev+.002))
+	}
+	z := float64(len(t))
+	return score / z, linear / z, env / z
+}
+func evaluate() {
+	m := os.Args[2]
+	b := bank{}
+	if m != "compact" && m != "raw" {
+		load(d+os.Args[3]+".json", &b)
+	}
+	parallel(func(n int) {
+		for l, vel := range velocities {
+			var x []float32
+			if m == "compact" {
+				e := compact.New(48000)
+				e.Select("steinway")
+				e.NoteOn(n, vel)
+				st := make([]float32, 192000)
+				e.Render(st)
+				x = make([]float32, 96000)
+				for i := range x {
+					x[i] = st[2*i]
+				}
+			} else if m == "raw" {
+				buf := read(fmt.Sprintf("%s%s/I%d-%d.raw", d, os.Args[3], n, l))
+				x = make([]float32, 96000)
+				for i := range x {
+					x[i] = math.Float32frombits(binary.LittleEndian.Uint32(buf[i*4:]))
+				}
+			} else {
+				x = strike(engine(m, b, 48000, false), n, vel, 96000)
+			}
+			t := raw(n, l)
+			fmt.Printf("%s", metrics(n, l, t, x))
+		}
+	})
+}
+func metrics(n, l int, t, x []float32) string {
+	out := fmt.Sprintf("%d %d", n, l)
+	for _, size := range []int{512, 4096} {
+		var starts []int
+		for i := 0; i+size <= 96000; i += size / 2 {
+			starts = append(starts, i)
+		}
+		a := analysis(size, starts)
+		r, y := a.frames(t), a.frames(x)
+		s, q, e := distance(r, y)
+		sa, qa, ea := distance(r[:2], y[:2])
+		out += fmt.Sprintf(" %.6f %.6f %.4f %.6f %.6f %.4f", s, q, e, sa, qa, ea)
+	}
+	tail := func(z []float32) float64 { return db(rms(z[48000:]) / rms(z[:9600])) }
+	return out + fmt.Sprintf(" %.4f %.4f\n", math.Abs(tail(x)-tail(t)), db(rms(x[:9600])/levels[l]))
+}
+
+// Fit a short spatial force distribution via the actual impulse responses
+// of the three coupled waveguides. Each column represents one quadrature
+// of a spatial harmonic, through the hammer, propagation and radiation.
+type coeff = [72]float64
+
+func bins(x []float32, hz [12]float64) []complex128 {
+	var out []complex128
+	for _, size := range []int{512, 2048, 4096} {
+		starts := []int{0, 240, 480, 720, 1200, 1680, 2160, 3120, 4800, 7200, 12000, 24000, 42000, 60000, 84000}
+		if size > 512 {
+			starts = nil
+			for i := 0; i+size <= 96000; i += size {
+				starts = append(starts, i)
+			}
+		}
+		a := analysis(size, starts)
+		for _, start := range starts {
+			for i := range size {
+				a.in[i] = float64(x[start+i]) * a.window[i]
+			}
+			must(a.plan.Forward(a.spec, a.in))
+			for j, z := range a.spec[:size/4] {
+				f := float64(j) * 48000 / float64(size)
+				for _, h := range hz {
+					if math.Abs(f-h) < 2.6*48000/float64(size) {
+						scale := 1. + float64(start)/36000
+						if size == 512 && start < 1200 {
+							scale = 6
+						}
+						out = append(out, z*complex(scale, 0))
+						break
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+func amplitudes(cols [][]complex128, t []complex128, start coeff) coeff {
+	// Alternating projections in the weighted STFT magnitude objective.
+	// Factor the regularized Gram matrix once and reuse across phase updates.
+	var g [72]coeff
+	w := make([]float64, len(t))
+	for i, z := range t {
+		w[i] = 1 / (.007 + cmplx.Abs(z))
+	}
+	for j, c := range cols {
+		for k := 0; k <= j; k++ {
+			var sum float64
+			for i, z := range c {
+				q := cols[k][i]
+				sum += w[i] * (real(z)*real(q) + imag(z)*imag(q))
+			}
+			g[j][k] = sum
+		}
+		g[j][j] += .012
+		for k := 0; k <= j; k++ {
+			v := g[j][k]
+			for u := 0; u < k; u++ {
+				v -= g[j][u] * g[k][u]
+			}
+			if k == j {
+				g[j][k] = math.Sqrt(v)
+			} else {
+				g[j][k] = v / g[k][k]
+			}
+		}
+	}
+	y := make([]complex128, len(t))
+	best := math.Inf(1)
+	var winner coeff
+	for trial := range 2 {
+		x := start
+		for it := range 58 {
+			clear(y)
+			for k, c := range cols {
+				a := complex(x[k], 0)
+				for i, z := range c {
+					y[i] += a * z
+				}
+			}
+			cost := 0.
+			for i, z := range y {
+				r := cmplx.Abs(t[i])
+				a := cmplx.Abs(z)
+				cost += w[i] * (a - r) * (a - r)
+				if a < 1e-10 || (trial == 1 && it == 0) {
+					y[i] = t[i] * complex(w[i], 0)
+				} else {
+					y[i] = z * complex(w[i]*r/a, 0)
+				}
+			}
+			for _, u := range x {
+				cost += .012 * u * u
+			}
+			if cost < best {
+				best = cost
+				winner = x
+			}
+			var b coeff
+			for k, c := range cols {
+				var v float64
+				for i, z := range c {
+					q := y[i]
+					v += real(z)*real(q) + imag(z)*imag(q)
+				}
+				for j := 0; j < k; j++ {
+					v -= g[k][j] * b[j]
+				}
+				b[k] = v / g[k][k]
+			}
+			for k := 71; k >= 0; k-- {
+				v := b[k]
+				for j := k + 1; j < 72; j++ {
+					v -= g[j][k] * x[j]
+				}
+				x[k] = v / g[k][k]
+			}
+		}
+	}
+	return winner
+}
+func spatial() {
+	b := bank{}
+	load(d+os.Args[2]+".json", &b)
+	parallel(func(n int) {
+		v := b[n]
+		v.Spatial = true
+		p := params("dwg", bank{n: v})
+		p.MinNote = n
+		p.MaxNote = n
+		if v.Fast == 0 {
+			v.Fast = 4
+			v.Split = .38
+		}
+		v.Split = clip(v.Split, .2, .6)
+		render := func(vel, length int) []float32 { return strike(piano.NewPiano(48000, 16, p), n, vel, length) }
+		for l, vel := range velocities {
+			t := raw(n, l)
+			r := float32(rms(t[:9600]))
+			for i := range t {
+				t[i] /= r
+			}
+			ref := bins(t, v.Hz)
+			cols := make([][]complex128, 72)
+			var start coeff
+			for k := range cols {
+				v.Force[l] = coeff{}
+				v.Force[l][k] = 1
+				cols[k] = bins(render(vel, 96000), v.Hz)
+				h := k % 24 / 2
+				s, c := math.Sincos(v.Phase[h])
+				if k%2 != 0 {
+					c = s
+				}
+				start[k] = v.Gain[l][h] * c / levels[l]
+			}
+			v.Force[l] = amplitudes(cols, ref, start)
+			gain := levels[l] / rms(render(vel, 9600))
+			for i := range v.Force[l] {
+				v.Force[l][i] *= gain
+			}
+		}
+		for l := range 2 {
+			for k := range 12 {
+				var z complex128
+				for str := range 3 {
+					q := 24*str + 2*k
+					a, b := v.Force[l], v.Force[l+1]
+					z += complex(a[q], -a[q+1]) * complex(b[q], b[q+1])
+				}
+				v.Rotate[l][k] = cmplx.Phase(z)
+			}
+		}
+		for vel := 1; vel <= 127; vel++ {
+			want := levels[0] * float64(vel) / 32
+			if vel > 32 {
+				want = levels[0] + (levels[1]-levels[0])*float64(vel-32)/48
+			}
+			if vel > 80 {
+				want = levels[1] + (levels[2]-levels[1])*float64(vel-80)/47
+			}
+			v.Adjust44[vel] = want / rms(strike(piano.NewPiano(44100, 16, p), n, vel, 8820))
+			v.Adjust[vel] = want / rms(render(vel, 9600))
+		}
+		fmt.Println("spatial", n)
+	})
+	save(d+os.Args[3]+".json", b)
+}
+
+// Estimate the loop parameters from free decay. For each partial, remove
+// the carrier, then solve the 3x3 complex least squares problem for the
+// three unison residues. Only loop parameters are searched by CMA.
+func loops() {
+	b := bank{}
+	load(d+"initial.json", &b)
+	parallel(func(n int) {
+		v := b[n]
+		f := v.Hz[0]
+		const frames = 55
+		var target [12][frames][3]complex128
+		var weights [12]float64
+		for l := range 3 {
+			t := raw(n, l)
+			r := rms(t[:9600])
+			for k, h := range v.Hz {
+				inc := cmplx.Rect(1, -2*math.Pi*h/48000)
+				var z complex128 = 1
+				for i, x := range t {
+					if i >= frames*1680 {
+						break
+					}
+					target[k][i/1680][l] += z * complex((1-math.Cos(2*math.Pi*float64(i%1680)/1680))*float64(x)/r/1680, 0)
+					z *= inc
+				}
+			}
+		}
+		for k, t := range target {
+			var power float64
+			for _, p := range t {
+				for _, z := range p {
+					power += real(z)*real(z) + imag(z)*imag(z)
+				}
+			}
+			weights[k] = 1 / math.Sqrt(.003+power)
+		}
+		B := math.Pow(v.Hz[3]/(4*f), 2) - 1
+		B /= 15
+		best := 1e40
+		objective := func(x []float64) float64 {
+			var q [3][4]float64
+			var cost float64
+			for j := range 3 {
+				q[j] = [4]float64{f * math.Exp2(6*x[4*j]/1200), .12 * math.Exp((x[4*j+1]+1)*2.65), .002 * math.Pow(400/f, 3) * math.Exp(3.2*(x[4*j+2]+1)), B * (1 + .29*x[4*j+3])}
+			}
+			for k, t := range target {
+				var a [3][6]complex128
+				var u, z [3]complex128
+				for j, p := range q {
+					h := p[0] * float64(k+1) * math.Sqrt(1+p[3]*float64(k*(k+2)))
+					rate := p[1] + f*.00047 + f*.5*math.Log1p(4*p[2]*math.Pow(math.Sin(math.Pi*h/48000), 2))
+					u[j] = cmplx.Rect(math.Exp(-rate*.035), 2*math.Pi*(h-v.Hz[k])*.035)
+					z[j] = 1
+					a[j][j] = .03
+				}
+				for i, p := range t {
+					w := 1 + .04*float64(i)
+					if i == 0 {
+						w = .36
+					}
+					for j := range 3 {
+						y := cmplx.Conj(z[j]) * complex(w, 0)
+						for r := range 3 {
+							a[j][r] += y * z[r]
+							a[j][3+r] += y * p[r]
+						}
+					}
+					for j := range 3 {
+						z[j] *= u[j]
+					}
+				}
+				for j := range 3 {
+					for l := range 3 {
+						y := a[j][3+l]
+						cost -= weights[k] * (real(y)*real(y) + imag(y)*imag(y)) / real(a[j][j])
+					}
+					for i := j + 1; i < 3; i++ {
+						u := a[i][j] / a[j][j]
+						for l := j + 1; l < 6; l++ {
+							a[i][l] -= u * a[j][l]
+						}
+					}
+				}
+			}
+			if cost < best {
+				best = cost
+				v.Loops = q
+			}
+			return cost
+		}
+		for trial := range 3 {
+			seed := int64(9967 + n + trial*41)
+			c := cma.NewDefaultConfig(12)
+			c.LowerBound, c.UpperBound = -1, 1
+			c.InitialMean = []float64{-.25, .25, .6, 0, 0, -.45, .3, 0, .25, -.2, .1, 0}
+			c.InitialSigma = .24
+			c.Seed = &seed
+			c.MaxIterations = 125
+			c.BoundaryMethod = cma.BoundaryReflect
+			c.ObjectiveFunc = objective
+			_, e := cma.OptimizeContext(context.Background(), c)
+			must(e)
+		}
+		v.Split = 1. / 3
+		v.Fast = 1
+		v.Contact = .72
+		fmt.Println(n, best, v.Loops)
+	})
+	save(d+"loops.json", b)
+}
+func held() {
+	b := bank{}
+	load(d+os.Args[3]+".json", &b)
+	parallel(func(n int) {
+		for l, vel := range velocities {
+			buf := read(fmt.Sprintf("%ssrc/I%d-%d.wav", d, n, l))[44:]
+			x := strike(engine(os.Args[2], b, 48000, false), n, vel, 240000)
+			y := make([]float32, len(x))
+			for i := range y {
+				y[i] = float32(int16(binary.LittleEndian.Uint16(buf[2*i:])))
+			}
+			level := func(a []float32) float64 { return db(rms(a[168000:]) / rms(a[:9600])) }
+			fmt.Println(n, l, level(y), level(x), level(x)-level(y))
+		}
+	})
+}
+
+// Small shared changes to the loop losses can correct a late-level bias
+// without changing pitch or the hammer projection.
+func lossPolish() {
+	b := bank{}
+	load(d+"dwg.json", &b)
+	parallel(func(n int) {
+		v := b[n]
+		base := *v
+		p := params("dwg", bank{n: v})
+		p.MinNote = n
+		p.MaxNote = n
+		render := func(vel, length int) []float32 { return strike(piano.NewPiano(48000, 16, p), n, vel, length) }
+		var ref [3][]spectrum
+		var tails [3]float64
+		a := analysis(4096, []int{0, 2400, 4800, 9000, 14400, 19200, 24000, 30000, 35500, 40700, 45800, 52000, 58500, 64900, 71400, 78000, 85000, 91500})
+		tail := func(z []float32) float64 { return db(rms(z[48000:]) / rms(z[:9600])) }
+		for l := range 3 {
+			r := raw(n, l)
+			ref[l] = a.frames(r)
+			tails[l] = tail(r)
+		}
+		best := 1e10
+		winner := base
+		score := func(z piano.StudyNote) float64 {
+			*v = z
+			var cost float64
+			for l, vel := range velocities {
+				y := render(vel, 96000)
+				s, q, e := distance(ref[l], a.frames(y))
+				cost += s + .7*q + .02*e + .045*math.Abs(tail(y)-tails[l])
+			}
+			if cost < best {
+				best = cost
+				winner = z
+			}
+			return cost
+		}
+		first := score(base)
+		seed := int64(45 + n)
+		c := cma.NewDefaultConfig(9)
+		c.LowerBound, c.UpperBound = -1, 1
+		c.InitialMean = make([]float64, 9)
+		c.InitialSigma = .22
+		c.MaxIterations = 38
+		c.Seed = &seed
+		c.BoundaryMethod = cma.BoundaryReflect
+		c.ObjectiveFunc = func(x []float64) float64 {
+			z := base
+			for j := range 3 {
+				z.Loops[j][1] = max(.08, base.Loops[j][1]+.58*x[j])
+				z.Loops[j][2] *= math.Exp(1.2 * x[3+j])
+				z.Loops[j][0] += x[6+j] * .22
+			}
+			return score(z)
+		}
+		_, e := cma.OptimizeContext(context.Background(), c)
+		must(e)
+		*v = winner
+		clear(v.Adjust[:])
+		clear(v.Adjust44[:])
+		for vel := 1; vel <= 127; vel++ {
+			want := levels[0] * float64(vel) / 32
+			if vel > 32 {
+				want = levels[0] + (levels[1]-levels[0])*float64(vel-32)/48
+			}
+			if vel > 80 {
+				want = levels[1] + (levels[2]-levels[1])*float64(vel-80)/47
+			}
+			v.Adjust44[vel] = want / rms(strike(piano.NewPiano(44100, 16, p), n, vel, 8820))
+			v.Adjust[vel] = want / rms(render(vel, 9600))
+		}
+		fmt.Println(n, first, best)
+	})
+	save(d+"final.json", b)
+}

@@ -1,0 +1,539 @@
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	algofft "github.com/cwbudde/algo-fft"
+	"github.com/cwbudde/algo-piano/internal/fitcommon"
+	"github.com/cwbudde/algo-piano/piano"
+	"math"
+	"math/cmplx"
+	"os"
+	"runtime"
+	"slices"
+	"strconv"
+	"sync"
+	"time"
+)
+
+var d = os.Getenv("D") + "/"
+var root = os.Getenv("HOME") + "/.cache/pianojudge/"
+var velocities = []int{32, 80, 127}
+var levels = []float64{.26 * 3000 / 32768, .55 * 3000 / 32768, 3000. / 32768}
+
+func must(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+func read(path string) []byte      { b, e := os.ReadFile(path); must(e); return b }
+func load(path string, x any)      { must(json.Unmarshal(read(path), x)) }
+func save(path string, x any)      { b, e := json.Marshal(x); must(e); must(os.WriteFile(path, b, 0644)) }
+func clip(x, a, b float64) float64 { return min(b, max(a, x)) }
+func db(x float64) float64         { return 20 * math.Log10(max(x, 1e-10)) }
+func rms(a []float32) float64 {
+	var s float64
+	for _, x := range a {
+		s += float64(x) * float64(x)
+	}
+	return math.Sqrt(s / float64(len(a)))
+}
+func params(m string, bank map[int]*piano.StudyNote) *piano.Params {
+	p := piano.NewDefaultParams()
+	p.StringModel = piano.StringModel(m)
+	p.Study = bank
+	p.MinNote, p.MaxNote = 48, 83
+	p.ModalPartials = 12
+	p.ModalGainExponent = .5
+	p.UnisonCrossfeed = .000002
+	p.BridgeCoupling = .000002
+	if m == "dwg" {
+		p.BridgeCoupling = .004
+	}
+	p.BodyDryMix = 1
+	p.RoomWetMix = 0
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	for n := range bank {
+		p.PerNote[n] = &piano.NoteParams{StrikePosition: .119}
+	}
+	return p
+}
+func strike(p *piano.Piano, n, vel, samples int) []float32 {
+	p.NoteOn(n, vel)
+	x := make([]float32, samples)
+	for i := 0; i < samples; i += 128 {
+		a := p.Process(128)
+		for j := range min(128, samples-i) {
+			x[i+j] = a[2*j]
+		}
+	}
+	return x
+}
+
+type bank = map[int]*piano.StudyNote
+
+func parallel(job func(int)) {
+	var wg sync.WaitGroup
+	lim := make(chan bool, env("JOBS", runtime.GOMAXPROCS(0)))
+	for n := env("FIRST", 48); n <= env("LAST", 83); n++ {
+		lim <- true
+		wg.Go(func() { job(n); <-lim })
+	}
+	wg.Wait()
+}
+
+func env(k string, def int) int {
+	if s := os.Getenv(k); s != "" {
+		n, e := strconv.Atoi(s)
+		must(e)
+		return n
+	}
+	return def
+}
+func engine(m string, b bank, rate int, old bool) *piano.Piano {
+	return piano.NewPiano(rate, 16, params(m, b))
+}
+func main() {
+	if os.Args[1] == "tail" {
+		held()
+		return
+	}
+	b := bank{}
+	if os.Args[1] == "fit" {
+		var mu sync.Mutex
+		parallel(func(n int) {
+			t := time.Now()
+			a := fit(n)
+			mu.Lock()
+			b[n] = a
+			mu.Unlock()
+			fmt.Println("finished", n, time.Since(t), a.Corr)
+		})
+		save(d+"modal.json", b)
+		return
+	}
+	filename := "modal.json"
+	if os.Getenv("ALIGNED") != "" {
+		filename = "aligned.json"
+	}
+	load(d+filename, &b)
+	switch os.Args[1] {
+	case "align":
+		parallel(func(n int) { align(n, b[n]) })
+		save(d+"aligned.json", b)
+	case "demo":
+		demo("modal", b)
+	case "sweep":
+		sweep("modal", b)
+	case "render":
+		must(os.MkdirAll(d+"eval", 0755))
+		parallel(func(n int) {
+			for l, vel := range velocities {
+				x := strike(engine("modal", b, sr, false), n, vel, 2*sr)
+				y := make([]byte, len(x)*4)
+				for i, a := range x {
+					binary.LittleEndian.PutUint32(y[4*i:], math.Float32bits(a))
+				}
+				must(os.WriteFile(fmt.Sprintf("%seval/I%d-%d.raw", d, n, l), y, 0644))
+			}
+		})
+	default:
+		panic("use fit | demo | sweep | render")
+	}
+}
+func demo(m string, b bank) {
+	var events []struct {
+		Time             float64
+		Type, Key, Value int
+	}
+	load(d+"midi.json", &events)
+	for _, old := range []bool{false} {
+		name := m
+		if old {
+			name += "old"
+		}
+		if old && os.Getenv("NEWONLY") != "" {
+			continue
+		}
+		p := engine(m, b, 48000, old)
+		x := make([]float32, 38*48000)
+		j := 0
+		peak := 0.
+		for i := 0; i < len(x); i += 128 {
+			for j < len(events) && events[j].Time*48000 <= float64(i) {
+				ev := events[j]
+				j++
+				if ev.Type == 176 {
+					p.SetSustainPedal(ev.Value >= 64)
+				} else if ev.Type == 144 && ev.Value != 0 {
+					p.NoteOn(ev.Key, ev.Value)
+				} else {
+					p.NoteOff(ev.Key)
+				}
+			}
+			a := p.Process(128)
+			for k := range 128 {
+				x[i+k] = a[2*k]
+				peak = max(peak, math.Abs(float64(x[i+k])))
+			}
+		}
+		fmt.Println(name, j, peak, db(rms(x)), db(rms(x[len(x)-4800:])))
+		if !(peak > 0 && peak < 100) {
+			panic("peak")
+		}
+		for i := range x {
+			x[i] /= float32(peak * 1.05)
+		}
+		must(fitcommon.WriteMonoFloat32WAV(d+name+".wav", x, 48000))
+	}
+}
+func sweep(m string, b bank) {
+	parallel(func(n int) {
+		for _, rate := range []int{44100, 48000} {
+			p := params(m, b)
+			p.MinNote = n
+			p.MaxNote = n
+			prev := -200.
+			minrise := 100.
+			worst := 0
+			for vel := 1; vel <= 127; vel++ {
+				x := strike(piano.NewPiano(rate, 16, p), n, vel, rate/5)
+				level := db(rms(x))
+				if math.IsNaN(level) {
+					panic("nan")
+				}
+				if level-prev < minrise {
+					minrise = level - prev
+					worst = vel
+				}
+				prev = level
+			}
+			fmt.Println(m, n, rate, minrise, worst)
+		}
+	})
+}
+
+const sr = 48000
+const audioLen = sr * 7 / 2
+
+type frame = [3]float64
+type pole = piano.Pole
+
+type solver struct {
+	err   []frame
+	scale []float64
+	plans []trial
+}
+type trial struct {
+	rate                   float64
+	window, scratch, power []float64
+	spec                   []complex128
+	fft                    func([]complex128, []float64)
+	norm                   float64
+}
+
+func (s *solver) initialize(n int) {
+	s.err = make([]frame, audioLen)
+	s.scale = make([]float64, audioLen)
+	for i := range s.scale {
+		t := min(1., float64(i+1)/(sr*.016))
+		rise := t * t * t * (4 - 3*t + 14*t*t*(1-t)*(1-t))
+		w := 1 + min(3., float64(i)/sr)
+		s.scale[i] = rise * w
+	}
+	for l := range 3 {
+		b := read(fmt.Sprintf("%ssrc/I%d-%d.wav", d, n, l))[44:]
+		var q float64
+		for i := range s.err {
+			x := float64(int16(binary.LittleEndian.Uint16(b[2*i:])))
+			if i < sr/5 {
+				q += x * x
+			}
+			s.err[i][l] = x * (1 + min(3., float64(i)/sr))
+		}
+		g := math.Sqrt(float64(sr/5) / q)
+		for i := range s.err {
+			s.err[i][l] *= g
+		}
+	}
+	for k, r := range []float64{.65, 3.8, 17, 75} {
+		nfft := 262144 >> (2 * k)
+		p := trial{rate: r, window: make([]float64, min(nfft, len(s.err))), scratch: make([]float64, nfft), power: make([]float64, nfft/2+1), spec: make([]complex128, nfft/2+1)}
+		f, e := algofft.NewFastPlanReal64(nfft)
+		if e == nil {
+			p.fft = func(dst []complex128, x []float64) { f.Forward(dst, x) }
+		} else {
+			a, e := algofft.NewPlanReal64(nfft)
+			must(e)
+			p.fft = func(dst []complex128, x []float64) { must(a.Forward(dst, x)) }
+		}
+		for i := range p.window {
+			v := math.Exp(-r*float64(i)/sr) * s.scale[i]
+			p.window[i] = v
+			p.norm += v * v
+		}
+		s.plans = append(s.plans, p)
+	}
+}
+
+type peak struct{ hz, rate, quality float64 }
+
+func (s *solver) pick(firstOnly bool, f0 float64, count int) []pole {
+	peaks := make([]peak, 0, 5000)
+	for _, p := range s.plans {
+		clear(p.power)
+		for l := range 3 {
+			for i, w := range p.window {
+				p.scratch[i] = w * s.err[i][l]
+			}
+			p.fft(p.spec, p.scratch)
+			for i, c := range p.spec {
+				p.power[i] += real(c)*real(c) + imag(c)*imag(c)
+			}
+		}
+		df := float64(sr) / float64(len(p.scratch))
+		for i := 1; i < len(p.power)-1; i++ {
+			if p.power[i] < p.power[i-1] || p.power[i] <= p.power[i+1] {
+				continue
+			}
+			f := df * float64(i)
+			if f < 75 || f > 15000 || firstOnly && math.Abs(f-f0) > .02*f0 {
+				continue
+			}
+			delta := .5 * (p.power[i-1] - p.power[i+1]) / (p.power[i-1] + p.power[i+1] - 2*p.power[i])
+			bonus := math.Pow(1+math.Pow(f/1500, 2), .72)
+			peaks = append(peaks, peak{f + delta*df, p.rate, p.power[i] / p.norm * bonus})
+		}
+	}
+	slices.SortFunc(peaks, func(a, b peak) int {
+		if a.quality > b.quality {
+			return -1
+		}
+		if a.quality < b.quality {
+			return 1
+		}
+		return 0
+	})
+	var out []pole
+outer:
+	for _, a := range peaks {
+		for _, b := range out {
+			if math.Abs(b.Hz-a.hz) < max(18., .65*max(a.rate, b.Rate)) {
+				continue outer
+			}
+		}
+		out = append(out, pole{Hz: a.hz, Rate: a.rate})
+		if len(out) == count {
+			break
+		}
+	}
+	return out
+}
+func (s *solver) add(p pole, sign float64) {
+	z := complex(sign, 0)
+	w := cmplx.Rect(math.Exp(-p.Rate/sr), 2*math.Pi*p.Hz/sr)
+	stop := min(len(s.err), int(18*sr/p.Rate))
+	for i := 0; i < stop; i++ {
+		x, y := real(z)*s.scale[i], -imag(z)*s.scale[i]
+		e := &s.err[i]
+		e[0] += p.X[0]*x + p.Y[0]*y
+		e[1] += p.X[1]*x + p.Y[1]*y
+		e[2] += p.X[2]*x + p.Y[2]*y
+		z *= w
+	}
+}
+
+type proj struct {
+	x, y, dx, dy           frame
+	e, et, ett, xx, xy, yy float64
+}
+
+func (s *solver) project(p pole) proj {
+	var r proj
+	z := complex(1., 0)
+	w := cmplx.Rect(math.Exp(-p.Rate/sr), 2*math.Pi*p.Hz/sr)
+	stop := min(len(s.err), int(18*sr/p.Rate))
+	for i := 0; i < stop; i++ {
+		x, y := real(z)*s.scale[i], -imag(z)*s.scale[i]
+		e := s.err[i]
+		t := float64(i) * (1. / sr)
+		r.xx += x * x
+		r.xy += x * y
+		r.yy += y * y
+		u := .5 * (x*x + y*y)
+		r.et += u * t
+		r.ett += u * t * t
+		r.x[0] += x * e[0]
+		r.x[1] += x * e[1]
+		r.x[2] += x * e[2]
+		r.y[0] += y * e[0]
+		r.y[1] += y * e[1]
+		r.y[2] += y * e[2]
+		tx, ty := t*x, t*y
+		r.dx[0] += tx * e[0]
+		r.dx[1] += tx * e[1]
+		r.dx[2] += tx * e[2]
+		r.dy[0] += ty * e[0]
+		r.dy[1] += ty * e[1]
+		r.dy[2] += ty * e[2]
+		z *= w
+	}
+	r.e = .5 * (r.xx + r.yy)
+	return r
+}
+func solve(p *pole, r proj) (float64, float64, float64) {
+	ridge := .002
+	xx, yy := r.xx+ridge, r.yy+ridge
+	d := xx*yy - r.xy*r.xy
+	var quality, dhz, dr, mag float64
+	mean := r.et / r.e
+	for l := range 3 {
+		x, y := (r.x[l]*yy-r.y[l]*r.xy)/d, (r.y[l]*xx-r.x[l]*r.xy)/d
+		p.X[l], p.Y[l] = x, y
+		quality += r.x[l]*x + r.y[l]*y
+		mag += x*x + y*y
+		dx, dy := r.dx[l]-mean*r.x[l], r.dy[l]-mean*r.y[l]
+		dhz += -y*dx + x*dy
+		dr -= x*dx + y*dy
+	}
+	factor := max(1e-16, mag*(r.ett-r.et*mean))
+	return quality, dhz / (2 * math.Pi * factor), dr / factor
+}
+func (s *solver) improve(p *pole, reps int) {
+	s.add(*p, 1)
+	r := s.project(*p)
+	best, hz, rate := solve(p, r)
+	for i := 0; i < reps; i++ {
+		if math.Abs(hz)+math.Abs(rate) < .00001 {
+			break
+		}
+		a := *p
+		a.Hz = clip(a.Hz+clip(hz, -max(.75, p.Rate*.16), max(.75, p.Rate*.16)), 70, 15000)
+		a.Rate = clip(a.Rate+clip(rate, -max(.3, p.Rate*.6), max(.5, p.Rate*.9)), .19, 145)
+		v, x, y := solve(&a, s.project(a))
+		if v > best {
+			*p, best, hz, rate = a, v, x, y
+		} else {
+			hz *= .4
+			rate *= .4
+		}
+	}
+	s.add(*p, -1)
+}
+func (s *solver) energy() float64 {
+	var e float64
+	for _, a := range s.err {
+		for _, u := range a {
+			e += u * u
+		}
+	}
+	return e
+}
+func fit(n int) *piano.StudyNote {
+	var s solver
+	s.initialize(n)
+	total := s.energy()
+	note := &piano.StudyNote{}
+	f0 := 440 * math.Exp2(float64(n-69)/12)
+	count := env("POLES", 96)
+	for len(note.Poles) < count {
+		size := min(1+len(note.Poles)/6, 7, count-len(note.Poles))
+		a := s.pick(len(note.Poles) == 0, f0, size)
+		if len(a) == 0 {
+			panic("missing fundamental")
+		}
+		for _, p := range a {
+			s.improve(&p, 6)
+			note.Poles = append(note.Poles, p)
+		}
+		if len(note.Poles)%20 < size {
+			for i := range note.Poles {
+				s.improve(&note.Poles[i], 2)
+			}
+		}
+	}
+	fmt.Println("omp", n, db(math.Sqrt(s.energy()/total)), note.Poles[0].Hz)
+	for pass := 0; pass < env("PASSES", 12); pass++ {
+		for i := range note.Poles {
+			if pass%2 == 1 {
+				i = len(note.Poles) - i - 1
+			}
+			s.improve(&note.Poles[i], 2)
+		}
+	}
+	fmt.Println("optimized", n, db(math.Sqrt(s.energy()/total)), note.Poles[0].Hz)
+	for i := range note.Poles {
+		for l := range 3 {
+			note.Poles[i].X[l] *= levels[l]
+			note.Poles[i].Y[l] *= levels[l]
+		}
+	}
+	p := params("modal", bank{n: note})
+	p.MinNote, p.MaxNote = n, n
+	var prev []float32
+	for l, vel := range velocities {
+		x := strike(piano.NewPiano(sr, 16, p), n, vel, sr/5)
+		a := rms(x)
+		gain := levels[l] / a
+		for i := range note.Poles {
+			note.Poles[i].X[l] *= gain
+			note.Poles[i].Y[l] *= gain
+		}
+		if l > 0 {
+			var dot float64
+			for i := range x {
+				dot += float64(x[i]) * float64(prev[i])
+			}
+			note.Corr[l-1] = clip(dot/(a*rms(prev)*float64(len(x))), -.96, 1)
+		}
+		prev = x
+	}
+	return note
+}
+
+// Resolve trim differences across layers with the minimum shift
+// needed to maximize attack correlation over a one-period search.
+func align(n int, v *piano.StudyNote) {
+	p := params("modal", bank{n: v})
+	p.MinNote, p.MaxNote = n, n
+	width := int(math.Ceil(sr / (440 * math.Exp2(float64(n-69)/12)) * 0.5))
+	x := strike(piano.NewPiano(sr, 16, p), n, 80, sr/5)
+	for j, l := range []int{0, 2} {
+		y := strike(piano.NewPiano(sr, 16, p), n, velocities[l], sr/5+width)
+		before, best, shift := v.Corr[j], -1., 0
+		for k := -width; k <= width; k++ {
+			var xy, xx, yy float64
+			for i := width; i < len(x); i++ {
+				a, b := float64(x[i]), float64(y[i+k])
+				xy += a * b
+				xx += a * a
+				yy += b * b
+			}
+			score := xy / math.Sqrt(xx*yy)
+			if score > best {
+				best, shift = score, k
+			}
+		}
+		v.Shift[l] = float64(shift) / sr
+		v.Corr[j] = clip(best, -.96, 1)
+		fmt.Println("align", n, l, before, best, shift)
+	}
+}
+func held() {
+	b := bank{}
+	load(d+os.Args[3]+".json", &b)
+	parallel(func(n int) {
+		for l, vel := range velocities {
+			buf := read(fmt.Sprintf("%ssrc/I%d-%d.wav", d, n, l))[44:]
+			x := strike(engine(os.Args[2], b, 48000, false), n, vel, 240000)
+			y := make([]float32, len(x))
+			for i := range y {
+				y[i] = float32(int16(binary.LittleEndian.Uint16(buf[2*i:])))
+			}
+			level := func(a []float32) float64 { return db(rms(a[168000:]) / rms(a[:9600])) }
+			fmt.Println(n, l, level(y), level(x), level(x)-level(y))
+		}
+	})
+}
