@@ -1,5 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
+import { createDemo } from './demo.js';
 import { createSpectrum } from './spectrum.js?v=2';
 
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
@@ -16,6 +17,8 @@ const computerKeys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J'
 let keyboardRoot = 60;
 let audioReady = false;
 let sustainPedalDown = false;
+let demoPedalDown = false;
+let demo;
 let damperEngaged = true;
 let sustainLevel = 50;
 let masterVolume = 100;
@@ -415,6 +418,7 @@ function setupParameters() {
 }
 
 function releaseAll() {
+    demo?.stop();
     pressedInputs.clear();
     latchedNotes.clear();
     for (const note of heldNotes) {
@@ -500,9 +504,11 @@ function attachKeyboardListeners() {
     const reverbAmountValue = document.getElementById('reverb-amount-value');
 
     function syncPedalUI() {
-        sustainButton.classList.toggle('active', sustainPedalDown);
-        sustainButton.setAttribute('aria-pressed', String(sustainPedalDown));
-        sustainState.textContent = sustainPedalDown ? 'ON' : 'OFF';
+        const down = sustainPedalDown || demoPedalDown;
+        sustainButton.classList.toggle('active', down);
+        document.getElementById('pedal-light').classList.toggle('active', down);
+        sustainButton.setAttribute('aria-pressed', String(down));
+        sustainState.textContent = down ? 'ON' : 'OFF';
 
         damperButton.classList.toggle('active', damperEngaged);
         damperButton.setAttribute('aria-pressed', String(damperEngaged));
@@ -568,6 +574,18 @@ function attachKeyboardListeners() {
         }
         syncKeyVisual(note);
     }
+
+    demo = createDemo({
+        button: document.getElementById('demo'),
+        startAudio: initAudio,
+        press, release, status: updateStatus,
+        pedal(down) {
+            demoPedalDown = down;
+            syncPedalUI();
+            pushSustainToEngine();
+        }
+    });
+    document.getElementById('demo').disabled = false;
 
     keys.forEach(key => {
         const note = Number(key.dataset.note);
@@ -687,13 +705,13 @@ function attachKeyboardListeners() {
 function pushSustainToEngine() {
     if (!audioReady) return;
 
-    const amount = damperEngaged
+    const amount = damperEngaged && !demoPedalDown
         ? (sustainPedalDown ? sustainLevel / 100 : 0)
         : 1;
     if (typeof wasmSetSustainAmount !== 'undefined') {
         wasmSetSustainAmount(amount);
     } else if (typeof wasmSetSustain !== 'undefined') {
-        wasmSetSustain(sustainPedalDown);
+        wasmSetSustain(sustainPedalDown || demoPedalDown);
     }
 }
 
@@ -754,6 +772,7 @@ async function initAudio() {
                 let offset = 0;
                 while (offset < left.length) {
                     const frames = Math.min(RENDER_CHUNK_FRAMES, left.length - offset);
+                    demo?.advance(frames, audioContext.sampleRate);
                     const bufferPtr = wasmProcessBlock(frames);
 
                     if (bufferPtr === 0) {

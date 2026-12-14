@@ -66,7 +66,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=salon-3" />
+    <link rel="stylesheet" href="styles.css?v=prelude-1" />
   </head>
   <body>
     <main class="stage">
@@ -79,6 +79,9 @@
       </header>
 
       <div class="play-strip">
+        <button id="demo" class="compact-toggle" type="button" disabled
+          aria-pressed="false" title="Rachmaninoff · Prelude in C♯ minor, Op. 3 No. 2">▶ Demo</button>
+        <span id="pedal-light" aria-hidden="true">Sustain</span>
         <label for="string-model">Voice</label>
         <select id="string-model" class="coupling-select">
           <option value="steinway" selected>Steinway B</option>
@@ -295,6 +298,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=steinway-1" type="module"></script>
+    <script src="main.js?v=prelude-1" type="module"></script>
   </body>
 </html>

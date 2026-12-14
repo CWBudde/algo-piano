@@ -53,6 +53,22 @@ receding upward. Read the dB scale against the gold trace. Reduced motion
 disables the trails. The graph sleeps after the
 signal falls below −96 dB and wakes on the next strike.
 
+## MIDI demo
+
+Press **Demo** to play a 37-second two-octave arrangement of the opening
+of Sergei Rachmaninoff’s Prelude in C-sharp minor, Op. 3 No. 2, using
+the selected voice. The [MIDI file](prelude.mid) was sequenced for this
+demo from the [1923 score, page 5](https://imslp.eu/files/imglnks/euimg/7/75/IMSLP11125-Godowsky_APS_47_Rachmaninoff-Prelude_Op.3_No.2.pdf#page=5).
+It revoices bass notes and chords within C4–B5 and adds a short cadence.
+No third-party MIDI performance or backing audio is used.
+
+Teal keys show held notes. The sustain light above the keys and the pedal
+below them follow both manual sustain and MIDI controller 64. MIDI pedal
+presses use full depth and leave the manual depth setting intact. You can
+play along. **Stop** releases only demo inputs. Changing voices or leaving
+the window stops playback. Run `node web/demo.test.mjs` to check the score
+and transport. The reader supports the bundled single-track score only.
+
 ## Voices and settings
 
 **Steinway B** uses three individually fitted strikes per key, from the

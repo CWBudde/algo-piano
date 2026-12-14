@@ -217,12 +217,19 @@ body::before {
 
 .key.active {
     transform: translateY(5px);
-    filter: brightness(.84) sepia(.24);
+}
+
+.key.white.active {
+    background: linear-gradient(#237c76, #7be4cd 24%, #aaf2d9 83%, #4fb6a3 97%, #226960);
 }
 
 .key.black.active {
     box-shadow: 0 2px 4px #0009;
-    filter: brightness(1.45);
+    background: #12645e;
+}
+
+.key.black.active::before {
+    background: linear-gradient(110deg, #12625e, #3cbba7 50%, #147770);
 }
 
 .key.latched {
@@ -246,11 +253,11 @@ body::before {
 }
 
 .key.active .key-label {
-    color: #ae5700;
+    color: #133f39;
 }
 
 .key.black.active .key-label {
-    color: var(--gold);
+    color: white;
 }
 
 .status {
@@ -434,16 +441,17 @@ body::before {
 }
 
 .rocker-toggle.active {
-    color: var(--gold-bright);
+    color: #87efd5;
     text-shadow: 0 0 8px rgba(241, 214, 162, 0.4);
 }
 
 .rocker-toggle.active .rocker-cap {
+    background: linear-gradient(#befbea, #56d4b8 45%, #177767);
     transform: translateY(1px);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
         inset 0 -3px 4px rgba(0, 0, 0, 0.34),
-        0 0 14px rgba(229, 188, 111, 0.45);
+        0 0 14px #51d6b780;
 }
 
 .slider-row {
@@ -599,6 +607,46 @@ body::before {
 .play-strip {
     flex-wrap: wrap;
     font-weight: 700;
+}
+
+#pedal-light {
+    color: #a7afbb;
+    font-size: .82rem;
+    margin-right: 6px;
+}
+
+#pedal-light::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 6px;
+    background: #414754;
+    box-shadow: inset 0 1px 3px #000b;
+    vertical-align: middle;
+}
+
+#pedal-light.active {
+    color: #87efd5;
+}
+
+#pedal-light.active::before {
+    background: #74e6cd;
+    box-shadow: 0 0 9px #51d6b7aa;
+}
+
+#demo {
+    width: 96px;
+    padding: 10px 0;
+    color: var(--gold-bright);
+    border-color: #ad9060;
+}
+
+#demo[aria-pressed="true"] {
+    background: #164b47;
+    border-color: #61cbb3;
+    color: #adf9e6;
 }
 
 .play-strip select {
