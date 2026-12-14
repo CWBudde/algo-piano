@@ -15,45 +15,78 @@ import (
 //go:embed steinway.json.gz
 var steinwayData []byte
 
+//go:embed salamander.json.gz
+var salamanderData []byte
+
 type bank [MaxNote - MinNote + 1][3]voice
 
-var steinway = sync.OnceValue(func() *bank {
-	var b bank
-	r, err := gzip.NewReader(bytes.NewReader(steinwayData))
+func decodeBank(data []byte, dst any) {
+	r, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
 		panic(err)
 	}
 	defer func() { _ = r.Close() }()
-	if err := json.NewDecoder(r).Decode(&b); err != nil {
+	if err := json.NewDecoder(r).Decode(dst); err != nil {
 		panic(err)
+	}
+}
+
+var steinway = sync.OnceValue(func() *bank {
+	var b bank
+	decodeBank(steinwayData, &b)
+	return &b
+})
+
+var salamander = sync.OnceValue(func() *bank {
+	// Alexander Holm's Salamander Grand Piano (CC BY 3.0). See web/README.md.
+	var data struct {
+		Anchors [13][3]voice
+		Levels  [MaxNote - MinNote + 1][3][2]float64
+	}
+	decodeBank(salamanderData, &data)
+	var b bank
+	for i, row := range data.Levels {
+		// Recorded every minor third from C3 through C6. Share the nearest
+		// fit's slices, retaining its pitch for tune and the played key's gains.
+		b[i] = data.Anchors[(i+1)/3]
+		for j, level := range row {
+			b[i][j].Scale, b[i][j].Correlation = level[0], level[1]
+		}
 	}
 	return &b
 })
 
-// Preload decodes the fitted bank before the first user gesture.
-func Preload() { steinway(); fitted() }
+// Preload decodes the fitted banks before the first user gesture.
+func Preload() { steinway(); salamander(); fitted() }
 
-// UseSteinway switches between per-key velocity layers and the original C4.
-func (e *Engine) UseSteinway(enabled bool) {
-	if enabled == (e.bank != nil) {
-		return
+// Select switches fitted voices and returns false for other model names.
+func (e *Engine) Select(name string) bool {
+	var next *bank
+	switch name {
+	case "compact":
+	case "steinway":
+		next = steinway()
+	case "salamander":
+		next = salamander()
+	default:
+		return false
+	}
+	if e.bank == next {
+		return true
 	}
 	e.Reset()
-	if enabled {
-		e.bank = steinway()
-		if e.synth == nil {
-			for i := range e.streams {
-				e.streams[i].rng = rand.New(&e.streams[i].pcg)
-			}
-			var err error
-			e.synth, err = modalnoise.NewSynth()
-			if err != nil {
-				panic(err)
-			}
+	e.bank = next
+	if next != nil && e.synth == nil {
+		for i := range e.streams {
+			e.streams[i].rng = rand.New(&e.streams[i].pcg)
 		}
-	} else {
-		e.bank = nil
+		var err error
+		e.synth, err = modalnoise.NewSynth()
+		if err != nil {
+			panic(err)
+		}
 	}
+	return true
 }
 
 // The audition used 26%, 55% and 100% levels. Interpolate power using

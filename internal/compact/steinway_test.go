@@ -5,13 +5,28 @@ import (
 	"testing"
 )
 
-func TestSteinwayLevels(t *testing.T) {
+func TestBankLevels(t *testing.T) {
+	for _, name := range []string{"steinway", "salamander"} {
+		t.Run(name, func(t *testing.T) { checkLevels(t, name) })
+	}
+}
+func checkLevels(t *testing.T, name string) {
+	t.Helper()
 	e := New(48000)
-	e.UseSteinway(true)
+	if !e.Select(name) {
+		t.Fatal(name)
+	}
 	buf := make([]float32, 19200)
 	for note := MinNote; note <= MaxNote; note++ {
+		anchor, samples := note, 288000
+		if name == "salamander" {
+			anchor = (note + 1) / 3 * 3
+			if anchor == 84 {
+				samples = 192000
+			}
+		}
 		for i, v := range e.bank[note-MinNote] {
-			if v.Note != note || v.Rate != 48000 || len(v.Modes) != count || len(v.Noise[0]) != 128 || v.Seed != 1 || v.Samples != 288000 {
+			if v.Note != anchor || v.Rate != 48000 || len(v.Modes) != count || len(v.Noise[0]) != 128 || v.Seed != 1 || v.Samples != samples {
 				t.Fatalf("invalid voice %d layer %d", note, i)
 			}
 		}
@@ -43,7 +58,7 @@ func TestSteinwaySwitch(t *testing.T) {
 	e := New(44100)
 	strike := func() (buf [2048]float32) { e.NoteOn(83, 96); e.Render(buf[:]); return }
 	original := strike()
-	e.UseSteinway(true)
+	e.Select("steinway")
 	var buf [2048]float32
 	e.Render(buf[:])
 	if buf != [2048]float32{} {
@@ -58,7 +73,12 @@ func TestSteinwaySwitch(t *testing.T) {
 		t.Fatal("unchanged noise")
 	}
 	e.Set("seed", 1)
-	e.UseSteinway(false)
+	e.Select("salamander")
+	e.Render(buf[:])
+	if buf != [2048]float32{} || a == strike() {
+		t.Fatal("failed to switch fitted banks")
+	}
+	e.Select("compact")
 	if original != strike() {
 		t.Fatal("Compact changed")
 	}

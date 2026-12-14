@@ -195,8 +195,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		return false
 	}
 	name := strings.TrimSpace(strings.ToLower(args[0].String()))
-	if name == "compact" || name == "steinway" {
-		compactPiano.UseSteinway(name == "steinway")
+	if compactPiano.Select(name) {
 		if !compactActive {
 			compactPiano.Reset()
 		}

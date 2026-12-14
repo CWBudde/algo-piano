@@ -95,8 +95,25 @@ The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
 normalized dot product after alignment. This keeps the crossfade level
 consistent. The three relative levels are 26%, 55% and 100% as auditioned.
-These controls and the noise seed are shared with Compact. For Steinway,
-seed changes take effect on the next strike.
+These controls and the noise seed are shared with Yamaha C5 and Compact.
+For both layered voices, seed changes take effect on the next strike.
+
+**Yamaha C5** uses a [separate bank](../internal/compact/salamander.json.gz)
+fitted from Alexander Holm’s [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
+([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),
+[source revision](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404)).
+Select it under **Voice** and press **Demo**. Switch to **Steinway B**
+and press **Demo** again to compare the same MIDI performance.
+
+The 39 fits cover C3 through C6 in minor thirds at v4, v10 and v15.
+The preparation and fitting follow the Steinway procedure above with
+no high-pass filter, a four-second window for C6 and `-noise .78`.
+The mean distance was 0.12483 and spectral RMSE was 8.94 dB across
+the 39 fitted recordings. Intervening keys shift the nearest fit’s
+oscillators by one semitone while preserving the original timing and
+noise bands. B5 uses C6. The bank stores each fit once and a separate
+scale and correlation for every playable key and layer. The same 200 ms
+RMS targets and velocity curve apply to both pianos.
 
 **Compact** uses the [fitted C4 voice](../internal/compact/c4.json)
 from the [listening study](../docs/overnight-fit.md). It synthesizes 12
@@ -128,7 +145,7 @@ not part of either preset.
 ## Note and pedal verification
 
 The host test checks the export names. The second command uses Node and
-the Go WASM runner to call the JS globals for all four voices, including
+the Go WASM runner to call the JS globals for all five voices, including
 silent key presses, fractional sustain, boolean endpoints and pedal release.
 
 ```bash

@@ -89,7 +89,7 @@ async function init() {
         // Load WASM
         const go = new Go();
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=octaves-1'),
+            fetch('dist/piano.wasm?v=yamaha-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -217,7 +217,7 @@ function setCouplingMode(mode) {
 
 function normalizeStringModel(model) {
     const normalized = String(model || '').trim().toLowerCase();
-    return ['steinway', 'compact', 'dwg', 'modal'].includes(normalized) ? normalized : 'steinway';
+    return ['steinway', 'salamander', 'compact', 'dwg', 'modal'].includes(normalized) ? normalized : 'steinway';
 }
 
 function setStringModel(model) {
