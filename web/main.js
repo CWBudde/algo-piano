@@ -1,6 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { createSpectrum } from './spectrum.js';
+import { createSpectrum } from './spectrum.js?v=2';
 
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;
@@ -200,7 +200,6 @@ function generateKeyboard() {
         const label = document.createElement('div');
         label.className = 'key-label';
         key.appendChild(label);
-        key.style.setProperty('--offset', (key.dataset.note * 53) + 'px');
     }
     attachKeyboardListeners();
 }

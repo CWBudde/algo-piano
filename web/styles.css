@@ -78,38 +78,47 @@ body::before {
 }
 
 .instrument-shell {
-    /* Directional grain on the keys and case, fine fibres on the felt. */
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='310' height='380'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.32 .012' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' d='M0 0h310v380H0z'/%3E%3C/svg%3E");
-    --walnut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .22' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23w)' d='M0 0h520v160H0z'/%3E%3C/svg%3E");
-    width: min(1120px, 100%);
+    position: relative;
+    width: min(1080px, 100%);
     min-width: 0;
     margin: auto;
-    padding: clamp(8px, 1.3vw, 16px) clamp(10px, 2.4vw, 32px);
-    border-radius: 17px;
-    background:
-        linear-gradient(#ffffff45, transparent 4px, #10070399 11px, transparent 18px, transparent 96%, #15070499),
-        var(--walnut),
-        linear-gradient(90deg, #281209, #905132 1%, #482010 3%, #783c20 38%, #4b2514 75%, #36170c 97%, #995931 99%, #271108);
-    background-blend-mode: normal, overlay, normal;
-    box-shadow: inset 0 0 0 1px #bc8960, inset 0 0 0 4px #1c0c0680,
-        inset 0 0 0 5px #f6be774a, 0 5px 0 #170b07, 0 22px 40px #0009;
+    padding: clamp(10px, 1.6vw, 19px) clamp(15px, 3.2vw, 40px);
+    border-radius: 18px;
+    background: linear-gradient(#474e59, #292e37 8%, #161a21 38%, #0c0e13);
+    border: 1px solid #ffffff24;
+    box-shadow: inset 0 1px #ffffff38, inset 0 -5px 12px #0007,
+        0 4px 0 #07080b, 0 20px 36px #0007;
 }
+
+.instrument-shell::before,
+.instrument-shell::after {
+    content: '';
+    position: absolute;
+    inset-block: 10px;
+    width: clamp(7px, 1.6vw, 20px);
+    border-radius: 7px;
+    background: linear-gradient(90deg, #482c19, #96683e 24%, #d3aa73 50%, #86552f 82%, #382414);
+    box-shadow: inset 0 1px #ffdfab80, 0 0 0 1px #130e09, 0 4px 7px #0009;
+}
+
+.instrument-shell::before { left: clamp(4px, .7vw, 9px); }
+.instrument-shell::after { right: clamp(4px, .7vw, 9px); }
 
 .spectrum {
     display: block;
     width: 100%;
-    height: clamp(118px, 16vh, 185px);
-    border: 1px solid #957044;
-    border-radius: 8px 8px 0 0;
-    background: linear-gradient(165deg, #201e1c, #0d0e10 60%, #171511);
-    box-shadow: inset 0 3px 12px #000, 0 -2px 6px #0009;
+    height: clamp(142px, 19vh, 214px);
+    border: 1px solid #080a0f;
+    border-radius: 9px 9px 0 0;
+    background: linear-gradient(165deg, #18212b, #0b1017 60%, #111923);
+    box-shadow: inset 0 3px 12px #0009, 0 -1px #ffffff20;
 }
 
 .piano-keyboard {
-    background: #100e0d;
+    background: #0a0c10;
     padding: 0 4px 11px;
     border-radius: 0 0 7px 7px;
-    box-shadow: inset 0 -2px #a8844e, 0 3px 6px #000a;
+    box-shadow: inset 0 -2px #373d46, 0 3px 6px #000a;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
@@ -152,18 +161,8 @@ body::before {
     margin: 0 1px;
     background:
         linear-gradient(90deg, #fff8, transparent 8%, transparent 90%, #754e2526),
-        linear-gradient(#ab9881, #e8ddca 8%, #fffaf0 55%, #f6efe0 92%, #e4d7bf calc(100% - 10px), #fff7e6 calc(100% - 9px), #99866c calc(100% - 7px), #d2c2a8);
+        linear-gradient(#b3ada5, #eeeae2 8%, #fdfcf8 55%, #f2efe9 92%, #e3ded4 calc(100% - 10px), #fffdf7 calc(100% - 9px), #9f998e calc(100% - 7px), #d3cfc6);
     box-shadow: inset 1px 0 #fff9, inset -1px 0 #75645377, 0 5px 4px #000;
-}
-
-.key::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--grain) var(--offset) 0;
-    opacity: .21;
-    pointer-events: none;
 }
 
 .key.black {
@@ -179,12 +178,11 @@ body::before {
 }
 
 .key.black::before {
+    content: '';
+    position: absolute;
     inset: 0 7% 9%;
-    opacity: 1;
-    background:
-        var(--grain) var(--offset) 0,
-        linear-gradient(105deg, #171513, #403e3b 22%, #191817 55%, #11100f 92%, #262422);
-    background-blend-mode: soft-light;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(105deg, #16181d, #373b42 22%, #191c21 55%, #0e1013 92%, #24272b);
     box-shadow: inset 1px 0 #fff4, inset -1px 0 #fff2, inset 0 -2px #ffffff38, 0 3px 2px #0008;
 }
 

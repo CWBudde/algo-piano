@@ -48,9 +48,10 @@ note to latch it, then click again to release it.
 The spectrum above the keys shows the combined output of the selected
 voice and effects. A Web Audio analyser reads the stereo mix downmixed
 to mono using a 4096-point FFT. The gold trace shows the current level
-from 100 Hz to 20 kHz on a logarithmic axis. Fainter traces show recent
-frames. Reduced motion disables the trails. The graph sleeps after the
-signal falls below −84 dB and wakes on the next strike.
+from 100 Hz to 20 kHz on a logarithmic axis. Teal traces show recent frames
+receding upward. Read the dB scale against the gold trace. Reduced motion
+disables the trails. The graph sleeps after the
+signal falls below −96 dB and wakes on the next strike.
 
 ## Voices and settings
 

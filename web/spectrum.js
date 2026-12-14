@@ -6,7 +6,8 @@ export function createSpectrum(canvas) {
         canvas.hidden = true;
         return;
     }
-    const floor = -84;
+    const floor = -96;
+    const layers = 16;
     const history = [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let width, height, analyser, bins, coordinates;
@@ -21,12 +22,12 @@ export function createSpectrum(canvas) {
     function draw() {
         ctx.clearRect(0, 0, width, height);
         ctx.font = '11px system-ui';
-        ctx.fillStyle = '#c9baa1';
-        ctx.strokeStyle = '#ecd6aa20';
+        ctx.fillStyle = '#9aaab9';
+        ctx.strokeStyle = '#a6c8df17';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.textAlign = 'right';
-        for (const db of [0, -21, -42, -63, floor]) {
+        for (const db of [0, -24, -48, -72, floor]) {
             ctx.fillText(db === 0 ? 'dB' : db, 28, y(db) + 4);
             ctx.moveTo(36, y(db));
             ctx.lineTo(width - 24, y(db));
@@ -40,18 +41,47 @@ export function createSpectrum(canvas) {
             ctx.lineTo(x(hz), y(floor));
         }
         ctx.stroke();
-        if (!history.length) {
-            ctx.font = '14px system-ui';
-            ctx.fillStyle = '#e7d4b1';
-            ctx.fillText(analyser ? 'Output spectrum' : 'Play a note to see its spectrum', x(1400), y(-34));
-        }
+        // Recede older slices toward the back of the display. Only the
+        // foreground trace is aligned to the dB scale.
         for (let i = history.length - 1; i >= 0; i--) {
-            ctx.globalAlpha = i === 0 ? 1 : .45 * (1 - i / 12);
-            ctx.strokeStyle = i === 0 ? '#ffe1a0' : '#f9ad49';
-            ctx.lineWidth = i === 0 ? 1.7 : 1;
+            const age = i / layers;
+            ctx.save();
+            const lift = age * .32;
+            ctx.translate(0, 12 * lift);
+            ctx.scale(1, 1 - lift);
+            ctx.globalAlpha = i === 0 ? 1 : .65 * (1 - age);
+            ctx.strokeStyle = i === 0 ? '#ffe0a2' : '#53d9ce';
+            ctx.lineWidth = i === 0 ? 1.8 : 1;
             ctx.stroke(history[i]);
+            ctx.restore();
         }
-        ctx.globalAlpha = 1;
+    }
+
+    // Keep the strongest bin per pixel and smooth the joins between bins.
+    // Break the line at silence so the noise floor doesn't form a bright bar.
+    function trace(now) {
+        const path = new Path2D();
+        let px = 36, py = y(floor);
+        path.moveTo(px, py);
+        for (let i = 1; i < bins.length && coordinates[i] <= width - 24; i++) {
+            if (coordinates[i] < 36) continue;
+            const column = Math.round(coordinates[i]);
+            let level = bins[i];
+            while (i + 1 < bins.length && Math.round(coordinates[i + 1]) === column) {
+                level = Math.max(level, bins[++i]);
+            }
+            if (level > floor) awakeUntil = now + 800;
+            const next = y(Math.max(floor, Math.min(0, level)));
+            if (next === y(floor) && py === next) {
+                path.moveTo(column, next);
+            } else {
+                const mid = (px + column) / 2;
+                path.bezierCurveTo(mid, py, mid, next, column, next);
+            }
+            px = column;
+            py = next;
+        }
+        return path;
     }
 
     function resize() {
@@ -76,15 +106,8 @@ export function createSpectrum(canvas) {
         if (now - lastFrame >= (still ? 150 : 40)) {
             lastFrame = now;
             analyser.getFloatFrequencyData(bins);
-            const path = new Path2D();
-            path.moveTo(36, y(floor));
-            for (let i = 1; i < bins.length && coordinates[i] <= width - 24; i++) {
-                if (coordinates[i] < 36) continue;
-                if (bins[i] > floor) awakeUntil = now + 600;
-                path.lineTo(coordinates[i], y(Math.max(floor, Math.min(0, bins[i]))));
-            }
-            history.unshift(path);
-            history.length = Math.min(history.length, still ? 1 : 12);
+            history.unshift(trace(now));
+            history.length = Math.min(history.length, still ? 1 : layers);
             if (now >= awakeUntil) {
                 history.length = 0;
                 running = false;
