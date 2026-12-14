@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	MinNote = 60
+	MinNote = 48
 	MaxNote = 83
 	count   = 12
 )

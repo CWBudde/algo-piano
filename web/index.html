@@ -66,7 +66,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=prelude-2" />
+    <link rel="stylesheet" href="styles.css?v=octaves-1" />
   </head>
   <body>
     <main class="stage">
@@ -93,6 +93,9 @@
           aria-label="Computer keyboard octave"
           class="octave-switch"
         >
+          <button type="button" class="compact-toggle" data-octave="3" aria-pressed="false" hidden>
+            <kbd>3</kbd> C3–B3
+          </button>
           <button
             type="button"
             class="compact-toggle"
@@ -297,6 +300,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=prelude-2" type="module"></script>
+    <script src="main.js?v=octaves-1" type="module"></script>
   </body>
 </html>

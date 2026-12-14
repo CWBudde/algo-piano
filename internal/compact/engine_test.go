@@ -8,7 +8,7 @@ import (
 func TestRange(t *testing.T) {
 	for _, rate := range []int{44100, 48000, 96000} {
 		e := New(rate)
-		if len(e.v.Modes) != count || e.v.Note != MinNote {
+		if len(e.v.Modes) != count || e.v.Note != 60 {
 			t.Fatal("unexpected fitted voice")
 		}
 		for note := MinNote; note <= MaxNote; note++ {

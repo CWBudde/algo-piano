@@ -33,7 +33,7 @@ func TestEmbeddedPresets(t *testing.T) {
 				}
 				live.SetIRMix(*ui.BodyDryMix, *ui.BodyIRGain, *ui.RoomWetMix, *ui.RoomGain)
 				offline := piano.NewPiano(rate, 16, p)
-				for _, note := range []int{60, 72, 83} {
+				for _, note := range []int{48, 59, 60, 72, 83} {
 					live.NoteOn(note, 96)
 					offline.NoteOn(note, 96)
 					for block := range 60 {

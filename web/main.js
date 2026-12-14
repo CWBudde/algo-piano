@@ -89,7 +89,7 @@ async function init() {
         // Load WASM
         const go = new Go();
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=steinway-1'),
+            fetch('dist/piano.wasm?v=octaves-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -164,9 +164,8 @@ function generateKeyboard() {
     keysContainer.className = 'keys-container';
     keyboard.appendChild(keysContainer);
 
-    // Generate 2 octaves starting from C4 (MIDI note 60)
-    const startNote = 60; // C4
-    const numOctaves = 2;
+    const startNote = 48; // C3 is shown only when seven more white keys fit.
+    const numOctaves = 3;
 
     const whiteKeyPattern = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
     // Offset sharps slightly to leave room for fingers within each group.
@@ -194,7 +193,7 @@ function generateKeyboard() {
 
             const whiteKeysBefore = whiteKeyPattern.filter(n => n < offset).length;
             const position = whiteKeysBefore + octave * whiteKeyPattern.length + shift;
-            key.style.left = (position * 100 / (whiteKeyPattern.length * numOctaves)) + '%';
+            key.style.left = `calc((${position} - var(--skip)) * var(--unit))`;
             keysContainer.appendChild(key);
         }
     }
@@ -677,6 +676,30 @@ function attachKeyboardListeners() {
     }));
     chooseOctave(4);
 
+    const shell = document.querySelector('.instrument-shell');
+    const lowerButton = document.querySelector('[data-octave="3"]');
+    const lowerKeys = Array.from(keys).filter(key => Number(key.dataset.note) < 60);
+    // Keep the 990 px playing surface and add half its width for C3–B3.
+    new ResizeObserver(([entry]) => {
+        const wide = entry.contentRect.width >= 1575;
+        shell.classList.toggle('wide', wide);
+        shell.setAttribute('aria-label', wide ? 'Piano keyboard C3 through B5' : 'Piano keyboard C4 through B5');
+        lowerButton.hidden = !wide;
+        for (const key of lowerKeys) key.hidden = !wide;
+        if (!wide) {
+            for (const [input, note] of pressedInputs) {
+                if (note < 60) release(input);
+            }
+            for (const note of latchedNotes) {
+                if (note >= 60) continue;
+                latchedNotes.delete(note);
+                handleNoteOff(note);
+                syncKeyVisual(note);
+            }
+            if (keyboardRoot === 48) chooseOctave(4);
+        }
+    }).observe(document.body);
+
     document.addEventListener('keydown', event => {
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.code === 'Space') {
@@ -686,6 +709,10 @@ function attachKeyboardListeners() {
             return;
         }
         const key = event.key.toUpperCase();
+        if (key === '3' && !lowerButton.hidden) {
+            chooseOctave(3);
+            return;
+        }
         if (key === 'Z' || key === 'X') {
             chooseOctave(key === 'Z' ? 4 : 5);
             return;

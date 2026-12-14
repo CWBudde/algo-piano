@@ -146,8 +146,21 @@ body::before {
     scrollbar-color: #9c7e52 #211b17;
 }
 
+/* Let the case extend past the controls, keeping both centered. */
+.instrument-shell.wide {
+    width: 1575px;
+    justify-self: center;
+    margin: 0;
+}
+
+.wide .keys-container {
+    --unit: calc(100% / 21);
+    --skip: 0;
+}
+
 .keys-container {
     --unit: calc(100% / 14);
+    --skip: 7;
     position: relative;
     display: flex;
     min-width: 490px;

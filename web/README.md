@@ -30,10 +30,11 @@ Then open: http://localhost:8080
 ## Playing the piano
 
 **Steinway B** is selected on load. Press A or touch a piano key to start.
-The keyboard covers C4 through B5, MIDI 60–83. Use Z for the lower
-octave and X for the upper octave. The active octave shows the computer
+The keyboard covers C4 through B5, MIDI 60–83. When the page has
+1575 CSS pixels available inside its margins, it adds C3–B3 on the left
+without resizing the keys. Use 3 for C3 when visible, Z for C4 and X for C5. The active octave shows the computer
 keys. A W S E D F T G Y H U J play the twelve semitones. K also plays
-C5 from the lower octave. Hold several keys for chords. Right-click a
+the next C when visible. Hold several keys for chords. Right-click a
 note to latch it, then click again to release it.
 
 - Play lower on a key for a harder strike. The touch curve, exponent
@@ -79,9 +80,9 @@ fit alone. Intermediate velocities blend two strikes. Each strike has 12
 oscillators, 1024 complex control points and 128 diffuse bands streamed
 in overlapping frames. The original recordings are not bundled.
 
-The [bank](../internal/compact/steinway.json.gz) contains the 24 rows
-from MIDI 60 through 83 in pp, mf, ff order. The fitting input was
-high-pass filtered twice at 155 Hz to remove rumble, downmixed to mono
+The [bank](../internal/compact/steinway.json.gz) contains the 36 rows
+from MIDI 48 through 83 in pp, mf, ff order. The fitting input was
+high-pass filtered twice at 155 Hz (78 Hz for C3–B3) to remove rumble, downmixed to mono
 at 48 kHz, trimmed to six seconds beginning 8 ms before onset, then
 peak-normalized. Onset was the first three consecutive 2 ms frames
 above 23% of maximum frame RMS in the first two seconds. Each fit used
@@ -113,7 +114,7 @@ WAV. The WAV was peak-normalized separately.
 **DWG** uses [fitted-c4-mayfly](../assets/presets/fitted-c4-mayfly.json).
 **Modal** uses the 18-partial [register fit](../assets/presets/modal-prior.json).
 Both presets and their required impulse responses are embedded in WASM.
-The web player restricts the active string bank to the two displayed
+The web player restricts the active string bank to the three playable
 octaves. Each physical voice retains its own coupling, body and room mix
 and synthesis settings while the page is open. Changing a synthesis
 parameter rebuilds that voice and releases the current notes. Reloading
