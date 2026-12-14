@@ -1,5 +1,8 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
+import { createSpectrum } from './spectrum.js';
+
+const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;
 let outputNode = null;
 let wasmMemory = null;
@@ -163,7 +166,8 @@ function generateKeyboard() {
     const numOctaves = 2;
 
     const whiteKeyPattern = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
-    const blackKeyOffsets = [1, 3, 6, 8, 10]; // C# D# F# G# A#
+    // Offset sharps slightly to leave room for fingers within each group.
+    const blackKeys = [[1, -0.08], [3, 0.08], [6, -0.08], [8, 0], [10, 0.08]];
     // Generate white keys first
     for (let octave = 0; octave < numOctaves; octave++) {
         for (let i = 0; i < whiteKeyPattern.length; i++) {
@@ -174,39 +178,30 @@ function generateKeyboard() {
             key.className = 'key white';
             key.dataset.note = midiNote;
 
-            const label = document.createElement('div');
-            label.className = 'key-label';
-            key.appendChild(label);
-
             keysContainer.appendChild(key);
         }
     }
 
     // Generate black keys on top
     for (let octave = 0; octave < numOctaves; octave++) {
-        for (let i = 0; i < 12; i++) {
-            if (blackKeyOffsets.includes(i)) {
-                const midiNote = startNote + octave * 12 + i;
+        for (const [offset, shift] of blackKeys) {
+            const key = document.createElement('div');
+            key.className = 'key black';
+            key.dataset.note = startNote + octave * 12 + offset;
 
-                const key = document.createElement('div');
-                key.className = 'key black';
-                key.dataset.note = midiNote;
-
-                // Position black keys between white keys
-                // Each white key takes up (width + 2*margin) space
-                const whiteKeysBefore = whiteKeyPattern.filter(n => n < i).length;
-                key.style.setProperty('--before', whiteKeysBefore + octave * 7);
-
-                const label = document.createElement('div');
-                label.className = 'key-label';
-                key.appendChild(label);
-
-                keysContainer.appendChild(key);
-            }
+            const whiteKeysBefore = whiteKeyPattern.filter(n => n < offset).length;
+            const position = whiteKeysBefore + octave * whiteKeyPattern.length + shift;
+            key.style.left = (position * 100 / (whiteKeyPattern.length * numOctaves)) + '%';
+            keysContainer.appendChild(key);
         }
     }
 
-    // Add event listeners
+    for (const key of keysContainer.children) {
+        const label = document.createElement('div');
+        label.className = 'key-label';
+        key.appendChild(label);
+        key.style.setProperty('--offset', (key.dataset.note * 53) + 'px');
+    }
     attachKeyboardListeners();
 }
 
@@ -829,6 +824,7 @@ function handleNoteOn(note, midiVelocity) {
         if (!audioReady) return;
     }
     sendKeyDownToWasm(note, midiVelocity);
+    showSpectrum?.(outputNode);
 }
 
 function handleNoteOff(note) {

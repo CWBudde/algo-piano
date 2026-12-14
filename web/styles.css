@@ -10,13 +10,6 @@
     --metal-dark: #16191f;
     --gold: #cdb382;
     --gold-bright: #f1d6a2;
-    --white-key-top: #f6f3ec;
-    --white-key-bottom: #dfdad0;
-    --black-key-top: #2d313a;
-    --black-key-bottom: #090b0f;
-    --white-key-width: 52px;
-    --white-key-gap: 2px;
-    --black-key-width: 34px;
 }
 
 * {
@@ -85,137 +78,64 @@ body::before {
 }
 
 .instrument-shell {
-    position: relative;
-    isolation: isolate;
-    width: min(896px, 100%);
+    /* Directional grain on the keys and case, fine fibres on the felt. */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='310' height='380'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.32 .012' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' d='M0 0h310v380H0z'/%3E%3C/svg%3E");
+    --walnut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .22' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23w)' d='M0 0h520v160H0z'/%3E%3C/svg%3E");
+    width: min(1120px, 100%);
     min-width: 0;
-    margin: 0 auto;
-    border-radius: 22px;
+    margin: auto;
+    padding: clamp(8px, 1.3vw, 16px) clamp(10px, 2.4vw, 32px);
+    border-radius: 17px;
     background:
-        linear-gradient(180deg, rgba(126, 132, 145, 0.44), rgba(40, 45, 55, 0.94) 16%, rgba(12, 14, 19, 0.98) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    padding: clamp(16px, 2.4vw, 30px) clamp(20px, 2.6vw, 34px);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        inset 0 -10px 22px rgba(0, 0, 0, 0.43),
-        0 22px 36px rgba(0, 0, 0, 0.45),
-        0 3px 0 rgba(0, 0, 0, 0.42);
-    animation: stage-rise 520ms ease-out;
+        linear-gradient(#ffffff45, transparent 4px, #10070399 11px, transparent 18px, transparent 96%, #15070499),
+        var(--walnut),
+        linear-gradient(90deg, #281209, #905132 1%, #482010 3%, #783c20 38%, #4b2514 75%, #36170c 97%, #995931 99%, #271108);
+    background-blend-mode: normal, overlay, normal;
+    box-shadow: inset 0 0 0 1px #bc8960, inset 0 0 0 4px #1c0c0680,
+        inset 0 0 0 5px #f6be774a, 0 5px 0 #170b07, 0 22px 40px #0009;
 }
 
-.instrument-shell::before,
-.instrument-shell::after {
-    content: '';
-    position: absolute;
-    top: 14px;
-    bottom: 14px;
-    width: clamp(18px, 2.5vw, 34px);
-    z-index: 3;
-    border: 1px solid rgba(26, 15, 7, 0.72);
-    border-radius: 9px;
-    background:
-        linear-gradient(90deg, rgba(40, 22, 10, 0.9) 0%, rgba(137, 84, 38, 0.96) 22%, #d0a062 52%, #8a5128 78%, #3d2412 100%);
-    box-shadow:
-        inset 1px 0 0 rgba(255, 236, 190, 0.28),
-        inset -1px 0 0 rgba(0, 0, 0, 0.46),
-        inset 0 0 10px rgba(74, 38, 14, 0.38),
-        0 5px 9px rgba(0, 0, 0, 0.44);
-}
-
-.instrument-shell::before {
-    left: clamp(4px, 0.5vw, 8px);
-}
-
-.instrument-shell::after {
-    right: clamp(4px, 0.5vw, 8px);
-    transform: scaleX(-1);
-}
-
-.instrument-rail {
-    position: relative;
-    z-index: 1;
-    min-width: 0;
-    height: clamp(18px, 2.8vw, 30px);
-    margin: 0 clamp(18px, 4vw, 50px) clamp(8px, 1vw, 12px);
-    border-radius: 8px;
-    background:
-        linear-gradient(180deg, rgba(151, 155, 164, 0.58) 0%, rgba(63, 67, 76, 0.88) 38%, rgba(22, 24, 29, 0.98) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.19),
-        inset 0 -5px 9px rgba(0, 0, 0, 0.55),
-        0 3px 5px rgba(0, 0, 0, 0.32);
-}
-
-.instrument-rail::after {
-    content: '';
-    position: absolute;
-    right: 14px;
-    bottom: 4px;
-    left: 14px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(205, 179, 130, 0.52), transparent);
+.spectrum {
+    display: block;
+    width: 100%;
+    height: clamp(118px, 16vh, 185px);
+    border: 1px solid #957044;
+    border-radius: 8px 8px 0 0;
+    background: linear-gradient(165deg, #201e1c, #0d0e10 60%, #171511);
+    box-shadow: inset 0 3px 12px #000, 0 -2px 6px #0009;
 }
 
 .piano-keyboard {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    min-width: 0;
-    border-radius: 13px;
-    padding: clamp(10px, 1.5vw, 18px) clamp(10px, 1.8vw, 20px) clamp(14px, 2.1vw, 24px);
-    background:
-        linear-gradient(180deg, #303640 0%, #141820 18%, #090c11 62%, #07090d 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        inset 0 8px 13px rgba(0, 0, 0, 0.42),
-        inset 0 -10px 18px rgba(0, 0, 0, 0.68),
-        0 2px 0 rgba(255, 255, 255, 0.03);
+    background: #100e0d;
+    padding: 0 4px 11px;
+    border-radius: 0 0 7px 7px;
+    box-shadow: inset 0 -2px #a8844e, 0 3px 6px #000a;
     overflow-x: auto;
-    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
-    scrollbar-color: #4d5160 #13161d;
-}
-
-.piano-keyboard::-webkit-scrollbar {
-    height: 8px;
-}
-
-.piano-keyboard::-webkit-scrollbar-track {
-    background: #12161e;
-    border-radius: 999px;
-}
-
-.piano-keyboard::-webkit-scrollbar-thumb {
-    background: linear-gradient(90deg, #3b404a, #666c78, #3b404a);
-    border-radius: 999px;
+    scrollbar-color: #9c7e52 #211b17;
 }
 
 .keys-container {
+    --unit: calc(100% / 14);
     position: relative;
     display: flex;
-    width: max-content;
-    margin: 0 auto;
-    height: 250px;
-    padding: 0;
-    align-items: flex-start;
+    min-width: 490px;
+    height: clamp(184px, 26vw, 310px);
+    padding-top: 10px;
 }
 
 .keys-container::before {
     content: '';
     position: absolute;
-    top: 0;
-    right: 2px;
-    left: 2px;
-    height: 8px;
-    z-index: 0;
-    border-radius: 3px 3px 0 0;
-    background: linear-gradient(180deg, #713c35, #341b1d 72%, #160f13);
-    box-shadow:
-        inset 0 1px 0 rgba(245, 179, 151, 0.2),
-        0 2px 4px rgba(0, 0, 0, 0.7);
+    inset: 0 0 auto;
+    height: 10px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='16'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' d='M0 0h160v16H0z'/%3E%3C/svg%3E"),
+        linear-gradient(#340308, #b12438 55%, #79091f);
+    background-blend-mode: overlay;
+    box-shadow: 0 4px 7px #18060188;
+    pointer-events: none;
+    z-index: 4;
 }
 
 .key {
@@ -223,138 +143,95 @@ body::before {
     cursor: pointer;
     touch-action: none;
     user-select: none;
-    transition: transform 70ms ease, box-shadow 90ms ease, filter 90ms ease;
+    border-radius: 0 0 5px 5px;
+    transition: transform 65ms ease-out, filter 80ms;
 }
 
 .key.white {
-    top: 4px;
-    z-index: 1;
-    width: var(--white-key-width);
-    height: 224px;
+    flex: 1;
+    margin: 0 1px;
     background:
-        linear-gradient(90deg, rgba(255, 255, 255, 0.52) 0%, transparent 16%, transparent 78%, rgba(73, 68, 60, 0.12) 100%),
-        linear-gradient(180deg, #faf8f2 0%, var(--white-key-top) 16%, #eee9df 63%, var(--white-key-bottom) 93%, #c8c0b3 100%);
-    border: 1px solid #20242b;
-    border-top-color: #aaa69e;
-    border-radius: 0 0 7px 7px;
-    margin: 0 var(--white-key-gap);
-    box-shadow:
-        inset 0 2px 3px rgba(255, 255, 255, 0.76),
-        inset 0 -9px 10px rgba(72, 66, 57, 0.17),
-        0 6px 9px rgba(0, 0, 0, 0.5);
+        linear-gradient(90deg, #fff8, transparent 8%, transparent 90%, #754e2526),
+        linear-gradient(#ab9881, #e8ddca 8%, #fffaf0 55%, #f6efe0 92%, #e4d7bf calc(100% - 10px), #fff7e6 calc(100% - 9px), #99866c calc(100% - 7px), #d2c2a8);
+    box-shadow: inset 1px 0 #fff9, inset -1px 0 #75645377, 0 5px 4px #000;
 }
 
-.key.white::before {
-    content: '';
-    position: absolute;
-    right: 1px;
-    bottom: 0;
-    left: 1px;
-    height: 8px;
-    border-radius: 0 0 5px 5px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(104, 96, 83, 0.2));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
-    pointer-events: none;
-}
-
-.key.white::after {
+.key::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, transparent 18%, transparent 80%, rgba(0, 0, 0, 0.1) 100%);
+    background: var(--grain) var(--offset) 0;
+    opacity: .21;
     pointer-events: none;
-}
-
-.key.white.active {
-    transform: translateY(3px);
-    filter: brightness(0.92);
-    box-shadow:
-        inset 0 2px 4px rgba(0, 0, 0, 0.12),
-        inset 0 -5px 7px rgba(0, 0, 0, 0.16),
-        0 2px 4px rgba(0, 0, 0, 0.44);
-}
-
-.key.white.latched {
-    box-shadow:
-        inset 0 -6px 9px rgba(0, 0, 0, 0.16),
-        inset 0 2px 4px rgba(255, 255, 255, 0.7),
-        0 0 0 1px rgba(222, 189, 126, 0.55),
-        0 0 10px rgba(222, 189, 126, 0.3);
 }
 
 .key.black {
-    left: calc(var(--before) * (var(--white-key-width) + 2 * var(--white-key-gap)) - var(--black-key-width) / 2);
-    width: var(--black-key-width);
-    height: 140px;
-    border: 1px solid #06070a;
-    border-radius: 0 0 6px 6px;
-    background:
-        linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 24%, transparent 70%, rgba(0, 0, 0, 0.5)),
-        linear-gradient(180deg, #3a414e 0%, #1b2029 48%, #090c11 84%, #030407 100%);
     position: absolute;
-    top: 4px;
-    z-index: 3;
-    box-shadow:
-        inset 0 1px 2px rgba(255, 255, 255, 0.18),
-        inset 0 -10px 13px rgba(0, 0, 0, 0.68),
-        0 8px 9px rgba(0, 0, 0, 0.7);
+    top: 10px;
+    translate: -50% 0;
+    width: calc(.59 * var(--unit));
+    height: 60%;
+    z-index: 2;
+    border: 1px solid #070606;
+    background: linear-gradient(90deg, #070605, #302e2c 6%, #0c0a08 14%, #090807 87%, #25211f 95%, #060505);
+    box-shadow: 1px 7px 5px #23160280, 3px 12px 12px #25140340;
 }
 
 .key.black::before {
-    content: '';
-    position: absolute;
-    inset: 2px 3px 18px;
-    border-radius: 2px 2px 4px 4px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 38%, rgba(0, 0, 0, 0.2));
-    border-left: 1px solid rgba(255, 255, 255, 0.04);
-    pointer-events: none;
+    inset: 0 7% 9%;
+    opacity: 1;
+    background:
+        var(--grain) var(--offset) 0,
+        linear-gradient(105deg, #171513, #403e3b 22%, #191817 55%, #11100f 92%, #262422);
+    background-blend-mode: soft-light;
+    box-shadow: inset 1px 0 #fff4, inset -1px 0 #fff2, inset 0 -2px #ffffff38, 0 3px 2px #0008;
 }
 
 .key.black::after {
     content: '';
     position: absolute;
-    right: 2px;
-    bottom: 1px;
-    left: 2px;
-    height: 12px;
-    border-radius: 0 0 4px 4px;
-    background: linear-gradient(180deg, #11151c, #030407);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    pointer-events: none;
+    inset: 91% 3% 1%;
+    border-radius: 3px;
+    background: linear-gradient(#262320, #0a0908 80%);
+}
+
+.key.active {
+    transform: translateY(5px);
+    filter: brightness(.84) sepia(.24);
 }
 
 .key.black.active {
-    transform: translateY(3px);
-    filter: brightness(0.86);
-    box-shadow:
-        inset 0 1px 2px rgba(255, 255, 255, 0.08),
-        0 3px 5px rgba(0, 0, 0, 0.58);
+    box-shadow: 0 2px 4px #0009;
+    filter: brightness(1.45);
 }
 
-.key.black.latched {
-    box-shadow:
-        inset 0 1px 2px rgba(255, 255, 255, 0.08),
-        0 0 0 1px rgba(222, 189, 126, 0.6),
-        0 0 12px rgba(222, 189, 126, 0.34);
+.key.latched {
+    outline: 2px solid #dfaa4f;
+    outline-offset: -2px;
 }
 
 .key-label {
     position: absolute;
-    bottom: 9px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 0.71rem;
-    letter-spacing: 0.04em;
-    color: rgba(81, 88, 101, 0.86);
-    font-weight: 700;
+    bottom: 8%;
+    width: 100%;
+    text-align: center;
+    font: 700 clamp(12px, 1.2vw, 15px) 'Manrope', sans-serif;
+    color: #635748;
     pointer-events: none;
 }
 
 .key.black .key-label {
-    bottom: 14px;
-    z-index: 1;
-    color: rgba(214, 209, 199, 0.72);
+    bottom: 14%;
+    color: #eee2cd;
+}
+
+.key.active .key-label {
+    color: #ae5700;
+}
+
+.key.black.active .key-label {
+    color: var(--gold);
 }
 
 .status {
@@ -779,11 +656,5 @@ details.control-card summary {
 
     .title-line {
         width: 22px;
-    }
-
-    :root {
-        --white-key-width: clamp(24px, calc((100vw - 116px) / 7), 32px);
-        --white-key-gap: 1px;
-        --black-key-width: calc(var(--white-key-width) * 0.68);
     }
 }

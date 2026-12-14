@@ -45,6 +45,13 @@ note to latch it, then click again to release it.
 - Master volume, reverb and the −1 dB output limiter are shared.
   The limiter starts enabled because hard chords can exceed full scale.
 
+The spectrum above the keys shows the combined output of the selected
+voice and effects. A Web Audio analyser reads the stereo mix downmixed
+to mono using a 4096-point FFT. The gold trace shows the current level
+from 100 Hz to 20 kHz on a logarithmic axis. Fainter traces show recent
+frames. Reduced motion disables the trails. The graph sleeps after the
+signal falls below −84 dB and wakes on the next strike.
+
 ## Voices and settings
 
 **Compact** uses the [fitted C4 voice](../internal/compact/c4.json)
