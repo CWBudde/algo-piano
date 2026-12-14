@@ -506,7 +506,6 @@ function attachKeyboardListeners() {
     function syncPedalUI() {
         const down = sustainPedalDown || demoPedalDown;
         sustainButton.classList.toggle('active', down);
-        document.getElementById('pedal-light').classList.toggle('active', down);
         sustainButton.setAttribute('aria-pressed', String(down));
         sustainState.textContent = down ? 'ON' : 'OFF';
 

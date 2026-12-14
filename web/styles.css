@@ -609,33 +609,6 @@ body::before {
     font-weight: 700;
 }
 
-#pedal-light {
-    color: #a7afbb;
-    font-size: .82rem;
-    margin-right: 6px;
-}
-
-#pedal-light::before {
-    content: "";
-    display: inline-block;
-    width: 18px;
-    height: 7px;
-    margin-right: 6px;
-    border-radius: 6px;
-    background: #414754;
-    box-shadow: inset 0 1px 3px #000b;
-    vertical-align: middle;
-}
-
-#pedal-light.active {
-    color: #87efd5;
-}
-
-#pedal-light.active::before {
-    background: #74e6cd;
-    box-shadow: 0 0 9px #51d6b7aa;
-}
-
 #demo {
     width: 96px;
     padding: 10px 0;

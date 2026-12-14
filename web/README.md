@@ -62,8 +62,8 @@ demo from the [1923 score, page 5](https://imslp.eu/files/imglnks/euimg/7/75/IMS
 It revoices bass notes and chords within C4–B5 and adds a short cadence.
 No third-party MIDI performance or backing audio is used.
 
-Teal keys show held notes. The sustain light above the keys and the pedal
-below them follow both manual sustain and MIDI controller 64. MIDI pedal
+Teal keys show held notes. The sustain pedal
+below them follows both manual sustain and MIDI controller 64. MIDI pedal
 presses use full depth and leave the manual depth setting intact. You can
 play along. **Stop** releases only demo inputs. Changing voices or leaving
 the window stops playback. Run `node web/demo.test.mjs` to check the score
