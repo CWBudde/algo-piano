@@ -56,11 +56,15 @@ signal falls below −96 dB and wakes on the next strike.
 
 ## MIDI demo
 
-Press **Demo** to play a 37-second two-octave arrangement of the opening
+Press **Demo** to play a 37-second arrangement of the opening
 of Sergei Rachmaninoff’s Prelude in C-sharp minor, Op. 3 No. 2, using
 the selected voice. The [MIDI file](prelude.mid) was sequenced for this
 demo from the [1923 score, page 5](https://imslp.eu/files/imglnks/euimg/7/75/IMSLP11125-Godowsky_APS_47_Rachmaninoff-Prelude_Op.3_No.2.pdf#page=5).
 It revoices bass notes and chords within C4–B5 and adds a short cadence.
+When C3–B3 is visible, a synchronized [bass part](prelude-bass.mid)
+adds lower bells, sustained bass notes and a low C♯ in the closing chord.
+Resizing keeps the current tempo and position. Narrowing releases held
+bass keys, and widening brings the bass back on its next strike.
 No third-party MIDI performance or backing audio is used.
 
 Teal keys show held notes. The sustain pedal
@@ -68,7 +72,7 @@ below them follows both manual sustain and MIDI controller 64. MIDI pedal
 presses use full depth and leave the manual depth setting intact. You can
 play along. **Stop** releases only demo inputs. Changing voices or leaving
 the window stops playback. Run `node web/demo.test.mjs` to check the score
-and transport. The reader supports the bundled single-track score only.
+and transport. The reader supports the two bundled single-track files only.
 
 ## Voices and settings
 

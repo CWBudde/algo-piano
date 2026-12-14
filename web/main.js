@@ -1,6 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { createDemo } from './demo.js';
+import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=2';
 
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
@@ -682,6 +682,7 @@ function attachKeyboardListeners() {
     // Keep the 990 px playing surface and add half its width for C3–B3.
     new ResizeObserver(([entry]) => {
         const wide = entry.contentRect.width >= 1575;
+        demo.setWide(wide);
         shell.classList.toggle('wide', wide);
         shell.setAttribute('aria-label', wide ? 'Piano keyboard C3 through B5' : 'Piano keyboard C4 through B5');
         lowerButton.hidden = !wide;

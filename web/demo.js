@@ -1,6 +1,6 @@
-// The bundled format-0 score uses explicit channel-1 messages and the
+// Both bundled format-0 tracks use explicit channel-1 messages and the
 // standard default tempo (500,000 microseconds per quarter note).
-export function readPrelude(buffer) {
+export function readPrelude(buffer, bass = false) {
     const data = new DataView(buffer);
     const division = data.getUint16(12);
     if (data.getUint32(0) !== 0x4d546864 || data.getUint32(4) !== 6 ||
@@ -24,8 +24,10 @@ export function readPrelude(buffer) {
         const key = data.getUint8(pos++);
         const value = data.getUint8(pos++);
         if (type === 255 && key === 47 && value === 0) return events;
-        const note = (type === 144 || type === 128) && key >= 60 && key <= 83;
-        if ((!note && !(type === 176 && key === 64)) || value > 127) {
+        const note = (type === 144 || type === 128) &&
+            (bass ? key >= 48 && key < 60 : key >= 60 && key <= 83);
+        const sustain = !bass && type === 176 && key === 64;
+        if ((!note && !sustain) || value > 127) {
             throw new Error('Unexpected MIDI event in prelude');
         }
         events.push({ time: ticks * 0.5 / division, type, key, value });
@@ -33,7 +35,15 @@ export function readPrelude(buffer) {
     throw new Error('Incomplete demo MIDI');
 }
 
+async function loadTrack(bass, signal) {
+    const file = bass ? './prelude-bass.mid' : './prelude.mid';
+    const response = await fetch(new URL(file, import.meta.url), { signal });
+    if (!response.ok) throw new Error('Could not load demo MIDI');
+    return readPrelude(await response.arrayBuffer(), bass);
+}
+
 export function createDemo({ button, startAudio, press, release, pedal, status }) {
+    let wide = false;
     let events;
     let next = 0;
     let frames = 0;
@@ -52,6 +62,25 @@ export function createDemo({ button, startAudio, press, release, pedal, status }
         status('Ready to play');
     }
 
+    function showTitle() {
+        const range = wide ? 'Three' : 'Two';
+        status(`Rachmaninoff · Prelude in C♯ minor, Op. 3 No. 2 · ${range}-octave excerpt`);
+    }
+
+    function setWide(enabled) {
+        if (wide === enabled) return;
+        wide = enabled;
+        if (!session?.playing) return;
+        if (!wide) {
+            for (const key of held) {
+                if (key >= 60) continue;
+                release('demo-' + key);
+                held.delete(key);
+            }
+        }
+        showTitle();
+    }
+
     button.addEventListener('click', async () => {
         if (session) return stop();
         const current = new AbortController();
@@ -60,15 +89,18 @@ export function createDemo({ button, startAudio, press, release, pedal, status }
         button.setAttribute('aria-pressed', 'true');
         try {
             await startAudio();
-            if (!events) {
-                const response = await fetch(new URL('./prelude.mid', import.meta.url), { signal: current.signal });
-                if (!response.ok) throw new Error('Could not load demo MIDI');
-                events = readPrelude(await response.arrayBuffer());
-            }
             if (session !== current) return;
+            if (!events) {
+                // One timeline lets the bass enter or leave without restarting the phrase.
+                const [score, bass] = await Promise.all([
+                    loadTrack(false, current.signal), loadTrack(true, current.signal)
+                ]);
+                if (session !== current) return;
+                events = score.concat(bass).sort((a, b) => a.time - b.time);
+            }
             next = frames = 0;
             current.playing = true;
-            status('Rachmaninoff · Prelude in C♯ minor, Op. 3 No. 2 · Two-octave excerpt');
+            showTitle();
         } catch (error) {
             if (session !== current) return;
             stop();
@@ -84,15 +116,15 @@ export function createDemo({ button, startAudio, press, release, pedal, status }
             if (type === 176) {
                 pedal(value >= 64);
             } else if (type === 144 && value) {
+                if (key < 60 && !wide) continue;
                 held.add(key);
                 press('demo-' + key, key, value);
-            } else {
-                held.delete(key);
+            } else if (held.delete(key)) {
                 release('demo-' + key);
             }
         }
         frames += count;
         if (next === events.length) stop();
     }
-    return { stop, advance };
+    return { stop, advance, setWide };
 }
