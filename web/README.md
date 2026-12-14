@@ -14,7 +14,7 @@ Or manually:
 
 ```bash
 mkdir -p web/dist/assets/ir
-GOOS=js GOARCH=wasm go build -o web/dist/piano.wasm ./cmd/piano-wasm
+GOOS=js GOARCH=wasm go build -tags pianoweb -o web/dist/piano.wasm ./cmd/piano-wasm
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/
 cp -r assets/ir/* web/dist/assets/ir/ 2>/dev/null || true
 ```
@@ -157,15 +157,33 @@ decay following the original 3.5-second hold. The last 10 ms fade to zero.
 Use the default controls and hold A to compare the tone with the listening
 WAV. The WAV was peak-normalized separately.
 
-**DWG** uses [fitted-c4-mayfly](../assets/presets/fitted-c4-mayfly.json).
-**Modal** uses the 18-partial [register fit](../assets/presets/modal-prior.json).
-Both presets and their required impulse responses are embedded in WASM.
-The web player restricts the active string bank to the three playable
-octaves. Each physical voice retains its own coupling, body and room mix
-and synthesis settings while the page is open. Changing a synthesis
-parameter rebuilds that voice and releases the current notes. Reloading
-restores the defaults. The separate offline radiation experiments are
-not part of either preset.
+**DWG** and **Modal** use the approved B renders from the
+[Steinway B study](../scripts/steinway-physical/README.md). Both span
+C3–B5 with pp, mf and ff calibrations from the same Iowa recordings as
+the fitted Steinway B voice. Both integrate hammer contact and advance
+the vibrating strings in real time. There is no sample or demo audio
+playback. The embedded banks in internal/physicalfit contain the selected
+waveguide loop and spatial force parameters and aligned modal coefficients.
+
+DWG models three dispersive strings per note. Modal uses 144 measured
+damped modes per key. The Modes slider selects the first 24–144 modes
+in steps of 24. Reducing the count can help on slower computers. This
+truncates the same fit, so the reduced settings differ from the separately
+optimized lower mode counts in the study.
+
+Both start dry because the fitted parameters already capture the body.
+The room IR is available via Room wet. Muting the room clears its tail.
+Each voice retains its coupling, mix and synthesis settings until reload.
+Changing a synthesis parameter releases the keys and rebuilds the voice.
+
+The pianoweb build uses web/modal.wasm to process four modes at once in
+the Go module's memory. Browsers without SIMD use the scalar path, which
+may be too slow for sustained chords. The small helper is checked in.
+To rebuild it, use Clang with a wasm32 target and wasm-ld on PATH, then
+run `bash scripts/web-modal/build.sh` and
+`node scripts/web-modal/modal.test.mjs` from the repository root.
+The helper has no private data or stack and depends on the array order in
+piano/modal_group.go.
 
 ## Note and pedal verification
 

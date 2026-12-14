@@ -27,9 +27,11 @@ const modalNoStrikePos = float32(-1)
 // [modeStart[si], modeStart[si+1]). This layout lets the whole group be advanced
 // by a single vectorized rotate-decay kernel call per sample.
 type ModalStringGroup struct {
-	flushAge int
-	note     int
-	f0       float32
+	vectorFit      bool
+	resonanceDrive float32
+	flushAge       int
+	note           int
+	f0             float32
 
 	// Flat SoA mode state, all backed by soaBuf.
 	re            []float32
@@ -168,6 +170,9 @@ func newModalStringGroup(sampleRate int, note int, params *Params) *ModalStringG
 		}
 		if count == 0 {
 			count = 1 // single-mode fallback
+		}
+		if params != nil && params.fit[note] != nil {
+			count = (len(params.fit[note].Poles) + len(detunes) - 1 - i) / len(detunes)
 		}
 		modeStart[i+1] = modeStart[i] + int32(count)
 	}
@@ -444,7 +449,13 @@ func (g *ModalStringGroup) injectResonance(energy float32) {
 	if energy == 0 {
 		return
 	}
-	g.injectAtPosition(energy*g.resonanceForceScale, modalResonanceStrikePos, 0.55)
+	if g.vectorFit {
+		g.resonanceDrive += energy * g.resonanceForceScale * g.excitation
+		g.active = true
+		g.quietBlocks = 0
+	} else {
+		g.injectAtPosition(energy*g.resonanceForceScale, modalResonanceStrikePos, 0.55)
+	}
 	g.resonanceEnergized = true
 }
 
@@ -467,6 +478,9 @@ func (g *ModalStringGroup) injectCouplingForce(force float32) {
 }
 
 func (g *ModalStringGroup) processSample(unisonCrossfeed float32, bridgeCoupling float32) float32 {
+	if g.vectorFit {
+		return g.advanceVector(unisonCrossfeed, bridgeCoupling)
+	}
 	return g.applyCrossfeed(g.advanceModes(), unisonCrossfeed, bridgeCoupling)
 }
 

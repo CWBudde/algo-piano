@@ -37,11 +37,15 @@ const (
 
 // StringWaveguide implements the digital waveguide string model.
 type StringWaveguide struct {
-	sampleRate  float32
-	f0          float32
-	delayLength float32
-	delayLine   []float32
-	writePos    int
+	sampleRate                   float32
+	f0                           float32
+	delayLength                  float32
+	thiran                       bool
+	phaseA, phaseX, phaseY       float32
+	dispersionAPA, dispersionAPB float32
+	dispersionAPX, dispersionAPY [6]float32
+	delayLine                    []float32
+	writePos                     int
 
 	reflection       float32
 	baseReflection   float32
@@ -160,7 +164,14 @@ func (s *StringWaveguide) injectionOffset(strikePos float32) int {
 
 // Process renders one sample from the string and advances the simulation.
 func (s *StringWaveguide) Process() float32 {
-	delayedSample := s.readDelayFractional(s.delayLength)
+	var delayedSample float32
+	if s.thiran {
+		x := s.delayLine[(s.writePos+delayHeadroom)%len(s.delayLine)]
+		delayedSample = s.phaseX + s.phaseA*(x-s.phaseY)
+		s.phaseX, s.phaseY = x, delayedSample
+	} else {
+		delayedSample = s.readDelayFractional(s.delayLength)
+	}
 	dispersed := s.processDispersion(delayedSample)
 	loopSample := s.processDCBlock(s.processLoopLoss(dispersed))
 	output := delayedSample
@@ -308,6 +319,15 @@ func (s *StringWaveguide) processDCBlock(input float32) float32 {
 }
 
 func (s *StringWaveguide) processDispersion(input float32) float32 {
+	if s.thiran && s.dispersionAPA != 0 {
+		for i := range s.dispersionAPX {
+			y := s.dispersionAPB*input + s.dispersionAPX[i]
+			s.dispersionAPX[i] = s.dispersionAPY[i] + s.dispersionAPA*(input-y)
+			s.dispersionAPY[i] = input - s.dispersionAPB*y
+			input = y
+		}
+		return input
+	}
 	a := s.dispersionCoeff
 	if a == 0.0 {
 		return input

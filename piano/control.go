@@ -27,10 +27,14 @@ func (k *keyStateTracker) NoteOff(note int) {
 const hammerForceScale = 0.2
 
 type hammerStrike struct {
-	contactState //nolint:unused // Accessed only with the offline build tag.
-	note         int
-	strikePos    float32
-	hammer       *Hammer
+	fittedStarted bool
+	pulse         []float32
+	modalWeights  []complex64
+	spatial       [3][]float32
+	contactState  //nolint:unused // Accessed only with the offline build tag.
+	note          int
+	strikePos     float32
+	hammer        *Hammer
 
 	// Attack noise state.
 	noiseRemaining int     // samples left in noise burst
@@ -43,6 +47,7 @@ type hammerStrike struct {
 
 // HammerExciter manages short-lived nonlinear hammer contact events.
 type HammerExciter struct {
+	pending      int
 	contactStudy //nolint:unused // Accessed only with the offline build tag.
 	sampleRate   int
 	params       *Params
@@ -107,6 +112,9 @@ func (h *HammerExciter) Trigger(note int, velocity int) {
 		hammer:    hammer,
 	}
 
+	if h.params != nil && h.params.fit != nil && h.params.fit[note] != nil {
+		strike.prepareFit(h, velocity)
+	}
 	// Initialize attack noise burst if enabled.
 	if h.params != nil && h.params.AttackNoiseLevel > 0 && h.params.AttackNoiseDurationMs > 0 {
 		durMs := h.params.AttackNoiseDurationMs
@@ -142,12 +150,13 @@ func (h *HammerExciter) Trigger(note int, velocity int) {
 		strike.noiseRNG = uint32(note)*2654435761 + uint32(velocity)*1597334677 + 1
 	}
 
+	h.pending++
 	h.active[note] = append(h.active[note], strike)
 }
 
 // ProcessSample advances active hammer events by one sample and injects force into the string bank.
 func (h *HammerExciter) ProcessSample(bank *StringBank) {
-	if h == nil || bank == nil {
+	if h == nil || bank == nil || h.pending == 0 {
 		return
 	}
 	for note := 0; note < len(h.active); note++ {
@@ -161,7 +170,16 @@ func (h *HammerExciter) ProcessSample(bank *StringBank) {
 				continue
 			}
 			alive := false
-			if ev.hammer.InContact() {
+			if ev.pulse != nil {
+				if len(ev.pulse) > 0 {
+					if !ev.fittedStarted {
+						bank.fittedRetrigger(note)
+						ev.fittedStarted = true
+					}
+					ev.exciteFit(bank)
+				}
+				alive = len(ev.pulse) > 0
+			} else if ev.hammer.InContact() {
 				contactForce := h.contactStep(bank, ev)
 				if contactForce != 0 {
 					bank.InjectHammerForce(note, contactForce*hammerForceScale, ev.strikePos)
@@ -187,6 +205,7 @@ func (h *HammerExciter) ProcessSample(bank *StringBank) {
 				keep = append(keep, ev)
 			}
 		}
+		h.pending -= len(events) - len(keep)
 		h.active[note] = keep
 	}
 }

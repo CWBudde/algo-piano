@@ -1,44 +1,49 @@
-// Package webvoice builds the physical web voices from the same presets
-// as the offline renderer, without filesystem access in the browser.
+// Package webvoice configures the two measured Steinway physical voices.
 package webvoice
 
 import (
 	"encoding/json"
 	"fmt"
-	"path"
 
 	"github.com/cwbudde/algo-piano/assets"
 	"github.com/cwbudde/algo-piano/internal/compact"
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
 	"github.com/cwbudde/algo-piano/piano"
 	"github.com/cwbudde/algo-piano/preset"
 )
 
-func profile(model string) (preset.File, error) {
-	var f preset.File
-	var name string
+type controls struct {
+	preset.File
+	Modes int `json:"modal_modes"`
+}
+
+func profile(model string) (controls, error) {
+	p := piano.NewDefaultParams()
+	p.UnisonCrossfeed = .0001
+	p.BridgeCoupling = .004
 	switch model {
-	case "dwg":
-		name = "fitted-c4-mayfly"
 	case "modal":
-		name = "modal-prior"
+		p.UnisonCrossfeed = .000002
+		p.BridgeCoupling = .000002
+	case "dwg":
 	default:
-		return f, fmt.Errorf("unknown model %q", model)
+		return controls{}, fmt.Errorf("unknown model %q", model)
 	}
-	data, err := assets.Web.ReadFile("presets/" + name + ".json")
-	if err != nil {
-		return f, err
-	}
-	if err = json.Unmarshal(data, &f); err != nil {
-		return f, err
-	}
-	// Match the engine's legacy single-IR interpretation before exposing
-	// the four independent mixer controls to the browser.
-	if f.RoomIRWavPath == "" && f.BodyIRWavPath == "" && f.IRWavPath != "" {
-		f.RoomIRWavPath, f.IRWavPath = f.IRWavPath, ""
-		unity := float32(1)
-		f.BodyDryMix, f.BodyIRGain, f.RoomWetMix, f.RoomGain = f.IRDryMix, &unity, f.IRWetMix, f.IRGain
-	}
-	return f, nil
+	p.ModalGainExponent = .5
+	p.ResonanceGain = .00003
+	p.RoomWetMix = 0
+	return controls{Modes: physicalfit.Modes, File: preset.File{
+		StringModel: &model, OutputGain: &p.OutputGain,
+		BodyDryMix: &p.BodyDryMix, BodyIRGain: &p.BodyIRGain, RoomWetMix: &p.RoomWetMix, RoomGain: &p.RoomGain,
+		HammerStiffnessScale: &p.HammerStiffnessScale, HammerExponentScale: &p.HammerExponentScale,
+		HammerDampingScale: &p.HammerDampingScale, HammerInitialVelocityScale: &p.HammerInitialVelocityScale,
+		HammerContactTimeScale: &p.HammerContactTimeScale, HighFreqDamping: &p.HighFreqDamping,
+		UnisonDetuneScale: &p.UnisonDetuneScale, UnisonCrossfeed: &p.UnisonCrossfeed,
+		BridgeCoupling: &p.BridgeCoupling, CouplingAmount: &p.CouplingAmount, ResonanceGain: &p.ResonanceGain,
+		AttackNoiseLevel: &p.AttackNoiseLevel, AttackNoiseDurationMs: &p.AttackNoiseDurationMs, AttackNoiseColor: &p.AttackNoiseColor,
+		ModalGainExponent: &p.ModalGainExponent, ModalExcitation: &p.ModalExcitation,
+		ModalUndampedLoss: &p.ModalUndampedLoss, ModalDampedLoss: &p.ModalDampedLoss,
+	}}, nil
 }
 
 func Defaults(model string) (string, error) {
@@ -65,27 +70,26 @@ func New(rate int, model, overrides string) (*piano.Piano, error) {
 		}
 	}
 	p := piano.NewDefaultParams()
-	if err = preset.ApplyFile(p, &f); err != nil {
+	if err = preset.ApplyFile(p, &f.File); err != nil {
 		return nil, err
 	}
 	p.MinNote, p.MaxNote = compact.MinNote, compact.MaxNote
-	body, room := p.BodyIRWavPath, p.RoomIRWavPath
-	p.BodyIRWavPath, p.RoomIRWavPath, p.IRWavPath = "", "", ""
-	engine := piano.NewPiano(rate, 16, p)
-	for _, ir := range []struct {
-		name    string
-		install func([]byte) error
-	}{{body, engine.SetBodyIRFromBytes}, {room, engine.SetRoomIRFromBytes}} {
-		if ir.name == "" {
-			continue
-		}
-		data, err := assets.Web.ReadFile(path.Join("presets", ir.name))
-		if err != nil {
-			return nil, err
-		}
-		if err = ir.install(data); err != nil {
-			return nil, err
-		}
+	p.ResonanceEnabled = true
+	for n := p.MinNote; n <= p.MaxNote; n++ {
+		p.PerNote[n] = &piano.NoteParams{StrikePosition: .119}
+	}
+	engine, err := piano.NewFittedPiano(rate, 16, p, f.Modes)
+	if err != nil {
+		return nil, err
+	}
+	// The calibrated output already includes the instrument body. Keep
+	// the room available for live mixing, completely dry initially.
+	room, err := assets.Web.ReadFile("ir/default_96k.wav")
+	if err != nil {
+		return nil, err
+	}
+	if err = engine.SetRoomIRFromBytes(room); err != nil {
+		return nil, err
 	}
 	return engine, nil
 }

@@ -29,7 +29,7 @@ jobs:
       - name: Build WASM
         run: |
           mkdir -p web/dist/assets/ir
-          GOOS=js GOARCH=wasm go build -o web/dist/piano.wasm ./cmd/piano-wasm
+          GOOS=js GOARCH=wasm go build -tags pianoweb -o web/dist/piano.wasm ./cmd/piano-wasm
           GOROOT=$(go env GOROOT)
           if [ -f "$GOROOT/lib/wasm/wasm_exec.js" ]; then
             cp "$GOROOT/lib/wasm/wasm_exec.js" web/

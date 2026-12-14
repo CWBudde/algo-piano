@@ -94,7 +94,18 @@ error, compared with 0.188 for the 144-mode bank.
 
 ## Replay
 
-Run from the repository root with Python 3 and the module's Go toolchain.
+Use the study snapshot at commit `e3c02ff` for replay. Its overlays target
+the engine before the fitted voices were integrated into the web demo.
+Extract the snapshot into a separate directory so the current checkout
+stays untouched.
+
+```sh
+snapshot="$(mktemp -d "$HOME/.cache/steinway-source.XXXXXXXX")"
+git archive e3c02ff | tar -x -C "$snapshot"
+cd "$snapshot"
+```
+
+Run from that source root with Python 3 and the module's Go toolchain.
 Use a fresh directory under the home cache. The staging script expects
 the web study's mono PCM16 48 kHz WAVs with 44-byte headers under
 ~/.cache/pianojudge, with octave/ for the low 12 keys, and corresponding

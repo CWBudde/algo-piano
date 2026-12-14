@@ -73,6 +73,10 @@ func newRingingStringGroup(sampleRate int, note int, params *Params) *RingingStr
 
 	freq := midiNoteToFreq(note)
 	detunes, gains := unisonForNote(note, params)
+	if params != nil && params.fit[note] != nil {
+		detunes = []float32{-1, 0, 1}
+		gains = []float32{.33333334, .33333334, .33333334}
+	}
 	strings := make([]*StringWaveguide, 0, len(detunes))
 	for i := range detunes {
 		ratio := centsToRatio(detunes[i] * unisonDetuneScale)
@@ -300,6 +304,9 @@ const maxUnisonCrossfeed = float32(0.02)
 // group on every sample" as the cause. This is its AC half, fixed at the source
 // rather than downstream.
 func (g *RingingStringGroup) processSample(unisonCrossfeed float32, bridgeCoupling float32) float32 {
+	if len(g.strings) > 0 && g.strings[0].thiran {
+		return g.fittedScatter(unisonCrossfeed, bridgeCoupling)
+	}
 	sample := float32(0)
 	for i, s := range g.strings {
 		y := s.Process()
@@ -376,6 +383,8 @@ func (g *RingingStringGroup) fundamental() float32 {
 
 // StringBank owns persistent ringing state for configured piano note range.
 type StringBank struct {
+	fittedTails [128]*fittedRelease
+	calibrated  bool
 	offlineBridge
 	sampleRate               int
 	minNote                  int
@@ -562,6 +571,9 @@ func NewStringBank(sampleRate int, params *Params) *StringBank {
 	}
 	if stringModel == StringModelModal {
 		sb.modalArena = newModalArena(sb.modalGroups[:], sb.maxNote-sb.minNote+1)
+	}
+	if params != nil && params.fit != nil {
+		sb.calibrate(params)
 	}
 	sb.initDistanceMap()
 	sb.rebuildCouplingGraph()
@@ -1036,6 +1048,12 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 	if sb.stringModel == StringModelModal {
 		attackSec = 0.063
 	}
+	if sb.calibrated {
+		attackSec = .021
+		if sb.stringModel == StringModelModal {
+			attackSec = .016
+		}
+	}
 	attackSamples := maxInt(1, int(attackSec*float64(sb.sampleRate)))
 	attackStep := 1 / float32(attackSamples)
 	tilt := sb.resonance != nil && sb.resonance.perNoteFilter && sb.resonance.injectionGain > 0
@@ -1083,11 +1101,18 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			} else if age > 0 {
 				if age >= attackSamples {
 					sb.attackAge[note] = -1
+					if tail := sb.fittedTails[note]; tail != nil {
+						tail.active = false
+					}
 				} else {
 					t := float32(age) * attackStep
 					// Smooth rise with a small transient crest (~3%) before
 					// unity. Both terms have zero slope at both endpoints.
-					s *= t * t * t * (4 - 3*t + 14*t*t*(1-t)*(1-t))
+					rise := t * t * t * (4 - 3*t + 14*t*t*(1-t)*(1-t))
+					s *= rise
+					if tail := sb.fittedTails[note]; tail != nil && tail.active {
+						s += (1 - rise) * tail.advance(g, sb.unisonCrossfeed, sb.bridgeCoupling)
+					}
 					sb.attackAge[note]++
 				}
 			}
@@ -1127,6 +1152,9 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 		sb.active[note] = false
 		sb.upper[note].stop()
 		sb.attackAge[note] = 0
+		if tail := sb.fittedTails[note]; tail != nil {
+			tail.active = false
+		}
 	}
 	sb.activeNotes = next
 

@@ -88,13 +88,27 @@ async function init() {
 
         // Load WASM
         const go = new Go();
+        // Instantiate the small SIMD helper against Go's memory after
+        // the main module has created it. The scalar path remains usable.
+        let kernel;
+        go.importObject.piano = {
+            available: () => kernel ? 1 : 0,
+            advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
+        };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=refined-1'),
+            fetch('dist/piano.wasm?v=physical-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
         if (!wasmMemory) {
             throw new Error('WASM memory export not found');
+        }
+        try {
+            const simd = await WebAssembly.instantiateStreaming(fetch('modal.wasm?v=1'),
+                { env: { memory: wasmMemory } });
+            kernel = simd.instance.exports.advance;
+        } catch (error) {
+            console.warn('Using scalar modal synthesis', error);
         }
         window.__algoPianoWasmMemory = wasmMemory;
         go.run(result.instance);
@@ -460,7 +474,7 @@ function showPhysicalParameters(voice) {
         fields.push(['high_freq_damping', 'Treble damping', 0, 0.99]);
     } else {
         fields.push(
-            ['modal_partials', 'Partials', 1, 32],
+            ['modal_modes', 'Modes', 24, 144],
             ['modal_gain_exponent', 'Gain exponent', 0.4, 3.2],
             ['modal_excitation', 'Excitation', 0.2, 4],
             ['modal_undamped_loss', 'Undamped loss', 0.4, 2.4],
@@ -472,7 +486,7 @@ function showPhysicalParameters(voice) {
     for (const [name, label, min, max, unit = ''] of fields) {
         const read = () => voice.overrides[name] ?? voice.defaults[name];
         const control = slider('synthesis-controls', name, label, min, max,
-            name === 'modal_partials' ? 1 : 'any', read(), v => Number(v.toFixed(5)) + unit);
+            name === 'modal_modes' ? 24 : 'any', read(), v => Number(v.toFixed(6)) + unit);
         // Recreate the physical model only once when the edit is committed.
         control.input.addEventListener('change', () => {
             const previous = voice.overrides;

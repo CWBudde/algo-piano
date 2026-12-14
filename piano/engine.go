@@ -318,6 +318,9 @@ func (p *Piano) SetIRMix(bodyDry, bodyGain, roomWet, roomGain float32) {
 	}
 	p.params.BodyDryMix = bodyDry
 	p.params.BodyIRGain = bodyGain
+	if p.params.fit != nil && roomWet == 0 && p.mix.roomWet != 0 {
+		p.roomConvolver.Reset()
+	}
 	p.params.RoomWetMix = roomWet
 	p.params.RoomGain = roomGain
 	// Mirror the mix onto the deprecated params so callers that still read them
@@ -341,7 +344,12 @@ func (p *Piano) Process(numFrames int) []float32 {
 	p.pedalNoise.mix(monoMix)
 
 	bodyMono := p.bodyConvolver.Process(monoMix)
-	stereoRoom := p.roomConvolver.Process(bodyMono)
+	// The measured web voices are dry by default. Avoid running a
+	// muted stereo convolution on the audio thread.
+	var stereoRoom []float32
+	if p.params == nil || p.params.fit == nil || p.mix.roomWet != 0 {
+		stereoRoom = p.roomConvolver.Process(bodyMono)
+	}
 
 	stereoOutput := make([]float32, numFrames*2)
 
@@ -359,8 +367,11 @@ func (p *Piano) Process(numFrames int) []float32 {
 
 	for i := 0; i < numFrames; i++ {
 		body := bodyMono[i] * bodyGain
-		l := bodyDry*body + roomWet*stereoRoom[i*2]*roomGain
-		r := bodyDry*body + roomWet*stereoRoom[i*2+1]*roomGain
+		l, r := bodyDry*body, bodyDry*body
+		if stereoRoom != nil {
+			l += roomWet * stereoRoom[i*2] * roomGain
+			r += roomWet * stereoRoom[i*2+1] * roomGain
+		}
 		stereoOutput[i*2] = l * outGain
 		stereoOutput[i*2+1] = r * outGain
 	}

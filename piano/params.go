@@ -1,5 +1,7 @@
 package piano
 
+import "github.com/cwbudde/algo-piano/internal/physicalfit"
+
 type CouplingMode string
 
 const (
@@ -17,6 +19,7 @@ const (
 
 // Params holds all preset parameters.
 type Params struct {
+	fit     map[int]*physicalfit.Note
 	IRSet   string
 	IRSets  map[string]IRPair
 	Limiter LimiterParams

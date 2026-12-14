@@ -8,7 +8,7 @@ mkdir -p web/dist/assets/ir
 
 # Build WASM
 echo "Compiling Go to WASM..."
-GOOS=js GOARCH=wasm go build -o web/dist/piano.wasm ./cmd/piano-wasm
+GOOS=js GOARCH=wasm go build -tags pianoweb -o web/dist/piano.wasm ./cmd/piano-wasm
 
 # Copy WASM runtime
 echo "Copying wasm_exec.js..."

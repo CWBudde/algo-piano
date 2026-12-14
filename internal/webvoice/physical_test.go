@@ -6,49 +6,86 @@ import (
 	"testing"
 
 	"github.com/cwbudde/algo-piano/internal/compact"
-	"github.com/cwbudde/algo-piano/piano"
-	"github.com/cwbudde/algo-piano/preset"
 )
 
-func TestEmbeddedPresets(t *testing.T) {
-	for model, file := range map[string]string{"dwg": "fitted-c4-mayfly", "modal": "modal-prior"} {
+func TestPhysicalCalibration(t *testing.T) {
+	for _, model := range []string{"dwg", "modal"} {
 		t.Run(model, func(t *testing.T) {
-			p, err := preset.LoadJSON("../../assets/presets/" + file + ".json")
+			raw, err := Defaults(model)
 			if err != nil {
 				t.Fatal(err)
 			}
-			p.MinNote, p.MaxNote = compact.MinNote, compact.MaxNote
-			defaults, err := Defaults(model)
-			if err != nil {
+			var ui controls
+			if err = json.Unmarshal([]byte(raw), &ui); err != nil {
 				t.Fatal(err)
 			}
-			var ui preset.File
-			if err = json.Unmarshal([]byte(defaults), &ui); err != nil {
-				t.Fatal(err)
+			if *ui.RoomWetMix != 0 || *ui.BodyDryMix != 1 || *ui.OutputGain != 1 || ui.Modes != 144 {
+				t.Fatal(raw)
 			}
 			for _, rate := range []int{44100, 48000} {
-				live, err := New(rate, model, "{}")
-				if err != nil {
-					t.Fatal(err)
-				}
-				live.SetIRMix(*ui.BodyDryMix, *ui.BodyIRGain, *ui.RoomWetMix, *ui.RoomGain)
-				offline := piano.NewPiano(rate, 16, p)
-				for _, note := range []int{48, 59, 60, 72, 83} {
-					live.NoteOn(note, 96)
-					offline.NoteOn(note, 96)
-					for block := range 60 {
-						got, want := live.Process(128), offline.Process(128)
-						for j, x := range got {
-							if x != want[j] {
-								t.Fatalf("%d Hz note %d block %d sample %d got %g want %g", rate, note, block, j, x, want[j])
+				for _, n := range []int{48, 60, 83} {
+					for i, v := range []int{32, 80, 127} {
+						live, err := New(rate, model, "{}")
+						if err != nil {
+							t.Fatal(err)
+						}
+						live.SetIRMix(*ui.BodyDryMix, *ui.BodyIRGain, *ui.RoomWetMix, *ui.RoomGain)
+						live.NoteOn(n, v)
+						var power float64
+						for frames := rate / 5; frames > 0; frames -= 128 {
+							y := live.Process(128)
+							for k := range min(128, frames) {
+								x := float64(y[2*k])
+								power += x * x
 							}
 						}
+						want := []float64{.26, .55, 1}[i] * 3000 / 32768
+						if rms := math.Sqrt(power / float64(rate/5)); !(math.Abs(rms/want-1) < .01) {
+							t.Errorf("%d Hz note %d velocity %d RMS %g want %g", rate, n, v, rms, want)
+						}
 					}
-					live.NoteOff(note)
-					offline.NoteOff(note)
 				}
 			}
 		})
+	}
+}
+
+func TestPhysicalEdits(t *testing.T) {
+	for _, model := range []string{"dwg", "modal"} {
+		render := func(params string) float64 {
+			engine, err := New(48000, model, params)
+			if err != nil {
+				t.Fatal(err)
+			}
+			engine.NoteOn(60, 80)
+			var power float64
+			for range 24 {
+				for _, x := range engine.Process(128) {
+					power += float64(x * x)
+				}
+			}
+			if !(power > 0 && power < 1e5) {
+				t.Fatalf("invalid %s energy %g", model, power)
+			}
+			return power
+		}
+		base := render("{}")
+		for _, edit := range []string{`{"hammer_contact_time_scale":1.3}`, `{"attack_noise_level":0.001,"attack_noise_duration_ms":20}`, `{"unison_detune_scale":1.3}`} {
+			if render(edit) == base {
+				t.Fatal(model, edit)
+			}
+		}
+		if model == "modal" {
+			if render(`{"modal_modes":24}`) == base || render(`{"modal_excitation":0.5}`) == base {
+				t.Fatal("modal edits ignored")
+			}
+			if _, err := New(48000, model, `{"modal_modes":145}`); err == nil {
+				t.Fatal("excess modes accepted")
+			}
+		}
+		if render("{}") != base {
+			t.Fatal("shared bank mutated", model)
+		}
 	}
 }
 
