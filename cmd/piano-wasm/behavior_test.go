@@ -25,7 +25,7 @@ func TestWebNoteAndPedal(t *testing.T) {
 		}
 		return math.Sqrt(energy / float64(blocks*256))
 	}
-	for _, model := range []string{"dwg", "modal", "compact"} {
+	for _, model := range []string{"dwg", "modal", "compact", "steinway"} {
 		t.Run(model, func(t *testing.T) {
 			tail := func(depth any) float64 {
 				jsHost.Call("wasmInit", 48000)

@@ -24,7 +24,7 @@ let reverbEnabled = false;
 let reverbAmount = 20;
 let noteVelocity = 96;
 const physicalVoices = {};
-let stringModel = 'compact';
+let stringModel = 'steinway';
 const velocityCurve = {
     mode: 'power',
     exponent: 1.7,
@@ -86,7 +86,7 @@ async function init() {
         // Load WASM
         const go = new Go();
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=compact-1'),
+            fetch('dist/piano.wasm?v=steinway-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -215,7 +215,7 @@ function setCouplingMode(mode) {
 
 function normalizeStringModel(model) {
     const normalized = String(model || '').trim().toLowerCase();
-    return ['compact', 'dwg', 'modal'].includes(normalized) ? normalized : 'compact';
+    return ['steinway', 'compact', 'dwg', 'modal'].includes(normalized) ? normalized : 'steinway';
 }
 
 function setStringModel(model) {
@@ -230,7 +230,7 @@ function setStringModel(model) {
     }
     stringModel = next;
     select.value = next;
-    const compact = next === 'compact';
+    const compact = !voice;
     document.getElementById('tone-heading').textContent = select.selectedOptions[0].textContent;
     document.getElementById('compact-controls').hidden = !compact;
     document.getElementById('compact-partial-panel').hidden = !compact;
@@ -253,7 +253,7 @@ function setStringModel(model) {
 }
 
 function pushCompactParameter(name, value) {
-    if (audioReady && stringModel === 'compact' && !wasmSetCompactParameter(name, value)) {
+    if (audioReady && !physicalVoices[stringModel] && !wasmSetCompactParameter(name, value)) {
         updateStatus('Error: Could not set ' + name);
     }
 }
@@ -261,7 +261,7 @@ function pushCompactParameter(name, value) {
 const compactValues = {};
 
 function pushIRMix() {
-    if (audioReady && stringModel !== 'compact') {
+    if (audioReady && physicalVoices[stringModel]) {
         const irMix = physicalVoices[stringModel].mix;
         wasmSetIRMix(irMix.bodyDry, irMix.bodyGain, irMix.roomWet, irMix.roomGain);
     }

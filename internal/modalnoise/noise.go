@@ -30,36 +30,73 @@ func radiation(knots []int, frames [][]float32, frame int, dst []float32) []floa
 	return frames[len(frames)-1]
 }
 
+// Synth reuses FFT scratch across sequential frames and voices.
+type Synth struct {
+	plan    *fft.PlanReal[float64, complex128]
+	spec    [Size/2 + 1]complex128
+	win     [Size]float64
+	scratch [Size / 2]float32
+}
+
+func NewSynth() (*Synth, error) {
+	p, err := fft.NewPlanReal64(Size)
+	if err != nil {
+		return nil, err
+	}
+	s := &Synth{plan: p}
+	for j := range s.win {
+		s.win[j] = math.Sin(math.Pi * float64(j) / Size)
+	}
+	return s, nil
+}
+
+// Frame writes a windowed frame for overlap-add at (frame-1)*Size/2.
+// Optional low receives the same realization below the given bin.
+func (s *Synth) Frame(dst, low []float64, cutoff int, rng *rand.Rand, knots []int, frames [][]float32, frame int, gain float64) error {
+	levels := radiation(knots, frames, frame, s.scratch[:len(frames[0])])
+	for k := 1; k < Size/2; k++ {
+		scale := float64(levels[BandForBin(k, len(levels))]) * gain / math.Sqrt2
+		s.spec[k] = complex(scale*rng.NormFloat64(), scale*rng.NormFloat64())
+	}
+	if err := s.inverse(dst); err != nil {
+		return err
+	}
+	if low != nil {
+		clear(s.spec[cutoff:])
+		return s.inverse(low)
+	}
+	return nil
+}
+
+func (s *Synth) inverse(dst []float64) error {
+	if err := s.plan.Inverse(dst, s.spec[:]); err != nil {
+		return err
+	}
+	for j := range s.win {
+		dst[j] *= s.win[j]
+	}
+	return nil
+}
+
 // Add synthesizes a seeded residual into y. Empty knots select dense frames.
 func Add(y []float64, knots []int, frames [][]float32, noiseGain float64, seed uint64) error {
 	if noiseGain == 0 || len(frames) == 0 {
 		return nil
 	}
-	p, err := fft.NewPlanReal64(Size)
+	s, err := NewSynth()
 	if err != nil {
 		return err
 	}
 	buf := make([]float64, Size)
-	spec := make([]complex128, Size/2+1)
 	rng := rand.New(rand.NewPCG(seed, 29))
-	var win [Size]float64
-	for j := range win {
-		win[j] = math.Sin(math.Pi * float64(j) / Size)
-	}
-	scratch := make([]float32, len(frames[0]))
 	for frame := 0; frame*(Size/2) < len(y)+Size/2; frame++ {
-		levels := radiation(knots, frames, frame, scratch)
-		for k := 1; k < Size/2; k++ {
-			scale := float64(levels[BandForBin(k, len(levels))]) * noiseGain / math.Sqrt2
-			spec[k] = complex(scale*rng.NormFloat64(), scale*rng.NormFloat64())
-		}
-		if err := p.Inverse(buf, spec); err != nil {
+		if err := s.Frame(buf, nil, 0, rng, knots, frames, frame, noiseGain); err != nil {
 			return err
 		}
 		for j, x := range buf {
 			i := (frame-1)*(Size/2) + j
 			if i >= 0 && i < len(y) {
-				y[i] += x * win[j]
+				y[i] += x
 			}
 		}
 	}

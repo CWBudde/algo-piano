@@ -29,7 +29,7 @@ Then open: http://localhost:8080
 
 ## Playing the piano
 
-**Compact** is selected on load. Press A or touch a piano key to start.
+**Steinway B** is selected on load. Press A or touch a piano key to start.
 The keyboard covers C4 through B5, MIDI 60–83. Use Z for the lower
 octave and X for the upper octave. The active octave shows the computer
 keys. A W S E D F T G Y H U J play the twelve semitones. K also plays
@@ -54,6 +54,28 @@ disables the trails. The graph sleeps after the
 signal falls below −96 dB and wakes on the next strike.
 
 ## Voices and settings
+
+**Steinway B** uses three individually fitted strikes per key, from the
+[University of Iowa Steinway Model B](https://theremin.music.uiowa.edu/MISpiano.html)
+recordings by Lawrence Fritts, [MIS](https://theremin.music.uiowa.edu/mis.html).
+Set keyboard velocity to 32, 80 or 127 to hear the soft, medium or strong
+fit alone. Intermediate velocities blend two strikes. Each strike has 12
+oscillators, 1024 complex control points and 128 diffuse bands streamed
+in overlapping frames. The original recordings are not bundled.
+
+The [bank](../internal/compact/steinway.json.gz) contains the 24 rows
+from MIDI 60 through 83 in pp, mf, ff order. The fitting input was
+high-pass filtered twice at 155 Hz to remove rumble, downmixed to mono
+at 48 kHz, trimmed to six seconds beginning 8 ms before onset, then
+peak-normalized. Onset was the first three consecutive 2 ms frames
+above 23% of maximum frame RMS in the first two seconds. Each fit used
+`cmd/piano-study -note N -modes 12 -hop 128 -bands 128 -points 1024 -tail-weight .55 -onset-low .05 -noise .85`.
+The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
+each layer's polarity with its softer neighbor. Correlation is their
+normalized dot product after alignment. This keeps the crossfade level
+consistent. The three relative levels are 26%, 55% and 100% as auditioned.
+These controls and the noise seed are shared with Compact. For Steinway,
+seed changes take effect on the next strike.
 
 **Compact** uses the [fitted C4 voice](../internal/compact/c4.json)
 from the [listening study](../docs/overnight-fit.md). It synthesizes 12
@@ -85,7 +107,7 @@ not part of either preset.
 ## Note and pedal verification
 
 The host test checks the export names. The second command uses Node and
-the Go WASM runner to call the JS globals for all three voices, including
+the Go WASM runner to call the JS globals for all four voices, including
 silent key presses, fractional sustain, boolean endpoints and pedal release.
 
 ```bash

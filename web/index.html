@@ -81,7 +81,8 @@
       <div class="play-strip">
         <label for="string-model">Voice</label>
         <select id="string-model" class="coupling-select">
-          <option value="compact" selected>Compact</option>
+          <option value="steinway" selected>Steinway B</option>
+          <option value="compact">Compact</option>
           <option value="dwg">DWG</option>
           <option value="modal">Modal</option>
         </select>
@@ -127,7 +128,7 @@
 
       <section class="control-deck" aria-label="Piano controls">
         <article class="control-card">
-          <h2 id="tone-heading">Compact</h2>
+          <h2 id="tone-heading">Steinway B</h2>
           <div class="control-stack" id="compact-controls"></div>
           <div class="control-stack" id="physical-controls" hidden>
             <label for="coupling-mode">Coupling</label>
@@ -294,6 +295,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=salon-2" type="module"></script>
+    <script src="main.js?v=steinway-1" type="module"></script>
   </body>
 </html>

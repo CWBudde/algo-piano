@@ -35,6 +35,7 @@ const (
 )
 
 func main() {
+	compact.Preload()
 	registerExports()
 	println("WASM piano module loaded")
 	select {}
@@ -194,7 +195,8 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		return false
 	}
 	name := strings.TrimSpace(strings.ToLower(args[0].String()))
-	if name == "compact" {
+	if name == "compact" || name == "steinway" {
+		compactPiano.UseSteinway(name == "steinway")
 		if !compactActive {
 			compactPiano.Reset()
 		}

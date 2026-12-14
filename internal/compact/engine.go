@@ -1,4 +1,4 @@
-// Package compact plays the fitted C4 modal voice over the web keyboard.
+// Package compact plays fitted modal voices over the web keyboard.
 package compact
 
 import (
@@ -34,7 +34,7 @@ type voice struct {
 	Noise                    [][]float32
 	Knots                    []int
 	Seed                     uint64
-	Gain                     float64
+	Gain, Scale, Correlation float64
 	residual, onset          []float64
 }
 
@@ -82,16 +82,23 @@ type strike struct {
 	released        bool
 	position, level float64
 	osc             [count]oscillator
+	v               *voice
+	target          [count]float64
+	scale           float64
 }
 
 type Engine struct {
 	v                                           *voice
 	rate                                        float64
-	keys                                        [MaxNote - MinNote + 1]strike
+	keys                                        [2 * (MaxNote - MinNote + 1)]strike
+	bank                                        *bank
+	synth                                       *modalnoise.Synth
+	streams                                     [2 * (MaxNote - MinNote + 1)]stream
+	full, low                                   [size]float64
 	sustain, release, decay, tuning, brightness float64
 	noise, onset                                float64
 	partials                                    int
-	gains, target                               [count]float64
+	gains                                       [count]float64
 }
 
 func New(rate int) *Engine {
@@ -111,38 +118,61 @@ func (e *Engine) NoteOn(note, velocity int) {
 	if note < MinNote || note > MaxNote || velocity <= 0 {
 		return
 	}
-	s := &e.keys[note-MinNote]
-	*s = strike{note: note, level: float64(min(127, velocity)) / 127}
+	i := 2 * (note - MinNote)
+	velocity = min(127, velocity)
+	if e.bank == nil {
+		e.start(i, note, e.v, float64(velocity)/127, 1)
+		return
+	}
+	row := &e.bank[note-MinNote]
+	k, a, b := layers(row, velocity)
+	e.start(i, note, &row[k], a, row[k].Scale)
+	e.start(i+1, note, &row[k+1], b, row[k+1].Scale)
+}
+
+func (e *Engine) start(i, note int, v *voice, level, scale float64) {
+	s := &e.keys[i]
+	*s = strike{}
+	if level == 0 {
+		return
+	}
+	*s = strike{note: note, v: v, level: level, scale: scale}
+	if e.bank != nil {
+		e.streams[i].reset(e.v.Seed)
+	}
 	e.tune(s)
-	for i := range s.osc {
-		s.osc[i].phase = 1
-		s.osc[i].gain = e.target[i]
+	for j := range s.osc {
+		s.osc[j].phase = 1
+		s.osc[j].gain = s.target[j]
 	}
 }
 
 func (e *Engine) NoteOff(note int) {
 	if note >= MinNote && note <= MaxNote {
-		e.keys[note-MinNote].released = true
+		i := 2 * (note - MinNote)
+		e.keys[i].released = true
+		e.keys[i+1].released = true
 	}
 }
 
 func (e *Engine) tune(s *strike) {
-	ratio := math.Exp2((float64(s.note-e.v.Note) + e.tuning/100) / 12)
-	for i, m := range e.v.Modes {
+	ratio := math.Exp2((float64(s.note-s.v.Note) + e.tuning/100) / 12)
+	for i, m := range s.v.Modes {
 		s.osc[i].step = cmplx.Rect(1, 2*math.Pi*m.Hz*ratio/e.rate)
+		s.target[i] = 0
+		if i < e.partials {
+			oct := math.Log2(m.Hz / s.v.Modes[0].Hz)
+			s.target[i] = e.gains[i] * math.Pow(10, min(18., e.brightness*oct)/20)
+		}
 	}
 }
 
 func (e *Engine) update() {
-	for i, m := range e.v.Modes {
-		e.target[i] = 0
-		if i < e.partials {
-			oct := math.Log2(m.Hz / e.v.Modes[0].Hz)
-			e.target[i] = e.gains[i] * math.Pow(10, min(18., e.brightness*oct)/20)
-		}
-	}
 	for i := range e.keys {
 		if e.keys[i].note != 0 {
+			if e.bank == nil {
+				e.keys[i].v = e.v
+			}
 			e.tune(&e.keys[i])
 		}
 	}
@@ -211,29 +241,37 @@ func (e *Engine) Render(out []float32) {
 		if s.note == 0 {
 			continue
 		}
+		v := s.v
 		for offset := 0; offset+1 < len(out); {
 			var buf [128]float64
 			n := min(len(buf), (len(out)-offset)/2)
-			dt := float64(e.v.Rate) / e.rate
-			attack := float64(e.v.Rate) * .08
+			dt := float64(v.Rate) / e.rate
+			attack := float64(v.Rate) * .08
 			if s.position < attack {
 				n = min(n, int(math.Ceil((attack-s.position)/dt)))
 			} else {
 				dt /= e.decay
 			}
-			n = min(n, int(math.Ceil((float64(e.v.Samples)-s.position)/dt)))
+			n = min(n, int(math.Ceil((float64(v.Samples)-s.position)/dt)))
 			if n <= 0 || s.level < 1e-5 {
 				s.note = 0
 				break
 			}
-			for j, m := range e.v.Modes {
-				s.osc[j].add(buf[:n], m, s.position, dt, e.v.Hop, e.target[j])
+			for j, m := range v.Modes {
+				s.osc[j].add(buf[:n], m, s.position, dt, v.Hop, s.target[j])
+			}
+			if e.bank != nil {
+				e.streams[i].fill(e, v, int(s.position+float64(n-1)*dt)+1)
 			}
 			for j, y := range buf[:n] {
 				t := s.position + float64(j)*dt
-				y += e.noise * (sample(e.v.residual, t) + (e.onset-1)*sample(e.v.onset, t))
-				fade := min(1., (float64(e.v.Samples)-t)/(.01*float64(e.v.Rate)))
-				out[offset] += float32(y * s.level * fade)
+				if e.bank != nil {
+					y += e.noise * e.streams[i].sample(t, e.onset)
+				} else {
+					y += e.noise * (sample(v.residual, t) + (e.onset-1)*sample(v.onset, t))
+				}
+				fade := min(1., (float64(v.Samples)-t)/(.01*float64(v.Rate)))
+				out[offset] += float32(y * s.level * s.scale * fade)
 				out[offset+1] = out[offset]
 				if s.released {
 					s.level *= damper
