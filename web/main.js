@@ -89,7 +89,7 @@ async function init() {
         // Load WASM
         const go = new Go();
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=yamaha-1'),
+            fetch('dist/piano.wasm?v=refined-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;

@@ -89,7 +89,7 @@ from MIDI 48 through 83 in pp, mf, ff order. The fitting input was
 high-pass filtered twice at 155 Hz (78 Hz for C3–B3) to remove rumble, downmixed to mono
 at 48 kHz, trimmed to six seconds beginning 8 ms before onset, then
 peak-normalized. Onset was the first three consecutive 2 ms frames
-above 23% of maximum frame RMS in the first two seconds. Each fit used
+above 23% of maximum frame RMS in the first two seconds. Each initial fit used
 `cmd/piano-study -note N -modes 12 -hop 128 -bands 128 -points 1024 -tail-weight .55 -onset-low .05 -noise .85`.
 The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
@@ -108,12 +108,37 @@ and press **Demo** again to compare the same MIDI performance.
 The 39 fits cover C3 through C6 in minor thirds at v4, v10 and v15.
 The preparation and fitting follow the Steinway procedure above with
 no high-pass filter, a four-second window for C6 and `-noise .78`.
-The mean distance was 0.12483 and spectral RMSE was 8.94 dB across
-the 39 fitted recordings. Intervening keys shift the nearest fit’s
+Intervening keys shift the nearest fit’s
 oscillators by one semitone while preserving the original timing and
 noise bands. B5 uses C6. The bank stores each fit once and a separate
 scale and correlation for every playable key and layer. The same 200 ms
 RMS targets and velocity curve apply to both pianos.
+
+**Refinement and listening comparison**. Both banks use version B from
+the level-matched three-octave Prelude comparison. After the initial fit,
+three least-squares sweeps adjusted the complex harmonic amplitudes against
+the waveform residual. Separable CMA-ES then ran for 150 generations per
+strike to adjust diffuse gains across three frequency ranges and three
+times. These offline changes keep the same 12 oscillators and 1024 control
+points per strike. The earlier banks are available at commit `97e4791`.
+
+| Piano | Fit | Mean distance | Spectral RMSE (dB) | Rise error (ms) | Demo render (s) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Steinway B | A · Original | 0.10740 | 8.86 | 6.08 | 3.81 |
+| Steinway B | B · Refined | 0.10038 | 8.63 | 1.27 | 3.74 |
+| Steinway B | C · Higher detail | 0.09613 | 8.40 | 0.99 | 7.95 |
+| Yamaha C5 | A · Original | 0.12483 | 8.94 | 4.27 | 3.73 |
+| Yamaha C5 | B · Refined | 0.11900 | 8.77 | 1.49 | 3.76 |
+| Yamaha C5 | C · Higher detail | 0.11242 | 8.55 | 1.38 | 7.83 |
+
+The averages cover 108 Steinway and 39 Yamaha training recordings.
+B reduced distance on 143 of 147 strikes. Times are single native renders
+of the 38-second demo including release. Browser performance may differ.
+
+Keep C as a reference for future optimization. It uses up to 48 harmonics
+and 4096 control points with the same refinement. It improved distance on
+every strike, but the small audible difference in the listening comparison
+did not justify roughly twice the render time. Only B ships in the demo.
 
 **Compact** uses the [fitted C4 voice](../internal/compact/c4.json)
 from the [listening study](../docs/overnight-fit.md). It synthesizes 12
