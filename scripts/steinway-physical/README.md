@@ -1,5 +1,8 @@
 # Steinway B physical-model experiment
 
+The [full-range study](full-range/) contains the prepared A0–C8 banks
+for both Steinway B and Yamaha C5. The original C3–B5 study follows.
+
 This is an offline study against the piano engine at df545a7. Go overlays
 apply the DSP changes in temporary builds. The native and web presets,
 public APIs, spectral gates and compact synth stay unchanged. These fitters

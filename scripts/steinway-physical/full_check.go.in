@@ -1,0 +1,55 @@
+// Render the calibrated attacks with all 88 keys loaded simultaneously.
+package main
+
+import (
+	"fmt"
+	"math"
+	"runtime"
+	"sync"
+
+	"github.com/cwbudde/algo-piano/internal/webvoice"
+)
+
+func test(rate, n int, sound, model string) {
+	for i, velocity := range []int{32, 80, 127} {
+		p, err := webvoice.New(rate, model, sound, "{}")
+		if err != nil {
+			panic(err)
+		}
+		p.NoteOn(n, velocity)
+		var power, peak float64
+		for start := 0; start < rate*2; start += 128 {
+			y := p.Process(128)
+			for k := range 128 {
+				x := float64(y[2*k])
+				peak = math.Max(peak, math.Abs(x))
+				if start+k < rate/5 {
+					power += x * x
+				}
+			}
+		}
+		rms := math.Sqrt(power / float64(rate/5))
+		want := []float64{.26, .55, 1}[i] * 3000 / 32768
+		delta := 20 * math.Log10(rms/want)
+		fmt.Println(sound, model, rate, n, velocity, delta, peak)
+		if !(peak > 0 && peak < 1 && math.Abs(delta) < .25) {
+			panic("invalid level")
+		}
+	}
+}
+
+func main() {
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
+	for _, sound := range []string{"steinway", "salamander"} {
+		for _, model := range []string{"dwg", "modal"} {
+			for _, rate := range []int{44100, 48000} {
+				for n := 21; n <= 108; n++ {
+					sem <- struct{}{}
+					wg.Go(func() { test(rate, n, sound, model); <-sem })
+				}
+			}
+		}
+	}
+	wg.Wait()
+}

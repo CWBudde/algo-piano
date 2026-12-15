@@ -1,0 +1,99 @@
+package main
+
+// Rebalance the modal residues at fixed frequency, decay and phase.
+// Split the response by decay rate and by frequency relative to pitch.
+// For each layer render the groups once and solve the mix in the time
+// domain. Check acceptance separately using fresh full-engine renders.
+func polish(n int, v *piano.StudyNote) {
+	const groups = 15
+	f0 := 440 * math.Exp2(float64(n-69)/12)
+	group := func(p pole) int {
+		i := 0
+		for _, cut := range []float64{.8, 2.5, 8, 25} {
+			if p.Rate > cut {
+				i++
+			}
+		}
+		if p.Hz < .8*f0 {
+			return i
+		}
+		if p.Hz < 1.6*f0 {
+			return i + 5
+		}
+		return i + 10
+	}
+	p := params("modal", bank{n: v})
+	p.MinNote, p.MaxNote = n, n
+	render := func(vel, length int) []float32 { return strike(piano.NewPiano(sr, 16, p), n, vel, length) }
+	v.Shift = [3]float64{}
+	starts := []int{0, 2048, 4096, 6144, 9600, 12000, 16000, 20000, 24000, 30000, 35500, 40700, 45800, 52000, 58500, 64900, 71400, 78000, 85000, 91500}
+	a := analysis(4096, starts)
+	short := analysis(512, []int{0, 256})
+	late := func(y []float32) float64 { return db(rms(y[sr:]) / rms(y[:sr/5])) }
+	for l, vel := range velocities {
+		target := raw(n, l)
+		frames, attack, tail := a.frames(target), short.frames(target), late(target)
+		original := slices.Clone(v.Poles)
+		var columns [groups][]float32
+		for j := range columns {
+			has := false
+			for k, r := range original {
+				if group(r) == j {
+					v.Poles[k] = r
+					has = true
+				} else {
+					v.Poles[k].X[l] = 0
+					v.Poles[k].Y[l] = 0
+				}
+			}
+			if has {
+				columns[j] = render(vel, 2*sr)
+			}
+		}
+		copy(v.Poles, original)
+		y := make([]float32, 2*sr)
+		score := func(level [groups]float64) float64 {
+			clear(y)
+			for j, c := range columns {
+				gain := float32(math.Exp(level[j]))
+				for i, x := range c {
+					y[i] += gain * x
+				}
+			}
+			f := a.frames(y)
+			s, q, e := distance(frames, f)
+			u, w, _ := distance(frames[:2], f[:2])
+			_, h, _ := distance(attack, short.frames(y))
+			return s + .7*q + .02*e + .18*u + .12*w + .15*h + .025*min(15., math.Abs(tail-late(y)))
+		}
+		var level [groups]float64
+		best := score(level)
+		for _, step := range []float64{.32, .24, .14, .08, .04, .02, .01} {
+			for j, c := range columns {
+				if c == nil {
+					continue
+				}
+				base := level
+				for _, sign := range []float64{-1, 1} {
+					trial := base
+					trial[j] = clip(trial[j]+sign*step, -.69, .69)
+					if z := score(trial); z < best {
+						best = z
+						level = trial
+					}
+				}
+			}
+		}
+		for j, r := range original {
+			gain := math.Exp(level[group(r)])
+			v.Poles[j].X[l] *= gain
+			v.Poles[j].Y[l] *= gain
+		}
+		gain := levels[l] / rms(render(vel, sr/5))
+		for j := range v.Poles {
+			v.Poles[j].X[l] *= gain
+			v.Poles[j].Y[l] *= gain
+		}
+	}
+	align(n, v)
+}
