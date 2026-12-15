@@ -50,7 +50,7 @@ export function createSpectrum(canvas) {
             ctx.translate(0, 12 * lift);
             ctx.scale(1, 1 - lift);
             ctx.globalAlpha = i === 0 ? 1 : .65 * (1 - age);
-            ctx.strokeStyle = i === 0 ? '#ffe0a2' : '#53d9ce';
+            ctx.strokeStyle = i === 0 ? '#ffe0a2' : '#f48b52';
             ctx.lineWidth = i === 0 ? 1.8 : 1;
             ctx.stroke(history[i]);
             ctx.restore();

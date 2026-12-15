@@ -1,7 +1,7 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
 import { createDemo } from './demo.js?v=bass-1';
-import { createSpectrum } from './spectrum.js?v=2';
+import { createSpectrum } from './spectrum.js?v=3';
 
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;

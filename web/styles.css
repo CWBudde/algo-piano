@@ -233,16 +233,16 @@ body::before {
 }
 
 .key.white.active {
-    background: linear-gradient(#237c76, #7be4cd 24%, #aaf2d9 83%, #4fb6a3 97%, #226960);
+    background: linear-gradient(#a14927, #ff9c65 24%, #ffc599 83%, #e88047 97%, #903d23);
 }
 
 .key.black.active {
     box-shadow: 0 2px 4px #0009;
-    background: #12645e;
+    background: #80351e;
 }
 
 .key.black.active::before {
-    background: linear-gradient(110deg, #12625e, #3cbba7 50%, #147770);
+    background: linear-gradient(110deg, #84371e, #ed824a 50%, #9e4222);
 }
 
 .key.latched {
@@ -266,7 +266,7 @@ body::before {
 }
 
 .key.active .key-label {
-    color: #133f39;
+    color: #51250f;
 }
 
 .key.black.active .key-label {
@@ -454,17 +454,17 @@ body::before {
 }
 
 .rocker-toggle.active {
-    color: #87efd5;
+    color: #ffb481;
     text-shadow: 0 0 8px rgba(241, 214, 162, 0.4);
 }
 
 .rocker-toggle.active .rocker-cap {
-    background: linear-gradient(#befbea, #56d4b8 45%, #177767);
+    background: linear-gradient(#ffd6ad, #f79055 45%, #a94b29);
     transform: translateY(1px);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
         inset 0 -3px 4px rgba(0, 0, 0, 0.34),
-        0 0 14px #51d6b780;
+        0 0 14px #f7875080;
 }
 
 .slider-row {
@@ -630,9 +630,9 @@ body::before {
 }
 
 #demo[aria-pressed="true"] {
-    background: #164b47;
-    border-color: #61cbb3;
-    color: #adf9e6;
+    background: #532e21;
+    border-color: #e58a54;
+    color: #ffd1ac;
 }
 
 .voice-choice {
