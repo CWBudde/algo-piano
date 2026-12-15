@@ -14,12 +14,13 @@ func NewFittedPiano(rate, voices int, p *Params, modes int) (*Piano, error) {
 }
 
 // NewFittedPianoWithSound selects the "steinway" or "salamander" bank.
+// Native ranges extending beyond C3–B5 select the full A0–C8 calibration.
 // Each engine owns its control-dependent copy of the modal coefficients.
 func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound string) (*Piano, error) {
-	if p == nil || p.MinNote < 48 || p.MaxNote > 83 || p.MinNote > p.MaxNote || rate < 32000 {
-		return nil, fmt.Errorf("the physical fit requires keys in C3–B5 and at least 32 kHz")
+	if p == nil || p.MinNote < 21 || p.MaxNote > 108 || p.MinNote > p.MaxNote || rate < 32000 {
+		return nil, fmt.Errorf("the physical fit requires keys in A0–C8 and at least 32 kHz")
 	}
-	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes)
+	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes, p.MinNote < 48 || p.MaxNote > 83)
 	if err != nil {
 		return nil, err
 	}
@@ -302,7 +303,15 @@ func projectStrike(kernel []float32, hz, phases [12]float64, weights [12]float32
 	m := float64(len(kernel))
 	var omega, even, odd [N]float64
 	var cc, ss [N][N]float64
-	for i, f := range hz {
+	// Short treble loops need one sample for DC and two per partial.
+	// Match the bandwidth and rank limits used during calibration.
+	used := 1
+	for i := range hz {
+		f := hz[i]
+		if f >= .44*math.Min(44100, sr) || 2*(i+1)+1 > len(kernel) {
+			break
+		}
+		used++
 		w := 2 * math.Pi * f / sr
 		omega[i+1] = w
 		si, co := math.Sincos(.5*w*m + phases[i])
@@ -315,7 +324,7 @@ func projectStrike(kernel []float32, hz, phases [12]float64, weights [12]float32
 		}
 		return math.Sin(.5*m*w) / (m * math.Sin(.5*w))
 	}
-	for i, w := range omega {
+	for i, w := range omega[:used] {
 		for j := 0; j <= i; j++ {
 			sum, diff := dirichlet(w+omega[j]), dirichlet(w-omega[j])
 			cc[i][j], cc[j][i] = diff+sum, diff+sum
@@ -323,17 +332,17 @@ func projectStrike(kernel []float32, hz, phases [12]float64, weights [12]float32
 		}
 	}
 	solve := func(a *[N][N]float64, x *[N]float64, start int) {
-		for i := start; i < N; i++ {
-			for j := i + 1; j < N; j++ {
+		for i := start; i < used; i++ {
+			for j := i + 1; j < used; j++ {
 				c := a[j][i] / a[i][i]
-				for k := i + 1; k < N; k++ {
+				for k := i + 1; k < used; k++ {
 					a[j][k] -= c * a[i][k]
 				}
 				x[j] -= c * x[i]
 			}
 		}
-		for i := N - 1; i >= start; i-- {
-			for j := i + 1; j < N; j++ {
+		for i := used - 1; i >= start; i-- {
+			for j := i + 1; j < used; j++ {
 				x[i] -= a[i][j] * x[j]
 			}
 			x[i] /= a[i][i]
@@ -341,7 +350,7 @@ func projectStrike(kernel []float32, hz, phases [12]float64, weights [12]float32
 	}
 	solve(&cc, &even, 0)
 	solve(&ss, &odd, 1)
-	for k, w := range omega {
+	for k, w := range omega[:used] {
 		s, c := math.Sincos(w)
 		y, x := math.Sincos(.5 * (1 - m) * w)
 		for i := range kernel {

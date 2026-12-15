@@ -40,8 +40,17 @@ func NewSoundboardConvolver(sampleRate int) *SoundboardConvolver {
 // for the early partitions and convolver_late.go for the delayed tail.
 func (c *SoundboardConvolver) Process(input []float32) []float32 {
 	output := make([]float32, len(input)*2)
+	c.ProcessInto(input, output)
+	return output
+}
+
+// ProcessInto renders into the caller's interleaved stereo buffer. Input and output may overlap.
+func (c *SoundboardConvolver) ProcessInto(input, output []float32) {
+	if len(output) != len(input)*2 {
+		panic("convolution: incorrect output length")
+	}
 	if len(input) == 0 {
-		return output
+		return
 	}
 
 	c.stream.run(input, c.left, c.right)
@@ -50,7 +59,6 @@ func (c *SoundboardConvolver) Process(input []float32) []float32 {
 		output[i*2] = c.left.out[i]
 		output[i*2+1] = c.right.out[i]
 	}
-	return output
 }
 
 // SetIR configures left/right impulse responses.
@@ -186,13 +194,21 @@ func NewBodyConvolver(sampleRate int) *BodyConvolver {
 // stream is continuous across calls.
 func (c *BodyConvolver) Process(input []float32) []float32 {
 	output := make([]float32, len(input))
+	c.ProcessInto(input, output)
+	return output
+}
+
+// ProcessInto renders into the caller's mono buffer. Input and output may overlap.
+func (c *BodyConvolver) ProcessInto(input, output []float32) {
+	if len(output) != len(input) {
+		panic("convolution: incorrect output length")
+	}
 	if len(input) == 0 {
-		return output
+		return
 	}
 
 	c.stream.run(input, c.lane)
 	copy(output, c.lane.out)
-	return output
 }
 
 // SetIR sets the mono body impulse response.

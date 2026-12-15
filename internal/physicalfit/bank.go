@@ -7,6 +7,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"slices"
 	"sync"
 )
@@ -37,19 +38,25 @@ type notes = map[int]*Note
 
 type instrument struct{ model, sound string }
 
-var banks = map[instrument]func() (notes, error){
-	{"dwg", "steinway"}:     loader("dwg", "dwg"),
-	{"modal", "steinway"}:   loader("modal", "modal"),
-	{"dwg", "salamander"}:   loader("dwg", "dwg-salamander"),
-	{"modal", "salamander"}: loader("modal", "modal-salamander"),
+type bankSet map[instrument]func() (notes, error)
+type opener func(string) (fs.File, error)
+
+var banks = newBanks(func(name string) (fs.File, error) { return files.Open(name) }, 48, 83)
+
+func newBanks(open opener, first, last int) bankSet {
+	loader := func(model, name string) func() (notes, error) {
+		return sync.OnceValues(func() (notes, error) { return read(open, model, name, first, last) })
+	}
+	return bankSet{
+		{"dwg", "steinway"}:     loader("dwg", "dwg"),
+		{"modal", "steinway"}:   loader("modal", "modal"),
+		{"dwg", "salamander"}:   loader("dwg", "dwg-salamander"),
+		{"modal", "salamander"}: loader("modal", "modal-salamander"),
+	}
 }
 
-func loader(model, name string) func() (notes, error) {
-	return sync.OnceValues(func() (notes, error) { return read(model, name) })
-}
-
-func read(model, name string) (notes, error) {
-	file, err := files.Open(name + ".json.gz")
+func read(open opener, model, name string, first, last int) (notes, error) {
+	file, err := open(name + ".json.gz")
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +70,7 @@ func read(model, name string) (notes, error) {
 	if err = json.NewDecoder(z).Decode(&b); err != nil {
 		return nil, err
 	}
-	for n := 48; n <= 83; n++ {
+	for n := first; n <= last; n++ {
 		v := b[n]
 		if v == nil || (model == "modal" && len(v.Poles) != Modes) || (model == "dwg" && v.Hz[0] <= 0) {
 			return nil, fmt.Errorf("invalid %s fit for key %d", name, n)
@@ -73,8 +80,15 @@ func read(model, name string) (notes, error) {
 }
 
 // Bank makes the mutable modal coefficients private to the instrument.
-func Bank(model, sound string, modes int) (notes, error) {
-	load, ok := banks[instrument{model, sound}]
+func Bank(model, sound string, modes int, full bool) (notes, error) {
+	selected := banks
+	if full {
+		if fullBanks == nil {
+			return nil, fmt.Errorf("web fits require keys in C3–B5")
+		}
+		selected = fullBanks
+	}
+	load, ok := selected[instrument{model, sound}]
 	if !ok {
 		return nil, fmt.Errorf("unknown physical model %q or sound %q", model, sound)
 	}

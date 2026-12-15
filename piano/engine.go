@@ -337,21 +337,36 @@ func (p *Piano) SetIRMix(bodyDry, bodyGain, roomWet, roomGain float32) {
 
 // Process renders a block of audio samples (stereo interleaved).
 func (p *Piano) Process(numFrames int) []float32 {
+	stereoOutput := make([]float32, numFrames*2)
+	p.ProcessInto(stereoOutput)
+	return stereoOutput
+}
+
+// ProcessInto fills interleaved stereo frames. The buffer must have even length.
+// Render the largest expected block once to prime internal scratch buffers.
+func (p *Piano) ProcessInto(stereoOutput []float32) {
+	if len(stereoOutput)%2 != 0 {
+		panic("piano: incomplete stereo frame")
+	}
+	numFrames := len(stereoOutput) / 2
+	if numFrames == 0 {
+		return
+	}
 	monoMix := p.ringing.Process(numFrames, p.hammerExciter)
 
 	// Mechanical events radiate through body and room, outside the bridge loop.
 	p.keyOffNoise.mix(monoMix)
 	p.pedalNoise.mix(monoMix)
 
-	bodyMono := p.bodyConvolver.Process(monoMix)
+	p.bodyConvolver.ProcessInto(monoMix, monoMix)
+	bodyMono := monoMix
 	// The measured web voices are dry by default. Avoid running a
 	// muted stereo convolution on the audio thread.
 	var stereoRoom []float32
 	if p.params == nil || p.params.fit == nil || p.mix.roomWet != 0 {
-		stereoRoom = p.roomConvolver.Process(bodyMono)
+		stereoRoom = stereoOutput
+		p.roomConvolver.ProcessInto(bodyMono, stereoRoom)
 	}
-
-	stereoOutput := make([]float32, numFrames*2)
 
 	// The radiation mix is already resolved (construction / SetIRMix), so the
 	// per-block path only ever reads the dual-IR semantics.
@@ -390,5 +405,4 @@ func (p *Piano) Process(numFrames int) []float32 {
 			stereoOutput[i] = clampf(x, -ceiling, ceiling)
 		}
 	}
-	return stereoOutput
 }
