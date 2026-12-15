@@ -195,6 +195,21 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		return false
 	}
 	name := strings.TrimSpace(strings.ToLower(args[0].String()))
+	// Older callers supply a combined voice name without a sound.
+	sound := "steinway"
+	if len(args) > 2 {
+		sound = args[2].String()
+		if sound != "steinway" && sound != "salamander" {
+			return false
+		}
+		switch name {
+		case "compact":
+			name = sound
+		case "dwg", "modal":
+		default:
+			return false
+		}
+	}
 	if compactPiano.Select(name) {
 		if !compactActive {
 			compactPiano.Reset()
@@ -207,7 +222,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	if len(args) > 1 {
 		overrides = args[1].String()
 	}
-	next, err := webvoice.New(webRate, name, overrides)
+	next, err := webvoice.New(webRate, name, sound, overrides)
 	if err != nil {
 		println("cannot select model:", err.Error())
 		return false

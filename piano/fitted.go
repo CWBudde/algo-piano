@@ -9,12 +9,17 @@ import (
 )
 
 // NewFittedPiano builds the web instrument from the validated Steinway bank.
-// Each engine owns its control-dependent copy of the modal coefficients.
 func NewFittedPiano(rate, voices int, p *Params, modes int) (*Piano, error) {
+	return NewFittedPianoWithSound(rate, voices, p, modes, "steinway")
+}
+
+// NewFittedPianoWithSound selects the "steinway" or "salamander" bank.
+// Each engine owns its control-dependent copy of the modal coefficients.
+func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound string) (*Piano, error) {
 	if p == nil || p.MinNote < 48 || p.MaxNote > 83 || p.MinNote > p.MaxNote || rate < 32000 {
-		return nil, fmt.Errorf("the Steinway fit requires keys in C3–B5 and at least 32 kHz")
+		return nil, fmt.Errorf("the physical fit requires keys in C3–B5 and at least 32 kHz")
 	}
-	notes, err := physicalfit.Bank(string(p.StringModel), modes)
+	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes)
 	if err != nil {
 		return nil, err
 	}

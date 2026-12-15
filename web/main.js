@@ -27,7 +27,8 @@ let reverbEnabled = false;
 let reverbAmount = 20;
 let noteVelocity = 96;
 const physicalVoices = {};
-let stringModel = 'steinway';
+let stringModel = 'compact';
+let pianoSound = 'steinway';
 const velocityCurve = {
     mode: 'power',
     exponent: 1.7,
@@ -96,7 +97,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=physical-1'),
+            fetch('dist/piano.wasm?v=sounds-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -229,25 +230,24 @@ function setCouplingMode(mode) {
     document.getElementById('coupling-mode').value = voice.coupling;
 }
 
-function normalizeStringModel(model) {
-    const normalized = String(model || '').trim().toLowerCase();
-    return ['steinway', 'salamander', 'compact', 'dwg', 'modal'].includes(normalized) ? normalized : 'steinway';
-}
-
-function setStringModel(model) {
-    const next = normalizeStringModel(model);
+function setStringModel(next, sound = pianoSound) {
     const select = document.getElementById('string-model');
+    const soundSelect = document.getElementById('piano-sound');
     const voice = physicalVoices[next];
     const changed = next !== stringModel;
-    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}))) {
+    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound)) {
         select.value = stringModel;
-        updateStatus('Error: Could not select the requested voice.');
+        soundSelect.value = pianoSound;
+        updateStatus('Error: Could not select the requested piano.');
         return false;
     }
     stringModel = next;
+    pianoSound = sound;
     select.value = next;
+    soundSelect.value = sound;
     const compact = !voice;
-    document.getElementById('tone-heading').textContent = select.selectedOptions[0].textContent;
+    document.getElementById('tone-heading').textContent =
+        select.selectedOptions[0].textContent + ' · ' + soundSelect.selectedOptions[0].textContent;
     document.getElementById('compact-controls').hidden = !compact;
     document.getElementById('compact-partial-panel').hidden = !compact;
     document.getElementById('physical-controls').hidden = compact;
@@ -509,6 +509,7 @@ function attachKeyboardListeners() {
     const sustainLevelValue = document.getElementById('sustain-level-value');
     const couplingModeSelect = document.getElementById('coupling-mode');
     const stringModelSelect = document.getElementById('string-model');
+    const soundSelect = document.getElementById('piano-sound');
     const masterVolumeSlider = document.getElementById('master-volume');
     const masterVolumeValue = document.getElementById('master-volume-value');
     const limiterButton = document.getElementById('limiter-toggle');
@@ -569,7 +570,7 @@ function attachKeyboardListeners() {
     syncPedalUI();
     syncOutputUI();
     setupParameters();
-    setStringModel(stringModelSelect.value);
+    setStringModel(stringModelSelect.value, soundSelect.value);
 
     function press(input, note, velocity) {
         pressedInputs.set(input, note);
@@ -666,10 +667,12 @@ function attachKeyboardListeners() {
     });
 
     couplingModeSelect.addEventListener('change', () => setCouplingMode(couplingModeSelect.value));
-    stringModelSelect.addEventListener('change', () => {
+    function changeVoice() {
         releaseAll();
-        setStringModel(stringModelSelect.value);
-    });
+        setStringModel(stringModelSelect.value, soundSelect.value);
+    }
+    stringModelSelect.addEventListener('change', changeVoice);
+    soundSelect.addEventListener('change', changeVoice);
 
     const octaveButtons = document.querySelectorAll('[data-octave]');
     function chooseOctave(octave) {
@@ -847,7 +850,9 @@ async function initAudio() {
 
         outputNode.connect(audioContext.destination);
         audioReady = true;
-        setStringModel(stringModel);
+        if (!setStringModel(stringModel)) {
+            throw new Error("Could not load the selected piano");
+        }
         pushOutputToEngine();
         await audioContext.resume();
         updateStatus(`Ready! Sample rate: ${audioContext.sampleRate} Hz`);

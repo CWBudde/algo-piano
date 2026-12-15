@@ -137,3 +137,32 @@ func TestWebModelEdits(t *testing.T) {
 		}
 	}
 }
+
+func TestWebModelAndSound(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 48000)
+	for _, model := range []string{"compact", "dwg", "modal"} {
+		var previous float64
+		for _, sound := range []string{"steinway", "salamander"} {
+			if !host.Call("wasmSetStringModel", model, "{}", sound).Bool() {
+				t.Fatalf("cannot select %s %s", model, sound)
+			}
+			if host.Call("wasmSetStringModel", model, "{}", "compact").Bool() {
+				t.Fatal("invalid sound accepted")
+			}
+			host.Call("wasmNoteOn", 60, 80)
+			var energy float64
+			for range 24 {
+				host.Call("wasmProcessBlock", 128)
+				for _, x := range outputBuffer {
+					energy += float64(x * x)
+				}
+			}
+			if !(energy > 0 && energy < 1e5) || energy == previous {
+				t.Fatalf("%s %s invalid or identical attack energy %g", model, sound, energy)
+			}
+			previous = energy
+		}
+	}
+}

@@ -29,7 +29,10 @@ Then open: http://localhost:8080
 
 ## Playing the piano
 
-**Steinway B** is selected on load. Press A or touch a piano key to start.
+The demo starts with **Model** set to **Compact** and **Sound** set to
+**Steinway B**. Choose Compact, DWG or Modal for either Steinway B or
+Yamaha C5. Changing one selector preserves the other. Settings belong
+to the model, so switching pianos keeps the current controls. Press A or touch a piano key to start.
 The keyboard covers C4 through B5, MIDI 60–83. When the page has
 1575 CSS pixels available inside its margins, it adds C3–B3 on the left
 without resizing the keys. Use 3 for C3 when visible, Z for C4 and X for C5. The active octave shows the computer
@@ -70,11 +73,16 @@ No third-party MIDI performance or backing audio is used.
 Teal keys show held notes. The sustain pedal
 below them follows both manual sustain and MIDI controller 64. MIDI pedal
 presses use full depth and leave the manual depth setting intact. You can
-play along. **Stop** releases only demo inputs. Changing voices or leaving
-the window stops playback. Run `node web/demo.test.mjs` to check the score
+play along. **Stop** releases only demo inputs. Playback stops when you change
+either selector or leave the window. Run `node web/demo.test.mjs` to check the score
 and transport. The reader supports the two bundled single-track files only.
 
-## Voices and settings
+## Models and sounds
+
+### Compact
+
+Compact synthesizes both pianos from multi-note fits. The earlier
+[single-C4 fit](../docs/overnight-fit.md) is no longer a menu option.
 
 **Steinway B** uses three individually fitted strikes per key, from the
 [University of Iowa Steinway Model B](https://theremin.music.uiowa.edu/MISpiano.html)
@@ -95,14 +103,13 @@ The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
 normalized dot product after alignment. This keeps the crossfade level
 consistent. The three relative levels are 26%, 55% and 100% as auditioned.
-These controls and the noise seed are shared with Yamaha C5 and Compact.
 For both layered voices, seed changes take effect on the next strike.
 
 **Yamaha C5** uses a [separate bank](../internal/compact/salamander.json.gz)
 fitted from Alexander Holm’s [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
 ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),
 [source revision](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404)).
-Select it under **Voice** and press **Demo**. Switch to **Steinway B**
+Select it under **Sound** and press **Demo**. Switch to **Steinway B**
 and press **Demo** again to compare the same MIDI performance.
 
 The 39 fits cover C3 through C6 in minor thirds at v4, v10 and v15.
@@ -140,27 +147,19 @@ and 4096 control points with the same refinement. It improved distance on
 every strike, but the small audible difference in the listening comparison
 did not justify roughly twice the render time. Only B ships in the demo.
 
-**Compact** uses the [fitted C4 voice](../internal/compact/c4.json)
-from the [listening study](../docs/overnight-fit.md). It synthesizes 12
-oscillators from 512 complex control points and a seeded diffuse layer.
-No recorded WAV is played. Higher notes transpose the oscillators and
-keep the same timing and diffuse bands. Velocity scales the strike level.
-Each pitch can ring independently. Playing it again restarts the strike.
-
 Tuning, partial count, brightness, diffuse gain and low attack noise are
 live controls. Open **Partial levels** to edit each harmonic. Noise seed
-1 reproduces the fitted noise. Changing the seed rebuilds the noise buffer
-when the edit ends. Decay scales time after the first 80 ms. Release sets
-the time to −60 dB after key-up at zero sustain. At the original decay
-setting the voice ends after about 6.08 seconds, including the recorded
-decay following the original 3.5-second hold. The last 10 ms fade to zero.
-Use the default controls and hold A to compare the tone with the listening
-WAV. The WAV was peak-normalized separately.
+1 reproduces the fitted noise. Decay scales time after the first 80 ms.
+Release sets the time to −60 dB after key-up at zero sustain.
 
-**DWG** and **Modal** use the approved B renders from the
-[Steinway B study](../scripts/steinway-physical/README.md). Both span
-C3–B5 with pp, mf and ff calibrations from the same Iowa recordings as
-the fitted Steinway B voice. Both integrate hammer contact and advance
+### DWG and Modal
+
+Both physical models use the [Steinway B study](../scripts/steinway-physical/README.md)
+settings with separate banks for Iowa Steinway B and Salamander Yamaha C5.
+Each has 36 fitted keys, C3–B5, with three strike layers per key.
+For Yamaha, the physical solvers fit each intervening key to a recording
+resampled by one semitone. That shifts the timing and noise spectrum too.
+Both integrate hammer contact and advance
 the vibrating strings in real time. There is no sample or demo audio
 playback. The embedded banks in internal/physicalfit contain the selected
 waveguide loop and spatial force parameters and aligned modal coefficients.
@@ -173,7 +172,7 @@ optimized lower mode counts in the study.
 
 Both start dry because the fitted parameters already capture the body.
 The room IR is available via Room wet. Muting the room clears its tail.
-Each voice retains its coupling, mix and synthesis settings until reload.
+Each model retains its coupling, mix and synthesis settings until reload.
 Changing a synthesis parameter releases the keys and rebuilds the voice.
 
 The pianoweb build uses web/modal.wasm to process four modes at once in

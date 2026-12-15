@@ -66,7 +66,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=octaves-1" />
+    <link rel="stylesheet" href="styles.css?v=sounds-1" />
   </head>
   <body>
     <main class="stage">
@@ -81,14 +81,19 @@
       <div class="play-strip">
         <button id="demo" class="compact-toggle" type="button" disabled
           aria-pressed="false" title="Rachmaninoff · Prelude in C♯ minor, Op. 3 No. 2">▶ Demo</button>
-        <label for="string-model">Voice</label>
-        <select id="string-model" class="coupling-select">
-          <option value="steinway" selected>Steinway B</option>
-          <option value="salamander">Yamaha C5</option>
-          <option value="compact">Compact</option>
-          <option value="dwg">DWG</option>
-          <option value="modal">Modal</option>
-        </select>
+        <label class="voice-choice" for="string-model">Model
+          <select id="string-model" class="coupling-select">
+            <option value="compact" selected>Compact</option>
+            <option value="dwg">DWG</option>
+            <option value="modal">Modal</option>
+          </select>
+        </label>
+        <label class="voice-choice" for="piano-sound">Sound
+          <select id="piano-sound" class="coupling-select">
+            <option value="steinway" selected>Steinway B</option>
+            <option value="salamander">Yamaha C5</option>
+          </select>
+        </label>
         <div
           role="group"
           aria-label="Computer keyboard octave"
@@ -134,7 +139,7 @@
 
       <section class="control-deck" aria-label="Piano controls">
         <article class="control-card">
-          <h2 id="tone-heading">Steinway B</h2>
+          <h2 id="tone-heading">Compact · Steinway B</h2>
           <div class="control-stack" id="compact-controls"></div>
           <div class="control-stack" id="physical-controls" hidden>
             <label for="coupling-mode">Coupling</label>
@@ -305,6 +310,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=physical-1" type="module"></script>
+    <script src="main.js?v=sounds-1" type="module"></script>
   </body>
 </html>

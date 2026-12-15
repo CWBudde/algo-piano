@@ -157,3 +157,77 @@ error for all frames, then the same three for the first two frames.
 Columns 15–16 give 1–2 s absolute level error and signed attack error.
 The tail files give key, layer, reference dB, render dB and signed error.
 Independent runs can vary slightly with CPU floating-point behavior.
+
+## Yamaha C5 web banks
+
+The same DWG and 144-mode Modal solvers use Alexander Holm’s
+[Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
+([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). See the
+[web study](../../web/README.md#compact) for the source revision, trimming
+and refinement. The inputs are 39 recordings and their measured partial
+frequencies, covering MIDI 48, 51, …, 84 at v4, v10 and v15. For each
+of the 36 playable keys the nearest recording is at most one semitone
+away. FFmpeg shifts the entire signal by changing playback rate and
+resampling back to 48 kHz. The staged names start with I because the
+original binaries use fixed filenames. Use a fresh D for Yamaha.
+
+For replay, build the three binaries from the e3c02ff snapshot as above.
+Use the current yamaha.py in place of data.py, then run seed, loops and
+spatial as above. These preparation steps were done locally. The remaining
+fits and velocity sweeps ran on the 80-CPU server. Run the following in
+the study directory with D set to its absolute path and the two binaries
+at study and modal/study.
+
+```sh
+set -eu
+cd "$D"
+export GOMAXPROCS=36
+for passes in 36 240; do
+    run="$D/m$passes"
+    mkdir "$run"
+    ln -s ../src "$run/src"
+    D="$run" PASSES=$passes POLES=144 ./modal/study fit > "$run/poles.log"
+    D="$run" ./modal/study align > "$run/align.log"
+    D="$run" ALIGNED=1 ./modal/study render
+    ./study eval raw "m$passes/eval" > "$run/metrics.csv"
+    D="$run" ALIGNED=1 ./modal/study sweep > "$run/sweep.log"
+done
+
+previous="$D/dwg.json"
+for round in 1 2 3 4; do
+    run="$D/d$round"
+    mkdir "$run"
+    ln -s ../src "$run/src"
+    cp "$previous" "$run/dwg.json"
+    D="$run" ./study loss > "$run/loss.log"
+    D="$run" ./study eval dwg final > "$run/metrics.csv"
+    D="$run" ./study sweep > "$run/sweep.log"
+    previous="$run/final.json"
+done
+```
+
+Omit the five-second tail analysis because the C6 source lasts four
+seconds. From the current checkout with D pointing to the parent study
+directory, run `python3 scripts/steinway-physical/pack-yamaha.py`.
+It selects a complete key including all three layers, requiring strictly
+increasing attack RMS at 44.1 and 48 kHz. It minimizes the DWG loss
+objective on all 4096-sample evaluation frames, averaged over the three
+strikes. The terms are compressed spectral error, 0.7 times linear
+spectral error, 0.02 times frame level error and 0.045 times 1–2 s
+level error. These are training measurements on the same recordings.
+The Steinway coefficients stay unchanged.
+
+| Yamaha fit | Combined score | Spectral error | 1–2 s error (dB) |
+| --- | ---: | ---: | ---: |
+| DWG first round | 0.38377 | 0.17023 | 0.483 |
+| DWG fourth round | 0.37786 | 0.16810 | 0.441 |
+| DWG selected | 0.37783 | 0.16809 | 0.441 |
+| Modal 36 passes | 0.28852 | 0.10882 | 0.535 |
+| Modal 240 passes | 0.28843 | 0.10862 | 0.539 |
+| Modal selected | 0.28811 | 0.10868 | 0.531 |
+
+The four DWG rounds contributed 6, 6, 13 and 11 keys. Modal retained
+12 keys from 36 passes and 24 from 240. All runs passed the velocity
+checks. Gains from longer fitting were small, especially for Modal.
+Soft strikes on MIDI 80–83 still had large spectral errors in both
+models. The extended runs kept the same runtime model sizes.

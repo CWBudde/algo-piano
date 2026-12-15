@@ -635,8 +635,14 @@ body::before {
     color: #adf9e6;
 }
 
-.play-strip select {
-    width: 155px;
+.voice-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.voice-choice select {
+    width: 145px;
 }
 
 .octave-switch button {

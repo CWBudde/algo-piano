@@ -9,6 +9,12 @@ import (
 )
 
 func TestPhysicalCalibration(t *testing.T) {
+	for _, sound := range []string{"steinway", "salamander"} {
+		t.Run(sound, func(t *testing.T) { checkCalibration(t, sound) })
+	}
+}
+
+func checkCalibration(t *testing.T, sound string) {
 	for _, model := range []string{"dwg", "modal"} {
 		t.Run(model, func(t *testing.T) {
 			raw, err := Defaults(model)
@@ -25,7 +31,7 @@ func TestPhysicalCalibration(t *testing.T) {
 			for _, rate := range []int{44100, 48000} {
 				for _, n := range []int{48, 60, 83} {
 					for i, v := range []int{32, 80, 127} {
-						live, err := New(rate, model, "{}")
+						live, err := New(rate, model, sound, "{}")
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -53,7 +59,7 @@ func TestPhysicalCalibration(t *testing.T) {
 func TestPhysicalEdits(t *testing.T) {
 	for _, model := range []string{"dwg", "modal"} {
 		render := func(params string) float64 {
-			engine, err := New(48000, model, params)
+			engine, err := New(48000, model, "steinway", params)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -79,7 +85,7 @@ func TestPhysicalEdits(t *testing.T) {
 			if render(`{"modal_modes":24}`) == base || render(`{"modal_excitation":0.5}`) == base {
 				t.Fatal("modal edits ignored")
 			}
-			if _, err := New(48000, model, `{"modal_modes":145}`); err == nil {
+			if _, err := New(48000, model, "steinway", `{"modal_modes":145}`); err == nil {
 				t.Fatal("excess modes accepted")
 			}
 		}
@@ -90,10 +96,16 @@ func TestPhysicalEdits(t *testing.T) {
 }
 
 func TestPhysicalRange(t *testing.T) {
+	for _, sound := range []string{"steinway", "salamander"} {
+		t.Run(sound, func(t *testing.T) { checkRange(t, sound) })
+	}
+}
+
+func checkRange(t *testing.T, sound string) {
 	for _, model := range []string{"dwg", "modal"} {
 		minPeak, maxPeak := math.Inf(1), 0.
 		for note := compact.MinNote; note <= compact.MaxNote; note++ {
-			live, err := New(48000, model, "{}")
+			live, err := New(48000, model, sound, "{}")
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,4 +1,4 @@
-// Package webvoice configures the two measured Steinway physical voices.
+// Package webvoice configures the measured physical voices.
 package webvoice
 
 import (
@@ -55,7 +55,7 @@ func Defaults(model string) (string, error) {
 	return string(data), err
 }
 
-func New(rate int, model, overrides string) (*piano.Piano, error) {
+func New(rate int, model, sound, overrides string) (*piano.Piano, error) {
 	f, err := profile(model)
 	if err != nil {
 		return nil, err
@@ -78,7 +78,7 @@ func New(rate int, model, overrides string) (*piano.Piano, error) {
 	for n := p.MinNote; n <= p.MaxNote; n++ {
 		p.PerNote[n] = &piano.NoteParams{StrikePosition: .119}
 	}
-	engine, err := piano.NewFittedPiano(rate, 16, p, f.Modes)
+	engine, err := piano.NewFittedPianoWithSound(rate, 16, p, f.Modes, sound)
 	if err != nil {
 		return nil, err
 	}
