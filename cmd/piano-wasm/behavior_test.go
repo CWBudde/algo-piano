@@ -144,7 +144,7 @@ func TestWebModelAndSound(t *testing.T) {
 	host.Call("wasmInit", 48000)
 	for _, model := range []string{"compact", "dwg", "modal"} {
 		var previous float64
-		for _, sound := range []string{"steinway", "salamander"} {
+		for _, sound := range []string{"steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3"} {
 			if !host.Call("wasmSetStringModel", model, "{}", sound).Bool() {
 				t.Fatalf("cannot select %s %s", model, sound)
 			}

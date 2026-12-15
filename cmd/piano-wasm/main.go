@@ -199,7 +199,9 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	sound := "steinway"
 	if len(args) > 2 {
 		sound = args[2].String()
-		if sound != "steinway" && sound != "salamander" {
+		switch sound {
+		case "steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3":
+		default:
 			return false
 		}
 		switch name {

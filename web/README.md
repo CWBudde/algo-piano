@@ -30,8 +30,8 @@ Then open: http://localhost:8080
 ## Playing the piano
 
 The demo starts with **Model** set to **Compact** and **Sound** set to
-**Steinway B**. Choose Compact, DWG or Modal for either Steinway B or
-Yamaha C5. Changing one selector preserves the other. Settings belong
+**Steinway B**. Choose Compact, DWG or Modal for any of the five sounds.
+Switching models preserves the sound. Settings belong
 to the model, so switching pianos keeps the current controls. Press A or touch a piano key to start.
 The keyboard covers C4 through B5, MIDI 60–83. When the page has
 1575 CSS pixels available inside its margins, it adds C3–B3 on the left
@@ -81,7 +81,10 @@ and transport. The reader supports the two bundled single-track files only.
 
 ### Compact
 
-Compact synthesizes both pianos from multi-note fits. The earlier
+Compact synthesizes all five pianos from multi-note fits. **Yamaha C3**,
+**Kawai Grand** and **Meta Upright** use the C3–B5 rows of the
+[full-range Compact fits](../compact/README.md), with only the required
+recorded pitches included in the web build. The earlier
 [single-C4 fit](../docs/overnight-fit.md) is no longer a menu option.
 
 **Steinway B** uses three individually fitted strikes per key, from the
@@ -103,7 +106,7 @@ The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
 normalized dot product after alignment. This keeps the crossfade level
 consistent. The three relative levels are 26%, 55% and 100% as auditioned.
-For both layered voices, seed changes take effect on the next strike.
+For all five voices, seed changes take effect on the next strike.
 
 **Yamaha C5** uses a [separate bank](../internal/compact/salamander.json.gz)
 fitted from Alexander Holm’s [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
@@ -121,7 +124,7 @@ noise bands. B5 uses C6. The bank stores each fit once and a separate
 scale and correlation for every playable key and layer. The same 200 ms
 RMS targets and velocity curve apply to both pianos.
 
-**Refinement and listening comparison**. Both banks use version B from
+**Refinement and listening comparison**. Steinway B and Yamaha C5 use version B from
 the level-matched three-octave Prelude comparison. After the initial fit,
 three least-squares sweeps adjusted the complex harmonic amplitudes against
 the waveform residual. Separable CMA-ES then ran for 150 generations per
@@ -155,8 +158,10 @@ Release sets the time to −60 dB after key-up at zero sustain.
 ### DWG and Modal
 
 Both physical models use the [Steinway B study](../scripts/steinway-physical/README.md)
-settings with separate banks for Iowa Steinway B and Salamander Yamaha C5.
-Each has 36 fitted keys, C3–B5, with three strike layers per key.
+settings with separate banks for Iowa Steinway B, Salamander Yamaha C5,
+Headroom Piano (Yamaha C3), Kawai Grand and Meta Upright. Each offers 36 keys, C3–B5, with three strike
+layers per key. Yamaha C3, Kawai and Meta use the middle keys from the
+[88-key fits](../scripts/steinway-physical/full-range/README.md).
 For Yamaha, the physical solvers fit each intervening key to a recording
 resampled by one semitone. That shifts the timing and noise spectrum too.
 Both integrate hammer contact and advance
@@ -187,7 +192,7 @@ piano/modal_group.go.
 ## Note and pedal verification
 
 The host test checks the export names. The second command uses Node and
-the Go WASM runner to call the JS globals for all five voices, including
+the Go WASM runner to call the JS globals for all fifteen model and sound combinations, including
 silent key presses, fractional sustain, boolean endpoints and pedal release.
 
 ```bash

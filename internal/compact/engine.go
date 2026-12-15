@@ -1,4 +1,4 @@
-// Package compact plays fitted modal voices over the web keyboard.
+// Package compact plays fitted modal voices on web and native keyboards.
 package compact
 
 import (
@@ -88,12 +88,13 @@ type strike struct {
 }
 
 type Engine struct {
+	first                                       int
 	v                                           *voice
 	rate                                        float64
-	keys                                        [2 * (MaxNote - MinNote + 1)]strike
-	bank                                        *bank
+	keys                                        []strike
+	bank                                        [][3]voice
 	synth                                       *modalnoise.Synth
-	streams                                     [2 * (MaxNote - MinNote + 1)]stream
+	streams                                     []stream
 	full, low                                   [size]float64
 	sustain, release, decay, tuning, brightness float64
 	noise, onset                                float64
@@ -102,7 +103,12 @@ type Engine struct {
 }
 
 func New(rate int) *Engine {
-	e := &Engine{v: fitted(), rate: float64(rate), release: 220, decay: 1, noise: 1, onset: 1, partials: count}
+	return newEngine(rate, MinNote, MaxNote)
+}
+
+func newEngine(rate, first, last int) *Engine {
+	n := 2 * (last - first + 1)
+	e := &Engine{first: first, keys: make([]strike, n), streams: make([]stream, n), v: fitted(), rate: float64(rate), release: 220, decay: 1, noise: 1, onset: 1, partials: count}
 	for i := range e.gains {
 		e.gains[i] = 1
 	}
@@ -115,16 +121,16 @@ func (e *Engine) Reset() { clear(e.keys[:]) }
 func (e *Engine) Sustain(amount float64) { e.sustain = min(1., max(0., amount)) }
 
 func (e *Engine) NoteOn(note, velocity int) {
-	if note < MinNote || note > MaxNote || velocity <= 0 {
+	if note < e.first || note >= e.first+len(e.keys)/2 || velocity <= 0 {
 		return
 	}
-	i := 2 * (note - MinNote)
+	i := 2 * (note - e.first)
 	velocity = min(127, velocity)
 	if e.bank == nil {
 		e.start(i, note, e.v, float64(velocity)/127, 1)
 		return
 	}
-	row := &e.bank[note-MinNote]
+	row := &e.bank[note-e.first]
 	k, a, b := layers(row, velocity)
 	e.start(i, note, &row[k], a, row[k].Scale)
 	e.start(i+1, note, &row[k+1], b, row[k+1].Scale)
@@ -148,8 +154,8 @@ func (e *Engine) start(i, note int, v *voice, level, scale float64) {
 }
 
 func (e *Engine) NoteOff(note int) {
-	if note >= MinNote && note <= MaxNote {
-		i := 2 * (note - MinNote)
+	if note >= e.first && note < e.first+len(e.keys)/2 {
+		i := 2 * (note - e.first)
 		e.keys[i].released = true
 		e.keys[i+1].released = true
 	}
@@ -160,7 +166,7 @@ func (e *Engine) tune(s *strike) {
 	for i, m := range s.v.Modes {
 		s.osc[i].step = cmplx.Rect(1, 2*math.Pi*m.Hz*ratio/e.rate)
 		s.target[i] = 0
-		if i < e.partials {
+		if i < e.partials && m.Hz*ratio < e.rate/2 {
 			oct := math.Log2(m.Hz / s.v.Modes[0].Hz)
 			s.target[i] = e.gains[i] * math.Pow(10, min(18., e.brightness*oct)/20)
 		}

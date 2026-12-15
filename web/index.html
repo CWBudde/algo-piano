@@ -91,7 +91,10 @@
         <label class="voice-choice" for="piano-sound">Sound
           <select id="piano-sound" class="coupling-select">
             <option value="steinway" selected>Steinway B</option>
+            <option value="yamaha-c3">Yamaha C3</option>
             <option value="salamander">Yamaha C5</option>
+            <option value="kawai-grand">Kawai Grand</option>
+            <option value="meta-upright">Meta Upright</option>
           </select>
         </label>
         <div
@@ -297,6 +300,10 @@
       </details>
 
       <footer class="footer">
+        <p>Yamaha C3 fitted from Bengt Nilsson’s
+          <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a>,
+          SFZ by kinwie (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+        </p>
         <p>Yamaha C5 fitted from Alexander Holm’s
           <a href="https://sfzinstruments.github.io/pianos/salamander/">Salamander Grand Piano</a>
           (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).
@@ -310,6 +317,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=copper-1" type="module"></script>
+    <script src="main.js?v=five-pianos-1" type="module"></script>
   </body>
 </html>

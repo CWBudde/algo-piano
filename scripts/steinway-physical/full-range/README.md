@@ -1,7 +1,7 @@
 # Full 88-key physical fits
 
-Eight native banks cover A0–C8 (MIDI 21–108). Each key has three
-excitation layers, at velocities 32, 80 and 127. For Steinway and Yamaha, the measured coefficients
+Ten native banks cover A0–C8 (MIDI 21–108). Each key has three
+excitation layers, at velocities 32, 80 and 127. For Steinway B and Yamaha C5, the measured coefficients
 for C3–B5 are the exact middle octaves from the [web instruments](../../../web/README.md).
 The 52 keys outside that range are new fits. The existing web instruments
 and Compact presets are unchanged.
@@ -9,14 +9,27 @@ and Compact presets are unchanged.
 | Piano | Waveguides | 144 damped modes |
 | --- | --- | --- |
 | Steinway B | [DWG](banks/dwg.json.gz) | [Modal](banks/modal.json.gz) |
+| Headroom Piano (Yamaha C3) | [DWG](banks/dwg-yamaha-c3.json.gz) | [Modal](banks/modal-yamaha-c3.json.gz) |
 | Yamaha C5 | [DWG](banks/dwg-salamander.json.gz) | [Modal](banks/modal-salamander.json.gz) |
 | Kawai Grand | [DWG](banks/dwg-kawai-grand.json.gz) | [Modal](banks/modal-kawai-grand.json.gz) |
 | Meta Upright | [DWG](banks/dwg-meta-upright.json.gz) | [Modal](banks/modal-meta-upright.json.gz) |
 
 Each file is a gzip-compressed JSON object keyed by MIDI number using
 the [physicalfit.Note](../../../internal/physicalfit/bank.go) fields.
-It contains coefficients only. Native builds embed all eight files.
-Web builds retain the original smaller Steinway and Yamaha banks.
+It contains coefficients only. Native builds embed all ten files.
+Web builds embed the original smaller Steinway B and Yamaha C5 banks and
+use C3–B5 from the full Yamaha C3, Kawai and Meta banks.
+
+## Headroom Piano (Yamaha C3)
+
+The native C3 fits derive from [Headroom Piano](https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano/tree/2a7df3f7252227a3484202c1d61bc1bfe352a971)
+by Bengt Nilsson, SFZ mapping by kinwie, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We downmixed the CLOSE recordings at levels 1, 3 and 5 to 48 kHz mono,
+high-pass filtered and trimmed them, then fitted both models to all 88 keys.
+The 30 recorded pitches span MIDI 21–108 in minor thirds. Intervening keys
+use a one-semitone shift from the nearest recording. Mean spectral errors
+were 0.0412 for Modal and 0.1960 for DWG. Mean 1–2 s level errors were
+0.0722 and 0.2131 dB respectively.
 
 ## Kawai Grand and Meta Upright
 

@@ -10,6 +10,8 @@ import (
 	"io/fs"
 	"slices"
 	"sync"
+
+	"github.com/cwbudde/algo-piano/scripts/steinway-physical/full-range"
 )
 
 //go:embed dwg.json.gz modal.json.gz dwg-salamander.json.gz modal-salamander.json.gz
@@ -41,7 +43,15 @@ type instrument struct{ model, sound string }
 type bankSet map[instrument]func() (notes, error)
 type opener func(string) (fs.File, error)
 
-var banks = newBanks(func(name string) (fs.File, error) { return files.Open(name) }, 48, 83)
+var banks = newBanks(openWeb, 48, 83)
+
+func openWeb(name string) (fs.File, error) {
+	f, err := files.Open(name)
+	if err != nil {
+		return fullrange.OpenShared(name)
+	}
+	return f, nil
+}
 
 func newBanks(open opener, first, last int) bankSet {
 	loader := func(model, name string) func() (notes, error) {
@@ -53,11 +63,10 @@ func newBanks(open opener, first, last int) bankSet {
 		{"dwg", "salamander"}:   loader("dwg", "dwg-salamander"),
 		{"modal", "salamander"}: loader("modal", "modal-salamander"),
 	}
-	if first == 21 {
-		for _, sound := range []string{"kawai-grand", "meta-upright"} {
-			for _, model := range []string{"modal", "dwg"} {
-				set[instrument{model, sound}] = loader(model, model+"-"+sound)
-			}
+	// These instruments share the same source bank across builds.
+	for _, sound := range []string{"kawai-grand", "meta-upright", "yamaha-c3"} {
+		for _, model := range []string{"modal", "dwg"} {
+			set[instrument{model, sound}] = loader(model, model+"-"+sound)
 		}
 	}
 	return set
@@ -77,6 +86,11 @@ func read(open opener, model, name string, first, last int) (notes, error) {
 	var b notes
 	if err = json.NewDecoder(z).Decode(&b); err != nil {
 		return nil, err
+	}
+	for n := range b {
+		if n < first || n > last {
+			delete(b, n)
+		}
 	}
 	for n := first; n <= last; n++ {
 		v := b[n]

@@ -9,7 +9,7 @@ import (
 )
 
 func TestPhysicalCalibration(t *testing.T) {
-	for _, sound := range []string{"steinway", "salamander"} {
+	for _, sound := range []string{"steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3"} {
 		t.Run(sound, func(t *testing.T) { checkCalibration(t, sound) })
 	}
 }
@@ -96,7 +96,7 @@ func TestPhysicalEdits(t *testing.T) {
 }
 
 func TestPhysicalRange(t *testing.T) {
-	for _, sound := range []string{"steinway", "salamander"} {
+	for _, sound := range []string{"steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3"} {
 		t.Run(sound, func(t *testing.T) { checkRange(t, sound) })
 	}
 }

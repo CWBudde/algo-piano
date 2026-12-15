@@ -56,24 +56,65 @@ var salamander = sync.OnceValue(func() *bank {
 	return &b
 })
 
+// These banks contain only MIDI 48–83 and the anchors used by those keys.
+//
+//go:embed kawai-grand.json.gz
+var kawaiData []byte
+
+//go:embed meta-upright.json.gz
+var metaData []byte
+
+//go:embed yamaha-c3.json.gz
+var headroomData []byte
+
+func webBank(data []byte) func() *bank {
+	return sync.OnceValue(func() *bank {
+		var packed packedBank
+		decodeBank(data, &packed)
+		var b bank
+		for i, row := range packed.Rows {
+			b[i] = packed.layered(row)
+		}
+		return &b
+	})
+}
+
+var kawai = webBank(kawaiData)
+var meta = webBank(metaData)
+var headroom = webBank(headroomData)
+
 // Preload decodes the fitted banks before the first user gesture.
 func Preload() { steinway(); salamander(); fitted() }
 
 // Select switches fitted voices and returns false for other model names.
 func (e *Engine) Select(name string) bool {
-	var next *bank
+	var next [][3]voice
 	switch name {
 	case "compact":
 	case "steinway":
-		next = steinway()
+		next = steinway()[:]
 	case "salamander":
-		next = salamander()
+		next = salamander()[:]
+	case "kawai-grand":
+		next = kawai()[:]
+	case "meta-upright":
+		next = meta()[:]
+	case "yamaha-c3":
+		next = headroom()[:]
 	default:
 		return false
 	}
-	if e.bank == next {
+	if e.first != MinNote {
+		return false
+	}
+	if (e.bank == nil && next == nil) || (next != nil && e.bank != nil && &e.bank[0] == &next[0]) {
 		return true
 	}
+	e.useBank(next)
+	return true
+}
+
+func (e *Engine) useBank(next [][3]voice) {
 	e.Reset()
 	e.bank = next
 	if next != nil && e.synth == nil {
@@ -86,7 +127,6 @@ func (e *Engine) Select(name string) bool {
 			panic(err)
 		}
 	}
-	return true
 }
 
 // The audition used 26%, 55% and 100% levels. Interpolate power using
