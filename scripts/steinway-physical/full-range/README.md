@@ -1,7 +1,7 @@
 # Full 88-key physical fits
 
-Four offline banks cover A0–C8 (MIDI 21–108). Each key has three
-excitation layers, at velocities 32, 80 and 127. The measured coefficients
+Eight native banks cover A0–C8 (MIDI 21–108). Each key has three
+excitation layers, at velocities 32, 80 and 127. For Steinway and Yamaha, the measured coefficients
 for C3–B5 are the exact middle octaves from the [web instruments](../../../web/README.md).
 The 52 keys outside that range are new fits. The existing web instruments
 and Compact presets are unchanged.
@@ -10,13 +10,39 @@ and Compact presets are unchanged.
 | --- | --- | --- |
 | Steinway B | [DWG](banks/dwg.json.gz) | [Modal](banks/modal.json.gz) |
 | Yamaha C5 | [DWG](banks/dwg-salamander.json.gz) | [Modal](banks/modal-salamander.json.gz) |
+| Kawai Grand | [DWG](banks/dwg-kawai-grand.json.gz) | [Modal](banks/modal-kawai-grand.json.gz) |
+| Meta Upright | [DWG](banks/dwg-meta-upright.json.gz) | [Modal](banks/modal-meta-upright.json.gz) |
 
 Each file is a gzip-compressed JSON object keyed by MIDI number using
 the [physicalfit.Note](../../../internal/physicalfit/bank.go) fields.
-It contains coefficients only. Loading the outer keys requires the wider
-bounds and the rank limit for short DWG kernels in [full_check.py](../full_check.py).
-These changes apply through an offline Go overlay. The default engine
-still loads only its smaller web banks.
+It contains coefficients only. Native builds embed all eight files.
+Web builds retain the original smaller Steinway and Yamaha banks.
+
+## Kawai Grand and Meta Upright
+
+These CC0 instruments were fitted across all 88 keys, including the middle
+octaves. Both used the same solvers and selection criteria described below.
+The input was downmixed to 48 kHz mono with the octave-dependent high-pass
+filter used for Steinway.
+
+* [Versilian Community Sample Library](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Kawai)
+  player sustains use layers 1, 3 and 4, with layer 2 replacing 1 for MIDI
+  21–22. C3 maps to MIDI 60. The fourth partial of the A#-1 recordings
+  was near MIDI 45, so they map to A0. Missing keys use the nearest
+  recording in each layer, transposed by resampling.
+* [Meta Piano v1.0.0](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-piano-v1.0.0)
+  uses layers 1, 3 and 4 on every key, substituting 2 for 1 from C7 upward
+  due to background energy in the quietest takes.
+
+| Piano | Model | Mean spectral error | Mean 1–2 s level error (dB) |
+| --- | --- | ---: | ---: |
+| Kawai Grand | Modal | 0.0603 | 1.0565 |
+| Kawai Grand | DWG | 0.2276 | 0.4866 |
+| Meta Upright | Modal | 0.0767 | 0.2797 |
+| Meta Upright | DWG | 0.2391 | 0.2174 |
+
+The remaining sections and reproduction scripts cover the original
+Steinway B and Yamaha C5 study.
 
 ## Results
 

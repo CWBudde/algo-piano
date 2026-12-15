@@ -1,4 +1,4 @@
-// Package physicalfit holds the measured, dry Steinway B and Yamaha C5 string parameters.
+// Package physicalfit holds the measured, dry piano string parameters.
 // See scripts/steinway-physical for the offline solvers.
 package physicalfit
 
@@ -47,12 +47,20 @@ func newBanks(open opener, first, last int) bankSet {
 	loader := func(model, name string) func() (notes, error) {
 		return sync.OnceValues(func() (notes, error) { return read(open, model, name, first, last) })
 	}
-	return bankSet{
+	set := bankSet{
 		{"dwg", "steinway"}:     loader("dwg", "dwg"),
 		{"modal", "steinway"}:   loader("modal", "modal"),
 		{"dwg", "salamander"}:   loader("dwg", "dwg-salamander"),
 		{"modal", "salamander"}: loader("modal", "modal-salamander"),
 	}
+	if first == 21 {
+		for _, sound := range []string{"kawai-grand", "meta-upright"} {
+			for _, model := range []string{"modal", "dwg"} {
+				set[instrument{model, sound}] = loader(model, model+"-"+sound)
+			}
+		}
+	}
+	return set
 }
 
 func read(open opener, model, name string, first, last int) (notes, error) {

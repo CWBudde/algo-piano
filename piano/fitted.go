@@ -13,14 +13,15 @@ func NewFittedPiano(rate, voices int, p *Params, modes int) (*Piano, error) {
 	return NewFittedPianoWithSound(rate, voices, p, modes, "steinway")
 }
 
-// NewFittedPianoWithSound selects the "steinway" or "salamander" bank.
+// NewFittedPianoWithSound selects "steinway", "salamander", "kawai-grand" or "meta-upright".
+// The latter two use native full-range banks even for a keyboard subset.
 // Native ranges extending beyond C3–B5 select the full A0–C8 calibration.
 // Each engine owns its control-dependent copy of the modal coefficients.
 func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound string) (*Piano, error) {
 	if p == nil || p.MinNote < 21 || p.MaxNote > 108 || p.MinNote > p.MaxNote || rate < 32000 {
 		return nil, fmt.Errorf("the physical fit requires keys in A0–C8 and at least 32 kHz")
 	}
-	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes, p.MinNote < 48 || p.MaxNote > 83)
+	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes, p.MinNote < 48 || p.MaxNote > 83 || sound == "kawai-grand" || sound == "meta-upright")
 	if err != nil {
 		return nil, err
 	}

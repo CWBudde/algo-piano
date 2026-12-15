@@ -9,6 +9,7 @@ import (
 )
 
 //go:embed banks/dwg.json.gz banks/modal.json.gz banks/dwg-salamander.json.gz banks/modal-salamander.json.gz
+//go:embed banks/dwg-kawai-grand.json.gz banks/modal-kawai-grand.json.gz banks/dwg-meta-upright.json.gz banks/modal-meta-upright.json.gz
 var files embed.FS
 
 // Open returns a compressed fit by filename.
