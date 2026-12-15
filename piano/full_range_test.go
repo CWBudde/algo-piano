@@ -10,7 +10,7 @@ import (
 )
 
 // Use the same dry calibration as the offline A0–C8 verification renders.
-func fullRangePiano(t *testing.T, model StringModel, sound string, rate int) *Piano {
+func fullRangePiano(t testing.TB, model StringModel, sound string, rate int) *Piano {
 	t.Helper()
 	p := NewDefaultParams()
 	p.StringModel = model
@@ -110,5 +110,32 @@ func TestFittedReset(t *testing.T) {
 		if allocs := testing.AllocsPerRun(10, p.Reset); allocs != 0 {
 			t.Errorf("%s reset allocations: %g", model, allocs)
 		}
+	}
+}
+
+// BenchmarkFittedModalSustain matches the plugin's two 128-frame chunks at
+// 48 kHz. A 256-frame callback has a 5.33 ms deadline.
+func BenchmarkFittedModalSustain(b *testing.B) {
+	p := fullRangePiano(b, StringModelModal, "steinway", 48000)
+	p.SetSustainPedal(true)
+	var buf [256]float32
+	for _, n := range []int{48, 55, 60, 64, 67, 72} {
+		p.NoteOn(n, 92)
+	}
+	for range 24 {
+		p.ProcessInto(buf[:])
+	}
+	for _, n := range []int{48, 55, 60, 64, 67, 72} {
+		p.NoteOff(n)
+	}
+	if groups := len(p.ringing.bank.activeNotes); groups != 88 {
+		b.Fatalf("only %d groups enrolled", groups)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		p.SetSustainPedal(true)
+		p.ProcessInto(buf[:])
+		p.ProcessInto(buf[:])
 	}
 }

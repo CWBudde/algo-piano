@@ -79,7 +79,7 @@ func (sb *StringBank) calibrate(p *Params) {
 		}
 		g.fillShapeVector(g.shapeRes, modalResonanceStrikePos)
 		g.fillShapeVector(g.shapeCoup, modalCouplingStrikePos)
-		if vectorAvailable() && len(g.order)%(4*len(g.gains)) == 0 {
+		if len(g.order)%len(g.gains) == 0 && vectorAvailable(len(g.order)/len(g.gains)) {
 			// The vector kernel owns the group storage directly. Reuse the
 			// otherwise idle accumulator for precomputed resonance weights.
 			sb.modalArena = nil

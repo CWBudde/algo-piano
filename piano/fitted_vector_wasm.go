@@ -7,7 +7,7 @@ import "unsafe"
 //go:wasmimport piano available
 func vectorPresent() uint32
 
-func vectorAvailable() bool { return vectorPresent() != 0 }
+func vectorAvailable(width int) bool { return width%4 == 0 && vectorPresent() != 0 }
 
 //go:wasmimport piano advance
 func vectorAdvance(buf unsafe.Pointer, n, strings uint32, gains, out unsafe.Pointer, cross, bridge, drive float32) float32

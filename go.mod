@@ -17,5 +17,5 @@ require (
 require (
 	github.com/cwbudde/qmc v0.2.0
 	github.com/go-audio/riff v1.0.0 // indirect
-	golang.org/x/sys v0.40.0 // indirect
+	golang.org/x/sys v0.40.0
 )
