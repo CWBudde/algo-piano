@@ -1,0 +1,116 @@
+package piano
+
+import "simd/archsimd"
+
+type axisVector struct {
+	a, b  [4]float32
+	x, y  [6][4]float32
+	ready bool
+}
+
+func (v *axisVector) init(h *RingingStringGroup) {
+	*v = axisVector{}
+	if len(h.strings) != 3 {
+		return
+	}
+	for i, s := range h.strings {
+		if !s.thiran || s.dispersionAPA == 0 {
+			return
+		}
+		v.a[i], v.b[i] = s.dispersionAPA, s.dispersionAPB
+	}
+	v.ready = true
+}
+
+// One lane per string. Retain all six allpass states in lane order.
+func (v *axisVector) disperse(u *[4]float32) {
+	a, b, z := archsimd.LoadFloat32x4(&v.a), archsimd.LoadFloat32x4(&v.b), archsimd.LoadFloat32x4(u)
+	for i := range v.x {
+		y := b.Mul(z).Add(archsimd.LoadFloat32x4(&v.x[i]))
+		archsimd.LoadFloat32x4(&v.y[i]).Add(a.Mul(z.Sub(y))).Store(&v.x[i])
+		z.Sub(b.Mul(y)).Store(&v.y[i])
+		z = y
+	}
+	z.Store(u)
+}
+
+// Both delay lines have the same length and clock. The primary cursor
+// already advanced. Read and write the auxiliary line using that cursor.
+func fastExchange(g *RingingStringGroup) {
+	h := g.secondAxis
+	if g.cpuGate && !g.axisLive {
+		g.axisLive = g.keyDown
+		for _, s := range g.strings {
+			pos := s.writePos - 1
+			if pos < 0 {
+				pos += len(s.delayLine)
+			}
+			a := s.delayLine[pos]
+			if a > 1e-5 || a < -1e-5 {
+				g.axisLive = true
+				break
+			}
+		}
+		if !g.axisLive {
+			// Keep the leading loss term. Only the return from the quiet axis is omitted.
+			for i, s := range g.strings {
+				pos := s.writePos - 1
+				if pos < 0 {
+					pos += len(s.delayLine)
+				}
+				s.delayLine[pos] -= g.exchangeFraction[i] * s.delayLine[pos]
+			}
+			return
+		}
+	}
+	var input [4]float32
+	for i, s := range g.strings {
+		v := h.strings[i]
+		pos := s.writePos + delayHeadroom - 1
+		if pos >= len(v.delayLine) {
+			pos -= len(v.delayLine)
+		}
+		x := v.delayLine[pos]
+		y := v.phaseX + v.phaseA*(x-v.phaseY)
+		v.phaseX, v.phaseY = x, y
+		input[i] = y
+	}
+	vec := g.cpuVector && g.vec.ready
+	if vec {
+		g.vec.disperse(&input)
+	}
+	for i, s := range g.strings {
+		v := h.strings[i]
+		pos := s.writePos - 1
+		if pos < 0 {
+			pos += len(s.delayLine)
+		}
+		a := s.delayLine[pos]
+		b := input[i]
+		if !vec {
+			b = v.processDispersion(b)
+		}
+		b = v.processDCBlock(v.processLoopLoss(b))
+		delta := g.exchangeFraction[i] * (a - b)
+		s.delayLine[pos], v.delayLine[pos] = a-delta, b+delta
+	}
+}
+
+// Only re-arm when the engine itself retires the damped group. Do not
+// interpret a quiet beat minimum as the end of a held note.
+func (g *RingingStringGroup) retireAxis() {
+	if !g.cpuGate || !g.axisLive || g.secondAxis == nil {
+		return
+	}
+	g.axisLive = false
+	h := g.secondAxis
+	for _, s := range h.strings {
+		clear(s.delayLine)
+		s.phaseX, s.phaseY, s.loopState, s.shelfState = 0, 0, 0, 0
+		s.dcBlockX1, s.dcBlockY1 = 0, 0
+		clear(s.dispersionAPX[:])
+		clear(s.dispersionAPY[:])
+		s.dispersionX1, s.dispersionX2, s.dispersionY1, s.dispersionY2 = 0, 0, 0, 0
+	}
+	g.vec.init(h)
+}

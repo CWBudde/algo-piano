@@ -1,0 +1,59 @@
+package piano
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestCPUHeld(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(os.Getenv("D"), "refined.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys map[int]*testKey
+	if err = json.Unmarshal(raw, &keys); err != nil {
+		t.Fatal(err)
+	}
+	for n, v := range keys {
+		if v.Rate == 0 {
+			continue
+		}
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			t.Parallel()
+			for _, sr := range []int{44100, 48000} {
+				p := GlobalStudy(n, sr, "dwg", &v.Key)
+				g := p.ringing.bank.groups[n]
+				connectAxes(g, v.Rate, v.Loss)
+				// CPU_MODE
+				for _, vel := range []int{32, 80, 127} {
+					p.Reset()
+					p.NoteOn(n, vel)
+					digest := sha256.New()
+					var buf [256]float32
+					var data [512]byte
+					peak := 0.
+					for j := 0; j < 12*sr; j += 128 {
+						count := min(128, 12*sr-j)
+						p.ProcessInto(buf[:2*count])
+						for k := range count {
+							x := buf[k*2]
+							peak = max(peak, math.Abs(float64(x)))
+							binary.LittleEndian.PutUint32(data[4*k:], math.Float32bits(x))
+						}
+						digest.Write(data[:4*count])
+					}
+					if !(peak > 0 && peak < 1) {
+						t.Fatalf("invalid peak %g", peak)
+					}
+					t.Logf("held,%d,%d,%d,%x", n, sr, vel, digest.Sum(nil))
+				}
+			}
+		})
+	}
+}

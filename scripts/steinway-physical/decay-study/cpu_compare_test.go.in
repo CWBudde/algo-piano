@@ -1,0 +1,153 @@
+package piano
+
+import (
+	"fmt"
+	"math"
+	"testing"
+)
+
+func setCPU(p *Piano, mode string) {
+	for n := 21; n <= 108; n++ {
+		g := p.ringing.bank.groups[n]
+		g.cpuFast = mode != "indexed"
+		g.cpuVector = mode == "simd" || mode == "both"
+		g.cpuGate = mode == "gate" || mode == "both"
+	}
+}
+func BenchmarkCPU(b *testing.B) {
+	for _, ped := range []bool{false, true} {
+		for _, size := range []int{2, 16, 24} {
+			for _, mode := range []string{"indexed", "fused", "simd", "gate", "both"} {
+				b.Run(fmt.Sprintf("%t/%02d/%s", ped, size, mode), func(b *testing.B) {
+					p := keyboard(b, 48000, "refined")
+					setCPU(p, mode)
+					p.SetSustainPedal(ped)
+					for _, n := range []int{65, 76, 36, 48, 55, 60, 64, 72, 43, 52, 59, 62, 67, 69, 71, 74, 26, 40, 44, 57, 61, 70, 78, 81}[:size] {
+						p.NoteOn(n, 38)
+					}
+					var buf [256]float32
+					for range 5 {
+						p.ProcessInto(buf[:])
+					}
+					b.ReportAllocs()
+					b.ResetTimer()
+					for i := 0; i < b.N; i++ {
+						p.ProcessInto(buf[:])
+					}
+					b.StopTimer()
+					live := 0
+					for _, n := range p.ringing.bank.activeNotes {
+						g := p.ringing.bank.groups[n]
+						if g.secondAxis != nil && (!g.cpuGate || g.axisLive) {
+							live++
+						}
+					}
+					b.ReportMetric(float64(live), "axes")
+				})
+			}
+		}
+	}
+}
+func TestCPUCompare(t *testing.T) {
+	for _, rate := range []int{44100, 48000} {
+		t.Run(fmt.Sprint(rate), func(t *testing.T) {
+			t.Parallel()
+			modes := []string{"indexed", "fused", "simd", "gate", "both"}
+			pp := make([]*Piano, len(modes))
+			for i, mode := range modes {
+				pp[i] = keyboard(t, rate, "refined")
+				setCPU(pp[i], mode)
+			}
+			count := 0
+			for _, g := range pp[2].ringing.bank.groups {
+				if g != nil && g.secondAxis != nil && g.vec.ready {
+					count++
+				}
+			}
+			t.Logf("SIMD eligible %d", count)
+			if count == 0 {
+				t.Fatal("no SIMD")
+			}
+			var buf [5][256]float32
+			for _, ped := range []float32{0, .5, 1} {
+				var e, peak [5]float64
+				for _, p := range pp {
+					p.Reset()
+					p.SetSustainPedalAmount(ped)
+				}
+				for block := 0; block < 1100; block++ {
+					for i, p := range pp {
+						switch block {
+						case 0:
+							for _, n := range []int{21, 32, 55, 64, 65, 76, 85} {
+								p.NoteOn(n, 55)
+							}
+						case 130:
+							for _, n := range []int{21, 32, 55, 64, 65, 76, 85} {
+								p.NoteOff(n)
+							}
+						case 430:
+							for _, n := range []int{26, 52, 58, 66, 79, 87} {
+								p.NoteOn(n, 75)
+							}
+						case 510:
+							p.NoteOn(66, 48)
+							p.NoteOn(79, 35)
+						case 660:
+							for _, n := range []int{26, 52, 58, 66, 79, 87} {
+								p.NoteOff(n)
+							}
+						case 800:
+							p.SetSustainPedal(false)
+						}
+						p.ProcessInto(buf[i][:])
+						for j, v := range buf[i] {
+							diff := float64(v)
+							if i > 0 {
+								diff -= float64(buf[0][j])
+							}
+							e[i] += diff * diff
+							peak[i] = max(peak[i], math.Abs(diff))
+						}
+					}
+				}
+				for i := 1; i < len(modes); i++ {
+					t.Logf("compare,%d,%.1f,%s,%.3f,%.9g", rate, ped, modes[i], 10*math.Log10(e[i]/e[0]), peak[i])
+					if !(e[0] > 0 && peak[0] < 1 && e[i] < e[0]*1e-8) || (i < 3 && peak[i] != 0) {
+						t.Errorf("difference %s", modes[i])
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestCPURearm(t *testing.T) {
+	p := keyboard(t, 48000, "refined")
+	setCPU(p, "both")
+	g := p.ringing.bank.groups[65]
+	var buf [256]float32
+	for range 2 {
+		p.NoteOn(65, 80)
+		for range 75 {
+			p.ProcessInto(buf[:])
+		}
+		if !g.axisLive {
+			t.Fatal("strike did not enable secondary motion")
+		}
+		p.NoteOff(65)
+		for range 800 {
+			p.ProcessInto(buf[:])
+		}
+		if g.axisLive || g.active {
+			t.Fatal("released key failed to retire")
+		}
+		for _, s := range g.secondAxis.strings {
+			for _, v := range s.delayLine {
+				if v != 0 {
+					t.Fatal("old tail retained")
+				}
+			}
+		}
+	}
+}
