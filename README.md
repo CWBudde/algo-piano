@@ -1,6 +1,9 @@
 # algo-piano
 
-A physically-modeled piano synthesizer written in Go, using digital waveguide synthesis and commuted convolution.
+A Go piano synthesizer with three models (Compact, Modal and digital waveguide)
+and five fitted pianos. Each model synthesizes notes from fitted parameters.
+
+[Compare the models](docs/README.md) · [What we learned from chords](docs/chords.md)
 
 ## Quick Start
 
@@ -60,17 +63,15 @@ See [web/README.md](web/README.md) for web demo details.
 
 ```
 algo-piano/
-├── cmd/
-│   ├── piano-render/    # Offline WAV renderer
-│   └── piano-play/      # (TODO) Realtime playback
-├── piano/               # Public engine API
-├── dsp/                 # DSP utilities and WAV I/O
-├── conv/                # Partitioned convolution (TODO)
-├── preset/              # Preset schema + JSON loader
-├── assets/
-│   ├── ir/              # Impulse responses (TODO)
-│   └── presets/         # Preset files
-└── examples/            # Example code (TODO)
+├── cmd/                 # Renderers, fitting tools and WebAssembly entry point
+├── piano/               # Physical engine and public API
+├── compact/             # Compact synthesis and native banks
+├── internal/physicalfit/ # Fitted physical bank loader
+├── preset/              # Preset schema and JSON loader
+├── assets/              # Impulse responses and presets
+├── scripts/             # Fitting studies and build scripts
+├── web/                 # Browser demo
+└── docs/                # Model guide and experiment reports
 ```
 
 ### Preset controls

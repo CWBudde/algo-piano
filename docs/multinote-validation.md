@@ -1,5 +1,7 @@
 # Multi-note validation
 
+This study covers isolated Yamaha C5 notes. The later [triad study](chords.md) tests simultaneous strikes on three acoustic uprights.
+
 We used [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
 by Alexander Holm (Yamaha C5, SFZ mapping by kinwie), licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

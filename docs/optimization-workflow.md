@@ -1,5 +1,7 @@
 # Optimization Workflow: Systematic Piano Fitting
 
+This workflow optimizes shared presets and impulse responses against a reference. For per-key fits and chord tests, see the [model guide](README.md#how-the-fits-evolved).
+
 ## Goal
 
 Get progressively closer to a reference recording without regressions, using alternating optimization stages with different knob groups via the unified `piano-fit` tool.
