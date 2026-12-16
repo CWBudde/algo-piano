@@ -28,6 +28,7 @@ let reverbAmount = 20;
 let reverbRoomSize = 72;
 let noteVelocity = 96;
 const physicalVoices = {};
+let bridgeMode = "parallel";
 let stringModel = 'compact';
 let pianoSound = 'steinway';
 const velocityCurve = {
@@ -98,7 +99,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=room-size-1'),
+            fetch('dist/piano.wasm?v=bridge-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -234,7 +235,7 @@ function setStringModel(next, sound = pianoSound) {
     const soundSelect = document.getElementById('piano-sound');
     const voice = physicalVoices[next];
     const changed = next !== stringModel;
-    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound)) {
+    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridgeMode)) {
         select.value = stringModel;
         soundSelect.value = pianoSound;
         updateStatus('Error: Could not select the requested piano.');
@@ -253,7 +254,11 @@ function setStringModel(next, sound = pianoSound) {
     document.getElementById('physical-parameters').hidden = compact;
     if (voice) {
         if (changed) showPhysicalParameters(voice);
-        setCouplingMode(voice.coupling);
+        const parallel = bridgeMode === 'parallel';
+        if (parallel) setCouplingMode(voice.coupling);
+        for (const id of ['coupling-mode', 'unison_crossfeed', 'bridge_coupling', 'coupling_amount', 'resonance_gain']) {
+            document.getElementById(id).disabled = !parallel;
+        }
     }
     if (!audioReady) return true;
     if (compact) {
@@ -675,6 +680,16 @@ function attachKeyboardListeners() {
         pushOutputToEngine();
     });
 
+    const bridgeSelect = document.getElementById('bridge-mode');
+    bridgeSelect.value = bridgeMode;
+    bridgeSelect.addEventListener('change', () => {
+        const previous = bridgeMode;
+        bridgeMode = bridgeSelect.value;
+        releaseAll();
+        if (!setStringModel(stringModel)) {
+            bridgeSelect.value = bridgeMode = previous;
+        }
+    });
     couplingModeSelect.addEventListener('change', () => setCouplingMode(couplingModeSelect.value));
     function changeVoice() {
         releaseAll();

@@ -145,7 +145,13 @@
           <h2 id="tone-heading">Compact · Steinway B</h2>
           <div class="control-stack" id="compact-controls"></div>
           <div class="control-stack" id="physical-controls" hidden>
-            <label for="coupling-mode">Coupling</label>
+            <label for="bridge-mode">Bridge</label>
+            <select id="bridge-mode" class="coupling-select">
+              <option value="uncoupled">Uncoupled</option>
+              <option value="parallel" selected>Parallel</option>
+              <option value="passive">Physical · experimental</option>
+            </select>
+            <label for="coupling-mode">Interval coupling</label>
             <select id="coupling-mode" class="coupling-select">
               <option value="off">Off</option>
               <option value="static" selected>Static</option>
@@ -332,6 +338,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=room-size-1" type="module"></script>
+    <script src="main.js?v=bridge-1" type="module"></script>
   </body>
 </html>

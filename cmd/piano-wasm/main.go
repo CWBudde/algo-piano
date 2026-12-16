@@ -227,7 +227,11 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	if len(args) > 1 {
 		overrides = args[1].String()
 	}
-	next, err := webvoice.New(webRate, name, sound, overrides)
+	bridge := piano.BridgeParallel
+	if len(args) > 3 {
+		bridge = piano.BridgeMode(args[3].String())
+	}
+	next, err := webvoice.NewWithBridge(webRate, name, sound, overrides, bridge)
 	if err != nil {
 		println("cannot select model:", err.Error())
 		return false

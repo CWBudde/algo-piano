@@ -56,6 +56,11 @@ func Defaults(model string) (string, error) {
 }
 
 func New(rate int, model, sound, overrides string) (*piano.Piano, error) {
+	return NewWithBridge(rate, model, sound, overrides, piano.BridgeParallel)
+}
+
+// NewWithBridge selects an experimental fitted bridge at construction.
+func NewWithBridge(rate int, model, sound, overrides string, bridge piano.BridgeMode) (*piano.Piano, error) {
 	f, err := profile(model)
 	if err != nil {
 		return nil, err
@@ -75,6 +80,7 @@ func New(rate int, model, sound, overrides string) (*piano.Piano, error) {
 	}
 	p.MinNote, p.MaxNote = compact.MinNote, compact.MaxNote
 	p.ResonanceEnabled = true
+	p.BridgeMode = bridge
 	for n := p.MinNote; n <= p.MaxNote; n++ {
 		p.PerNote[n] = &piano.NoteParams{StrikePosition: .119}
 	}

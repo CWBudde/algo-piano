@@ -247,3 +247,13 @@ response for DWG and Modal through `wasmLoadIR` and `wasmSetIRMix`.
 ## Live Demo
 
 https://cwbudde.github.io/algo-piano/
+
+### Experimental bridge comparison
+
+Select DWG or Modal. Bridge defaults to Parallel. Choose Physical to
+connect the vibrating strings through the shared passive soundboard,
+or Uncoupled to isolate them. Switching releases notes and retains
+the selected instrument and controls. Interval coupling, unison
+crossfeed, legacy bridge coupling and resonance gain apply only in
+Parallel. For measured results and listening files see the
+[bridge study](../scripts/bridge-study/).
