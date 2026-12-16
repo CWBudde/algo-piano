@@ -1,0 +1,47 @@
+package main
+
+// contrastOffsets maps the square to the entire projection of the old
+// three-coordinate box onto the zero-sum plane. On each ray the feasible
+// extent ends when some pair reaches its maximum difference. This preserves
+// all old ratios, without a common log gain for CMA-ES to rediscover.
+func contrastOffsets(a, b float64, radius [3]float64) [3]float64 {
+	v := [3]float64{a + b/math.Sqrt(3), -a + b/math.Sqrt(3), -2 * b / math.Sqrt(3)}
+	norm := max(math.Abs(a), math.Abs(b))
+	if norm == 0 {
+		return v
+	}
+	var distance float64
+	for i, x := range v {
+		j := (i + 1) % 3
+		distance = max(distance, math.Abs(x-v[j])/(radius[i]+radius[j]))
+	}
+	for i := range v {
+		v[i] *= norm / distance
+	}
+	return v
+}
+
+// Resolve a common tuning and two relative offsets in units of the old
+// common shift. With offsets fixed, all three local ranges must admit the
+// same residual translation. Add that interval to the shared [-1,1].
+func tuningShifts(n int, loops [3][4]float64, center, a, b float64) [3]float64 {
+	var limit, radius [3]float64
+	for j, p := range loops {
+		limit[j] = min(21., .006*p[0])
+		if n >= 107 {
+			limit[j] = 49
+		}
+		radius[j] = min(8., .002*p[0]) / limit[j]
+	}
+	v := contrastOffsets(a, b, radius)
+	lo, hi := math.Inf(-1), math.Inf(1)
+	for j, r := range radius {
+		lo = max(lo, -r-v[j])
+		hi = min(hi, r-v[j])
+	}
+	shift := (hi+lo)/2 + center*(1+(hi-lo)/2)
+	for j := range v {
+		v[j] = (v[j] + shift) * limit[j]
+	}
+	return v
+}

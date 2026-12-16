@@ -1,0 +1,37 @@
+// Stream isolated left-channel float32 samples to the analysis process.
+package main
+
+import (
+	"encoding/binary"
+	"os"
+
+	"github.com/cwbudde/algo-piano/internal/webvoice"
+)
+
+func main() {
+	for _, sound := range os.Args[1:] {
+		for _, model := range []string{"dwg", "modal"} {
+			p, err := webvoice.New(48000, model, sound, "{}")
+			if err != nil {
+				panic(err)
+			}
+			var stereo [256]float32
+			var mono [19200]float32
+			for note := 21; note <= 108; note++ {
+				for _, v := range []int{32, 56, 80, 104, 127} {
+					p.Reset()
+					p.NoteOn(note, v)
+					for start := 0; start < len(mono); start += 128 {
+						p.ProcessInto(stereo[:])
+						for i := range 128 {
+							mono[start+i] = stereo[2*i]
+						}
+					}
+					if err := binary.Write(os.Stdout, binary.LittleEndian, mono[:]); err != nil {
+						panic(err)
+					}
+				}
+			}
+		}
+	}
+}

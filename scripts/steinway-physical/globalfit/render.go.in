@@ -1,0 +1,74 @@
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"os"
+	"sync"
+
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
+	"github.com/cwbudde/algo-piano/piano"
+)
+
+type Job struct {
+	Note, Rate, Samples int
+	Model               string
+	Key                 physicalfit.Note
+	Vel                 []int
+	RMS                 bool
+}
+
+func render(job *Job) []float32 {
+	n := job.Note
+	p := piano.GlobalStudy(n, job.Rate, job.Model, &job.Key)
+	var y [256]float32
+	var out []float32
+	for _, vel := range job.Vel {
+		p.Reset()
+		p.NoteOn(n, vel)
+		var power, peak float64
+		for i := 0; i < job.Samples; i += 128 {
+			p.ProcessInto(y[:])
+			for j := range min(128, job.Samples-i) {
+				a := y[j*2]
+				if job.RMS {
+					power += float64(a) * float64(a)
+					peak = max(peak, float64(a), -float64(a))
+				} else {
+					out = append(out, a)
+				}
+			}
+		}
+		if job.RMS {
+			out = append(out, float32(power/float64(job.Samples)), float32(peak))
+		}
+	}
+	return out
+}
+
+func main() {
+	var jobs []Job
+	if err := json.NewDecoder(os.Stdin).Decode(&jobs); err != nil {
+		panic(err)
+	}
+	results := make([][]float32, len(jobs))
+	var wg sync.WaitGroup
+	ch := make(chan int)
+	for range 3 {
+		wg.Go(func() {
+			for i := range ch {
+				results[i] = render(&jobs[i])
+			}
+		})
+	}
+	for i := range jobs {
+		ch <- i
+	}
+	close(ch)
+	wg.Wait()
+	for _, r := range results {
+		if err := binary.Write(os.Stdout, binary.LittleEndian, r); err != nil {
+			panic(err)
+		}
+	}
+}

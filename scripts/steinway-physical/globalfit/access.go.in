@@ -1,0 +1,21 @@
+package piano
+
+import "github.com/cwbudde/algo-piano/internal/physicalfit"
+
+func GlobalStudy(n, rate int, model string, v *physicalfit.Note) *Piano {
+	p := NewDefaultParams()
+	p.StringModel = StringModel(model)
+	p.fit = map[int]*physicalfit.Note{n: v}
+	p.MinNote, p.MaxNote = n, n
+	p.UnisonCrossfeed, p.BridgeCoupling = .0001, .004
+	if model == "modal" {
+		p.UnisonCrossfeed, p.BridgeCoupling = .000002, .000002
+	}
+	p.ModalGainExponent = .5
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	p.RoomWetMix = 0
+	p.Limiter.Enabled = false
+	p.PerNote[n] = &NoteParams{StrikePosition: .119}
+	return NewPiano(rate, 16, p)
+}

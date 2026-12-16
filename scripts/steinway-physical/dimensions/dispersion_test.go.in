@@ -1,0 +1,35 @@
+package piano
+
+import (
+	"testing"
+
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
+)
+
+func TestBankDispersionAudit(t *testing.T) {
+	for _, sound := range []string{"steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3"} {
+		p := NewDefaultParams()
+		p.MinNote, p.MaxNote = 21, 108
+		p.StringModel = StringModelDWG
+		var err error
+		p.fit, err = physicalfit.Bank("dwg", sound, 144, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var counts [4]int
+		a, b := NewStringBank(44100, p), NewStringBank(48000, p)
+		for n := 21; n <= 108; n++ {
+			for j := range 3 {
+				flags := 0
+				if a.groups[n].strings[j].dispersionAPA == 0 {
+					flags += 1
+				}
+				if b.groups[n].strings[j].dispersionAPA == 0 {
+					flags += 2
+				}
+				counts[flags]++
+			}
+		}
+		t.Log(sound, "no six-section dispersion at 44100, 48000, both", counts[1]+counts[3], counts[2]+counts[3], counts[3])
+	}
+}

@@ -1,0 +1,176 @@
+package piano
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
+)
+
+// Run isolated strikes on a single-key bank, as in the fitting sweep.
+// For equal-polyphony timing, substitute all refits into a full instrument.
+func capacityInstrument(t *testing.T, modes, rate int, notes []int) *Piano {
+	t.Helper()
+	p := NewDefaultParams()
+	p.StringModel = StringModelModal
+	p.UnisonCrossfeed, p.BridgeCoupling = .000002, .000002
+	p.ModalGainExponent = .5
+	p.ResonanceGain = .00003
+	p.ResonanceEnabled = true
+	p.RoomWetMix = 0
+	if len(notes) == 1 {
+		p.MinNote, p.MaxNote = notes[0], notes[0]
+		p.fit = make(map[int]*physicalfit.Note)
+	} else {
+		var err error
+		p.fit, err = physicalfit.Bank("modal", "meta-upright", modes, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for n := p.MinNote; n <= p.MaxNote; n++ {
+		p.PerNote[n] = &NoteParams{StrikePosition: .119}
+	}
+	for _, n := range notes {
+		data, err := os.ReadFile(filepath.Join(os.Getenv("D"), strconv.Itoa(modes), strconv.Itoa(n), "aligned.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b map[int]*physicalfit.Note
+		if err := json.Unmarshal(data, &b); err != nil {
+			t.Fatal(err)
+		}
+		if len(b) != 1 || b[n] == nil || len(b[n].Poles) != modes {
+			t.Fatal("wrong fit", modes, n)
+		}
+		p.fit[n] = b[n]
+	}
+	return NewPiano(rate, 16, p)
+}
+
+func TestModalCapacity(t *testing.T) {
+	var notes []int
+	for _, s := range strings.Fields(os.Getenv("NOTES")) {
+		n, err := strconv.Atoi(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		notes = append(notes, n)
+	}
+	if len(notes) != 14 {
+		t.Fatal("expected 14 notes")
+	}
+	var buf [256]float32
+	sizes := []int{48, 96, 144}
+	for _, m := range sizes {
+		minRise, maxError := math.Inf(1), 0.
+		for _, n := range notes {
+			for _, rate := range []int{44100, 48000} {
+				p := capacityInstrument(t, m, rate, []int{n})
+				prev := -200.
+				for v := 1; v <= 127; v++ {
+					p.Reset()
+					p.NoteOn(n, v)
+					target, anchor := map[int]float64{32: .26, 80: .55, 127: 1}[v]
+					length := rate / 5
+					if rate == 48000 && (anchor || v == 56 && n < 96) {
+						length = rate * 2
+					}
+					var power float64
+					var samples []float32
+					if length > rate/5 {
+						samples = make([]float32, length)
+					}
+					for i := 0; i < length; i += 128 {
+						p.ProcessInto(buf[:])
+						for j := range min(128, length-i) {
+							x := buf[j*2]
+							if i+j < rate/5 {
+								power += float64(x) * float64(x)
+							}
+							if samples != nil {
+								samples[i+j] = x
+							}
+						}
+					}
+					db := 10 * math.Log10(power/float64(rate/5))
+					minRise = min(minRise, db-prev)
+					if !(db > prev) {
+						t.Errorf("non-monotone %d modes, note %d rate %d velocity %d", m, n, rate, v)
+					}
+					prev = db
+					if samples != nil {
+						if anchor {
+							maxError = max(maxError, math.Abs(db-20*math.Log10(target*3000/32768)))
+						}
+						f, err := os.Create(filepath.Join(os.Getenv("D"), fmt.Sprintf("%d/%d/%d.f32", m, n, v)))
+						if err != nil {
+							t.Fatal(err)
+						}
+						if err := binary.Write(f, binary.LittleEndian, samples); err != nil {
+							t.Fatal(err)
+						}
+						if err := f.Close(); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+			}
+		}
+		t.Log("modes", m, "min rise dB", minRise, "max anchor dB", maxError)
+		if !(maxError < .25) {
+			t.Error("anchor outside tolerance")
+		}
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	cpu := func() int64 {
+		var usage syscall.Rusage
+		if err := syscall.Getrusage(syscall.RUSAGE_THREAD, &usage); err != nil {
+			t.Fatal(err)
+		}
+		return usage.Utime.Nano() + usage.Stime.Nano()
+	}
+	instruments := make(map[int]*Piano)
+	elapsed := make(map[int][]float64)
+	for _, m := range sizes {
+		instruments[m] = capacityInstrument(t, m, 48000, notes)
+	}
+	for iter := range 10 {
+		for j := range sizes {
+			m := sizes[(iter+j)%len(sizes)]
+			p := instruments[m]
+			p.Reset()
+			for _, n := range notes {
+				if n < 96 {
+					p.NoteOn(n, 80)
+				}
+			}
+			for range 24 {
+				p.ProcessInto(buf[:])
+			}
+			start := cpu()
+			for range 375 {
+				p.ProcessInto(buf[:])
+			}
+			ms := float64(cpu()-start) / 1e6
+			if iter > 0 {
+				elapsed[m] = append(elapsed[m], ms)
+			}
+		}
+	}
+	for _, m := range sizes {
+		slices.Sort(elapsed[m])
+		t.Log("modes", m, "12 notes CPU ms per second", elapsed[m])
+	}
+}

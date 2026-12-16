@@ -1,6 +1,8 @@
-"""Apply the extended fitting pass after full_dwg.py and full_modal.py."""
-from pathlib import Path
+#!/usr/bin/env python3
+"""Apply the extended fit. DWG_CONTRASTS=1 enables the reduced DWG search."""
+import os
 import subprocess
+from pathlib import Path
 
 
 def change(s, before, after):
@@ -56,4 +58,24 @@ s = s[:i] + """
                 }
             }
             """ + s[j:]
+if os.environ.get("DWG_CONTRASTS") == "1":
+    s = change(s, "NewDefaultConfig(18)", "NewDefaultConfig(15)")
+    s = change(s, "make([]float64, 18)", "make([]float64, 15)")
+    s = change(s, "gain := math.Exp(2*x[9+3*l+j])", """
+                    g := contrastOffsets(x[9+2*l], x[10+2*l], [3]float64{2,2,2})
+                    gain := math.Exp(g[j])""")
+    # Anchor FFT scores discard absolute scale. Fix it before blending, then
+    # refresh orientations and regenerate both rate-specific gain tables.
+    start = head.index("for l := range 2 {", head.index("func spatial()"))
+    end = head.index("for vel := 1;", start)
+    s = change(s, "clear(v.Adjust44[:])", """
+        clear(v.Adjust44[:])
+        for l, vel := range velocities {
+            r := rms(render(vel, 9600))
+            if !(r > 0) || math.IsInf(r,0) {panic("invalid anchor level")}
+            for i := range v.Force[l] {v.Force[l][i] *= levels[l]/r}
+        }
+        """ + head[start:end])
+    helper = Path(__file__).with_name("contrasts") / "coordinates.go.in"
+    s += helper.read_text().removeprefix("package main")
 write(p, head+s)
