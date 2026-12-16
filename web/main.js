@@ -1,7 +1,8 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
 import { createDemo } from './demo.js?v=bass-1';
-import { createSpectrum } from './spectrum.js?v=3';
+import { createSpectrum } from './spectrum.js?v=4';
+import { renderModel } from './model-diagram.js?v=1';
 
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;
@@ -26,7 +27,6 @@ let limiterEnabled = true;
 let reverbEnabled = false;
 let reverbAmount = 20;
 let reverbRoomSize = 72;
-let noteVelocity = 96;
 const physicalVoices = {};
 let bridgeMode = "parallel";
 let stringModel = 'compact';
@@ -38,8 +38,37 @@ const velocityCurve = {
     exponent: 1.7,
     floor: 0.0
 };
+const KEYBOARD_STORAGE = 'algo-piano.keyboard';
+const keyboardSettings = loadKeyboardSettings();
 const RENDER_CHUNK_FRAMES = 128;
 const SCRIPT_BUFFER_SIZE = 256;
+
+// Storage may be blocked or hold values from another version.
+function loadKeyboardSettings() {
+    let saved;
+    try {
+        saved = JSON.parse(localStorage.getItem(KEYBOARD_STORAGE));
+    } catch {
+        // Use the defaults.
+    }
+    const pick = (value, choices, fallback) => choices.includes(value) ? value : fallback;
+    const velocity = saved?.velocity;
+    return {
+        range: pick(saved?.range, ['auto', '2', '3'], 'auto'),
+        octave: pick(saved?.octave, [3, 4, 5], 4),
+        velocity: Number.isInteger(velocity) && velocity >= 1 && velocity <= 127 ? velocity : 96,
+        labels: pick(saved?.labels, ['keys', 'notes', 'off'], 'keys')
+    };
+}
+
+function saveKeyboardSetting(name, value) {
+    keyboardSettings[name] = value;
+    try {
+        localStorage.setItem(KEYBOARD_STORAGE, JSON.stringify(keyboardSettings));
+    } catch {
+        // The setting still applies until reload.
+    }
+}
 
 function normalizeVelocityCurveMode(mode) {
     const normalized = String(mode || '').trim().toLowerCase();
@@ -237,6 +266,24 @@ function setCouplingMode(mode) {
         voice.coupling = mode;
     }
     document.getElementById('coupling-mode').value = voice.coupling;
+    updateModelView();
+}
+
+function updateModelView() {
+    const rhodes = pianoSound === 'rhodes';
+    const voice = (rhodes ? rhodesVoices : physicalVoices)[stringModel];
+    const values = { ...voice?.defaults, ...voice?.overrides };
+    renderModel(document.getElementById('model-view'), document.getElementById('tone-heading').textContent, {
+        model: stringModel,
+        rhodes,
+        bridge: bridgeMode,
+        coupling: values.coupling_amount === 0 ? 'off' : voice?.coupling,
+        resonance: values.resonance_gain > 0,
+        modes: values.modal_modes,
+        partials: compactValues.partials,
+        reverb: reverbEnabled,
+        limiter: limiterEnabled
+    });
 }
 
 function setStringModel(next, sound = pianoSound) {
@@ -275,6 +322,7 @@ function setStringModel(next, sound = pianoSound) {
             document.getElementById(id).disabled = !parallel;
         }
     }
+    updateModelView();
     if (!audioReady) return true;
     if (compact) {
         for (const [name, value] of Object.entries(compactValues)) {
@@ -315,11 +363,11 @@ function clamp01(x) {
 
 function normalizedVelocityFromPointerY(clientY, keyElement) {
     if (!keyElement) {
-        return clamp01(noteVelocity / 127);
+        return clamp01(keyboardSettings.velocity / 127);
     }
     const rect = keyElement.getBoundingClientRect();
     if (!rect || rect.height <= 0) {
-        return clamp01(noteVelocity / 127);
+        return clamp01(keyboardSettings.velocity / 127);
     }
     const y = clientY - rect.top;
     return clamp01(y / rect.height);
@@ -406,6 +454,7 @@ function setupParameters() {
             pushCompactParameter(name, v);
             if (name === 'partials') {
                 partialControls.forEach((control, index) => control.input.disabled = index >= v);
+                updateModelView();
             }
         });
     }
@@ -433,8 +482,8 @@ function setupParameters() {
         v => String(v), v => setVelocityCurve({ exponent: v }));
     const floor = slider('velocity-controls', 'velocity-floor', 'Silent zone', 0, 0.99, 0.01, velocityCurve.floor,
         percent, v => setVelocityCurve({ floor: v }));
-    slider('velocity-controls', 'keyboard-velocity', 'Keyboard velocity', 1, 127, 1, noteVelocity,
-        String, v => noteVelocity = v);
+    slider('keyboard-velocity-setting', 'keyboard-velocity', 'Computer-key velocity', 1, 127, 1,
+        keyboardSettings.velocity, String, v => saveKeyboardSetting('velocity', v));
     syncVelocityControls = () => {
         curve.value = velocityCurve.mode;
         exp.input.disabled = velocityCurve.mode !== 'power';
@@ -566,6 +615,7 @@ function attachKeyboardListeners() {
         reverbButton.textContent = reverbEnabled ? 'ON' : 'OFF';
         reverbAmountSlider.disabled = !reverbEnabled;
         reverbRoomSizeSlider.disabled = !reverbEnabled;
+        updateModelView();
     }
 
     function setSustainState(down) {
@@ -611,9 +661,9 @@ function attachKeyboardListeners() {
 
     bindReverbSlider(reverbAmountSlider, value => { reverbAmount = value; });
     bindReverbSlider(reverbRoomSizeSlider, value => { reverbRoomSize = value; });
+    setupParameters();
     syncPedalUI();
     syncOutputUI();
-    setupParameters();
     setStringModel(stringModelSelect.value, soundSelect.value);
 
     function press(input, note, velocity) {
@@ -721,37 +771,75 @@ function attachKeyboardListeners() {
     stringModelSelect.addEventListener('change', changeVoice);
     soundSelect.addEventListener('change', changeVoice);
 
+    const viewButtons = document.querySelectorAll('[data-view]');
+    function showView(id) {
+        for (const button of viewButtons) {
+            const active = button.dataset.view === id;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+            document.getElementById(button.dataset.view).hidden = !active;
+        }
+    }
+    viewButtons.forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+    showView('spectrum');
+
+    const shell = document.querySelector('.instrument-shell');
     const octaveButtons = document.querySelectorAll('[data-octave]');
+    const lowerButton = document.querySelector('[data-octave="3"]');
+    const lowerKeys = Array.from(keys).filter(key => Number(key.dataset.note) < 60);
+    let lowerShown;
+    let roomForLower = false;
+
+    const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+    function showKeyLabels() {
+        for (const key of keys) {
+            const note = Number(key.dataset.note);
+            let text = '';
+            if (keyboardSettings.labels === 'keys') {
+                text = computerKeys[note - keyboardRoot] || '';
+            } else if (keyboardSettings.labels === 'notes') {
+                // Number each C only. The narrow keys have no room for more.
+                text = noteNames[note % 12] + (note % 12 ? '' : note / 12 - 1);
+            }
+            key.querySelector('.key-label').textContent = text;
+        }
+    }
+
     function chooseOctave(octave) {
         keyboardRoot = (octave + 1) * 12;
-        for (const key of keys) {
-            key.querySelector('.key-label').textContent = computerKeys[key.dataset.note - keyboardRoot] || '';
-        }
+        showKeyLabels();
         for (const button of octaveButtons) {
             const active = Number(button.dataset.octave) === octave;
             button.classList.toggle('active', active);
             button.setAttribute('aria-pressed', String(active));
         }
+        // On narrow screens, bring the chosen octave to the left edge.
         const keyboard = document.getElementById('piano-keyboard');
-        keyboard.scrollLeft = octave === 4 ? 0 : keyboard.scrollWidth;
+        const [first, count] = lowerShown ? [3, 3] : [4, 2];
+        keyboard.scrollLeft = keyboard.scrollWidth * (octave - first) / count;
+    }
+
+    function selectOctave(octave) {
+        saveKeyboardSetting('octave', octave);
+        chooseOctave(octave);
     }
     octaveButtons.forEach(button => button.addEventListener('click', () => {
-        chooseOctave(Number(button.dataset.octave));
+        selectOctave(Number(button.dataset.octave));
     }));
-    chooseOctave(4);
 
-    const shell = document.querySelector('.instrument-shell');
-    const lowerButton = document.querySelector('[data-octave="3"]');
-    const lowerKeys = Array.from(keys).filter(key => Number(key.dataset.note) < 60);
-    // Keep the 990 px playing surface and add half its width for C3–B3.
-    new ResizeObserver(([entry]) => {
-        const wide = entry.contentRect.width >= 1575;
-        demo.setWide(wide);
-        shell.classList.toggle('wide', wide);
-        shell.setAttribute('aria-label', wide ? 'Piano keyboard C3 through B5' : 'Piano keyboard C4 through B5');
-        lowerButton.hidden = !wide;
-        for (const key of lowerKeys) key.hidden = !wide;
-        if (!wide) {
+    function applyRange() {
+        const { range, octave } = keyboardSettings;
+        const show = range === '3' || (range === 'auto' && roomForLower);
+        // Extend the case only when the extra octave fits at full key size.
+        shell.classList.toggle('wide', show && roomForLower);
+        if (show === lowerShown) return;
+        lowerShown = show;
+        demo.setWide(show);
+        shell.classList.toggle('low-octave', show);
+        shell.setAttribute('aria-label', show ? 'Piano keyboard C3 through B5' : 'Piano keyboard C4 through B5');
+        lowerButton.disabled = !show;
+        for (const key of lowerKeys) key.hidden = !show;
+        if (!show) {
             for (const [input, note] of pressedInputs) {
                 if (note < 60) release(input);
             }
@@ -761,9 +849,29 @@ function attachKeyboardListeners() {
                 handleNoteOff(note);
                 syncKeyVisual(note);
             }
-            if (keyboardRoot === 48) chooseOctave(4);
         }
+        // Keep a saved C3 for when its keys return.
+        chooseOctave(octave === 3 && !show ? 4 : octave);
+    }
+    applyRange();
+    // Keep the 990 px playing surface and add half its width for C3–B3.
+    new ResizeObserver(([entry]) => {
+        roomForLower = entry.contentRect.width >= 1575;
+        applyRange();
     }).observe(document.body);
+
+    const rangeSelect = document.getElementById('keyboard-range');
+    rangeSelect.value = keyboardSettings.range;
+    rangeSelect.addEventListener('change', () => {
+        saveKeyboardSetting('range', rangeSelect.value);
+        applyRange();
+    });
+    const labelSelect = document.getElementById('key-labels');
+    labelSelect.value = keyboardSettings.labels;
+    labelSelect.addEventListener('change', () => {
+        saveKeyboardSetting('labels', labelSelect.value);
+        showKeyLabels();
+    });
 
     document.addEventListener('keydown', event => {
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -774,18 +882,18 @@ function attachKeyboardListeners() {
             return;
         }
         const key = event.key.toUpperCase();
-        if (key === '3' && !lowerButton.hidden) {
-            chooseOctave(3);
+        if (key === '3' && !lowerButton.disabled) {
+            selectOctave(3);
             return;
         }
         if (key === 'Z' || key === 'X') {
-            chooseOctave(key === 'Z' ? 4 : 5);
+            selectOctave(key === 'Z' ? 4 : 5);
             return;
         }
         const index = computerKeys.indexOf(key);
         if (index >= 0 && keyboardRoot + index <= 83) {
             event.preventDefault();
-            press(key, keyboardRoot + index, noteVelocity);
+            press(key, keyboardRoot + index, keyboardSettings.velocity);
         }
     });
     document.addEventListener('keyup', event => release(event.key.toUpperCase()));

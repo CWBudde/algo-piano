@@ -66,13 +66,13 @@ to the model, so switching pianos keeps the current controls. Press A or touch a
 The keyboard covers C4 through B5, MIDI 60–83. When the page has
 1575 CSS pixels available inside its margins, it adds C3–B3 on the left
 without resizing the keys. Use 3 for C3 when visible, Z for C4 and X for C5. The active octave shows the computer
-keys. A W S E D F T G Y H U J play the twelve semitones. K also plays
+keys. See [Display views](#display-views) to choose the range yourself. A W S E D F T G Y H U J play the twelve semitones. K also plays
 the next C when visible. Hold several keys for chords. Right-click a
 note to latch it, then click again to release it.
 
 - Play lower on a key for a harder strike. The touch curve, exponent
   and silent zone affect pointer and touch velocity. Computer keys use
-  the separate keyboard velocity control.
+  the separate velocity in the settings view.
 - Space toggles sustain. Pedal depth defaults to 100% for full sustain.
   Lower it for partial damping while engaged.
   Switching the damper off gives full sustain. Full sustain still follows
@@ -83,7 +83,24 @@ note to latch it, then click again to release it.
   of the reverb while larger rooms give a longer decay.
   The limiter starts enabled because hard chords can exceed full scale.
 
-The spectrum above the keys shows the combined output of the selected
+### Display views
+
+Three icons to the right of the display above the keys switch its content.
+The demo opens on the spectrum.
+
+- **Spectrum** shows the live output.
+- **Model** shows a simplified signal flow of the selected model and sound.
+  It follows the bridge and coupling selectors, partial and mode counts,
+  reverb and limiter. Two boxes in one column run in parallel, and ⇄ marks
+  an exchange in both directions. The text lives in `model-diagram.js`.
+  Update it when the engine's signal path changes.
+- **Settings** holds the visible keys (automatic, C4–B5 or C3–B5), the octave
+  played by the computer keys, their velocity (default 96) and the key labels
+  (computer keys, note names or off). Choosing C3–B5 in a narrow window makes
+  the keys smaller or lets the keyboard scroll. The browser remembers these
+  four settings in `localStorage`.
+
+The spectrum shows the combined output of the selected
 voice and effects. A Web Audio analyser reads the stereo mix downmixed
 to mono using a 4096-point FFT. The gold trace shows the current level
 from 100 Hz to 20 kHz on a logarithmic axis. Teal traces show recent frames
@@ -109,7 +126,7 @@ below them follows both manual sustain and MIDI controller 64. MIDI pedal
 presses use full depth and leave the manual depth setting intact. You can
 play along. **Stop** releases only demo inputs. Playback stops when you change
 either selector or leave the window. Run `node web/demo.test.mjs` to check the score
-and transport. The reader supports the two bundled single-track files only.
+and transport, and `node web/model-diagram.test.mjs` to check the model view. The reader supports the two bundled single-track files only.
 
 ## Models and sounds
 
@@ -139,7 +156,7 @@ bark through its harmonic envelopes. Compact has no separate bark curve.
 **Steinway B** uses three individually fitted strikes per key, from the
 [University of Iowa Steinway Model B](https://theremin.music.uiowa.edu/MISpiano.html)
 recordings by Lawrence Fritts, [MIS](https://theremin.music.uiowa.edu/mis.html).
-Set keyboard velocity to 32, 80 or 127 to hear the soft, medium or strong
+Set **Computer-key velocity** in the settings view to 32, 80 or 127 to hear the soft, medium or strong
 fit alone. Intermediate velocities blend two strikes. Each strike has 12
 oscillators, 1024 complex control points and 32, 64 or 128 diffuse bands streamed
 in overlapping frames. The original recordings are not bundled.
@@ -284,6 +301,9 @@ highlight until the next click releases it.
 - `index.html` - Main page
 - `styles.css` - Keyboard styling
 - `main.js` - Main thread: WASM loader, UI, and audio rendering
+- `spectrum.js` - Live output spectrum
+- `model-diagram.js` - Signal flow shown in the model view
+- `demo.js` - MIDI demo reader and transport
 - `wasm_exec.js` - Go WASM runtime (from Go SDK)
 - `dist/piano.wasm` - Compiled Go synthesizer
 - `dist/assets/ir/` - Impulse response files

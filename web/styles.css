@@ -125,14 +125,227 @@ body::before {
     transform: scaleX(-1);
 }
 
-.spectrum {
-    display: block;
-    width: 100%;
-    height: clamp(142px, 19vh, 214px);
+/* Every view keeps this height so switching does not move the keys. */
+.display {
+    --display-height: clamp(160px, 19vh, 214px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
     border: 1px solid #080a0f;
     border-radius: 9px 9px 0 0;
     background: linear-gradient(165deg, #18212b, #0b1017 60%, #111923);
     box-shadow: inset 0 3px 12px #0009, 0 -1px #ffffff20;
+}
+
+.display-view {
+    display: block;
+    width: 100%;
+    height: var(--display-height);
+}
+
+.display-rail {
+    display: grid;
+    grid-auto-rows: 1fr;
+    height: var(--display-height);
+    border-left: 1px solid #ffffff14;
+}
+
+.display-rail button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: #9da7b6;
+    cursor: pointer;
+    transition: color 100ms ease, background 100ms ease;
+}
+
+.display-rail button + button {
+    border-top: 1px solid #ffffff0d;
+}
+
+.display-rail button:hover {
+    color: #e5dcc6;
+}
+
+.display-rail button.active {
+    color: var(--gold-bright);
+    background: #deb97e14;
+}
+
+.display-rail button.active svg {
+    filter: drop-shadow(0 0 5px rgba(241, 214, 162, 0.4));
+}
+
+.display-rail button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: -3px;
+}
+
+.display-rail svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.display-rail .teeth {
+    stroke-width: 3.4;
+    stroke-linecap: butt;
+}
+
+.model-view {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 14px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #9c7e52 transparent;
+}
+
+.model-heading {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #9aaab9;
+}
+
+.model-flow {
+    flex: 1;
+    display: flex;
+    list-style: none;
+}
+
+.model-stage {
+    flex: 1 1 24px;
+    min-width: 0;
+    display: flex;
+}
+
+/* The first stage has no arrow. Keep all boxes the same width. */
+.model-stage:first-child {
+    flex-basis: 0;
+}
+
+.model-arrow {
+    flex: 0 0 24px;
+    align-self: center;
+    text-align: center;
+    color: #f48b52;
+}
+
+.model-column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+}
+
+.model-box {
+    display: grid;
+    gap: 1px;
+    padding: 4px 9px;
+    border: 1px solid #a6c8df33;
+    border-radius: 7px;
+    background: #a6c8df0d;
+    font-size: 0.74rem;
+    line-height: 1.25;
+}
+
+.model-box strong {
+    color: #ffe0a2;
+}
+
+.model-detail {
+    color: #b9c3cd;
+}
+
+.model-box.off,
+.model-detail.off {
+    opacity: 0.5;
+}
+
+.settings-view {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    gap: 14px 32px;
+    padding: 10px 20px;
+}
+
+.setting {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+}
+
+.setting label,
+.setting .parameter-heading label,
+#octave-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #ddd2bb;
+}
+
+.setting .coupling-select {
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: 0.85rem;
+}
+
+.setting .octave-switch {
+    justify-content: stretch;
+    gap: 6px;
+}
+
+.setting .octave-switch button {
+    flex: 1;
+    padding: 7px 6px;
+    border-radius: 9px;
+}
+
+.compact-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+@media (max-width: 700px) {
+    .model-view,
+    .settings-view {
+        height: auto;
+        min-height: var(--display-height);
+    }
+
+    .settings-view {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+    }
+
+    .model-flow,
+    .model-stage {
+        flex-direction: column;
+    }
+
+    .model-stage,
+    .model-stage:first-child {
+        flex: none;
+    }
+
+    .model-arrow {
+        flex: none;
+        rotate: 90deg;
+    }
+
+    .model-column {
+        flex: none;
+        width: 100%;
+    }
 }
 
 .piano-keyboard {
@@ -153,10 +366,6 @@ body::before {
     margin: 0;
 }
 
-.wide .keys-container {
-    --unit: calc(100% / 21);
-    --skip: 0;
-}
 
 .keys-container {
     --unit: calc(100% / 14);
@@ -166,6 +375,12 @@ body::before {
     min-width: 490px;
     height: clamp(184px, 26vw, 310px);
     padding-top: 10px;
+}
+
+.low-octave .keys-container {
+    --unit: calc(100% / 21);
+    --skip: 0;
+    min-width: 735px;
 }
 
 .keys-container::before {

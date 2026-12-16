@@ -427,6 +427,7 @@ Frontend (`web/main.js`) responsibilities:
 
 - load WASM and initialize engine with browser sample rate
 - UI control wiring (keyboard, mouse, pedals, mode selectors)
+- display views above the keys: spectrum, model signal flow (`web/model-diagram.js`) and saved keyboard settings
 - audio callback rendering in chunks (128-frame synth chunks)
 - runtime calls for coupling/mode and post-output effect changes
 

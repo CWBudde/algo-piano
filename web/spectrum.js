@@ -10,7 +10,8 @@ export function createSpectrum(canvas) {
     const layers = 16;
     const history = [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let width, height, analyser, bins, coordinates;
+    let width = 0;
+    let height, analyser, bins, coordinates;
     let lastFrame = 0;
     let running = false;
     let awakeUntil = 0;
@@ -84,8 +85,14 @@ export function createSpectrum(canvas) {
         return path;
     }
 
+    // A hidden canvas has no width. Pause until it is shown again.
     function resize() {
+        const hidden = !width;
         width = canvas.clientWidth;
+        if (!width) {
+            running = false;
+            return;
+        }
         height = canvas.clientHeight;
         const scale = Math.min(devicePixelRatio, 2);
         canvas.width = width * scale;
@@ -97,11 +104,21 @@ export function createSpectrum(canvas) {
             coordinates = Float32Array.from(bins, (_, i) => x(i * step));
         }
         draw();
+        if (hidden && analyser) wake();
+    }
+
+    function wake() {
+        awakeUntil = performance.now() + 1000;
+        if (!running && width) {
+            running = true;
+            requestAnimationFrame(frame);
+        }
     }
     new ResizeObserver(resize).observe(canvas);
     resize();
 
     function frame(now) {
+        if (!running) return;
         const still = reducedMotion.matches;
         if (now - lastFrame >= (still ? 150 : 40)) {
             lastFrame = now;
@@ -126,10 +143,6 @@ export function createSpectrum(canvas) {
             source.connect(analyser);
             resize();
         }
-        awakeUntil = performance.now() + 1000;
-        if (!running) {
-            running = true;
-            requestAnimationFrame(frame);
-        }
+        wake();
     };
 }
