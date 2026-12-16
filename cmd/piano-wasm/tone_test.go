@@ -6,7 +6,7 @@ import (
 )
 
 func TestPhysicalTone(t *testing.T) {
-	for _, db := range []float64{-6, 0, 6} {
+	for _, db := range []float64{-12, -6, 0, 6, 12} {
 		tone := newPhysicalTone(48000)
 		tone.setBrightness(db)
 		// 24 samples per cycle at the 2 kHz midpoint.

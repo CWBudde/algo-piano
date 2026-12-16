@@ -254,12 +254,14 @@ func TestWebPhysicalParameters(t *testing.T) {
 				}
 				copy(attack[:], outputBuffer)
 				set("voice_gain", .5)
-				set("brightness", 6)
-				for range 5 {
-					host.Call("wasmProcessBlock", 128)
-				}
-				if voice != globalPiano || tone.gain != .5 || tone.shelf <= 0 {
-					t.Fatal("live edit rebuilt voice or failed to update tone")
+				for _, db := range []float64{-12, 12} {
+					set("brightness", db)
+					for range 5 {
+						host.Call("wasmProcessBlock", 128)
+					}
+					if voice != globalPiano || tone.gain != .5 || math.Abs(20*math.Log10(1+tone.shelf)-db) > 1e-6 {
+						t.Fatalf("live edit rebuilt voice or failed to reach %g dB", db)
+					}
 				}
 				return
 			}

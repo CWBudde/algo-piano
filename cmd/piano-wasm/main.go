@@ -258,7 +258,7 @@ func wasmSetPhysicalParameter(this js.Value, args []js.Value) interface{} {
 	case "voice_gain":
 		tone.setGain(max(.01, min(5, v)))
 	case "brightness":
-		tone.setBrightness(max(-6, min(6, v)))
+		tone.setBrightness(max(-12, min(12, v)))
 	default:
 		return false
 	}

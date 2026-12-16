@@ -99,7 +99,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=voice-tone-1'),
+            fetch('dist/piano.wasm?v=voice-tone-3'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -452,7 +452,7 @@ function showPhysicalParameters(voice) {
     }
     live('voice_gain', 'Voice gain', 0.01, 5, 0.01, v => v.toFixed(2) + '×');
     live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
-    live('brightness', 'Brightness', -6, 6, 0.1, v => v.toFixed(1) + ' dB');
+    live('brightness', 'Brightness', -12, 12, 0.1, v => v.toFixed(1) + ' dB');
 
     const fields = [
         ['hammer_exponent_scale', 'Hammer exponent', 0.8, 1.2],

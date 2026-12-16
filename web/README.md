@@ -196,7 +196,7 @@ has no room convolution stage. Use Reverb in Output for all three models.
 The main controls work during playback. **Voice gain** (0.01–5×) adjusts
 the instrument level before reverb. **Hammer hardness** (60–180%) scales
 felt stiffness on the next strike and leaves ringing notes alone.
-**Brightness** (−6 to +6 dB) adjusts a 2 kHz high shelf, including on
+**Brightness** (−12 to +12 dB) adjusts a 2 kHz high shelf, including on
 notes already ringing. The defaults of 1×, 100% and 0 dB preserve the fit.
 
 DWG and Modal remember these settings separately across sound changes
