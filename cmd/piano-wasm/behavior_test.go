@@ -166,3 +166,60 @@ func TestWebModelAndSound(t *testing.T) {
 		}
 	}
 }
+
+func TestWebReverb(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 48000)
+	defer host.Call("wasmSetReverbEnabled", false)
+	check := func(wet, size float64) {
+		t.Helper()
+		for channel, room := range reverbs {
+			if room.Wet() != wet || room.RoomSize() != size || room.Dry() != 1 {
+				t.Fatalf("channel %d: wet %g, size %g, dry %g", channel, room.Wet(), room.RoomSize(), room.Dry())
+			}
+		}
+	}
+	check(.2, .72)
+	host.Call("wasmSetReverbEnabled", true)
+	host.Call("wasmSetReverbAmount", .4)
+	check(.4, .72)
+	host.Call("wasmSetReverbRoomSize", -1)
+	check(.4, 0)
+	host.Call("wasmSetReverbRoomSize", 1)
+	check(.4, .98)
+
+	// Compare late impulse energy at constant wet gain.
+	tail := func(size float64) float64 {
+		host.Call("wasmSetReverbRoomSize", size)
+		room := reverbs[0]
+		room.Reset()
+		room.ProcessSample(1)
+		var energy float64
+		for i := range 24000 {
+			x := room.ProcessSample(0)
+			if i >= 12000 {
+				energy += x * x
+			}
+		}
+		return energy
+	}
+	small, large := tail(.3), tail(.9)
+	if !(large > small && large > 0) {
+		t.Fatalf("expected more late energy in larger room: small %g, large %g", small, large)
+	}
+	for _, model := range []string{"dwg", "modal", "compact"} {
+		if !host.Call("wasmSetStringModel", model).Bool() {
+			t.Fatal(model)
+		}
+		check(.4, .9)
+	}
+	host.Call("wasmSetReverbEnabled", false)
+	host.Call("wasmSetReverbEnabled", true)
+	check(.4, .9)
+	for range 4096 {
+		if reverbs[0].ProcessSample(0) != 0 {
+			t.Fatal("reverb tail survived bypass")
+		}
+	}
+}

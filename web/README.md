@@ -48,6 +48,9 @@ note to latch it, then click again to release it.
   Switching the damper off gives full sustain. Full sustain still follows
   each voice's natural decay.
 - Master volume, reverb and the −1 dB output limiter are shared.
+  Reverb starts off. Turn it on to adjust Amount (default 20%) and
+  Room size (0–98%, default 72%) independently. Amount sets the level
+  of the reverb while larger rooms give a longer decay.
   The limiter starts enabled because hard chords can exceed full scale.
 
 The spectrum above the keys shows the combined output of the selected
@@ -186,9 +189,10 @@ C3's second partial should ring until it decays or you release C3.
 Use Resonance gain to adjust this response. The Coupling selector
 controls the separate interval network.
 
-Both start dry because the fitted parameters already capture the body.
-The room IR is available via Room wet. Muting the room clears its tail.
-Each model retains its coupling, mix and synthesis settings until reload.
+DWG and Modal already capture the instrument body in their fits. Their
+separate stereo room impulse response stays muted in the demo. Compact
+has no room convolution stage. Use Reverb in Output for all three models.
+Each physical model retains its coupling, body mix and synthesis settings until reload.
 Changing a synthesis parameter releases the keys and rebuilds the voice.
 
 The pianoweb build uses web/modal.wasm to process four modes at once in
@@ -228,8 +232,10 @@ highlight until the next click releases it.
 - `dist/piano.wasm` - Compiled Go synthesizer
 - `dist/assets/ir/` - Impulse response files
 
-The shared output chain follows synthesis and any body and room convolution.
-algo-dsp reverb (optional), master gain, then the algo-dsp limiter (optional).
+After synthesis and any body convolution, the shared output chain applies
+optional algo-dsp reverb, master gain and then the optional algo-dsp limiter.
+The WASM API still supports loading and mixing a separate room impulse
+response for DWG and Modal through `wasmLoadIR` and `wasmSetIRMix`.
 
 ## Browser Requirements
 

@@ -29,9 +29,10 @@ var (
 )
 
 const (
-	limiterCeilingDB = -1.0
-	limiterReleaseMS = 80.0
-	defaultReverbWet = 0.2
+	limiterCeilingDB      = -1.0
+	limiterReleaseMS      = 80.0
+	defaultReverbWet      = 0.2
+	defaultReverbRoomSize = 0.72
 )
 
 func main() {
@@ -58,6 +59,7 @@ func registerExports() {
 	js.Global().Set("wasmSetLimiterEnabled", js.FuncOf(wasmSetLimiterEnabled))
 	js.Global().Set("wasmSetReverbEnabled", js.FuncOf(wasmSetReverbEnabled))
 	js.Global().Set("wasmSetReverbAmount", js.FuncOf(wasmSetReverbAmount))
+	js.Global().Set("wasmSetReverbRoomSize", js.FuncOf(wasmSetReverbRoomSize))
 	js.Global().Set("wasmProcessBlock", js.FuncOf(wasmProcessBlock))
 	js.Global().Set("wasmGetMemoryBuffer", js.FuncOf(wasmGetMemoryBuffer))
 }
@@ -110,6 +112,7 @@ func initOutputEffects(sampleRate float64) {
 		room := reverb.NewReverb()
 		room.SetDry(1)
 		room.SetWet(defaultReverbWet)
+		room.SetRoomSize(defaultReverbRoomSize)
 		reverbs[channel] = room
 	}
 }
@@ -370,6 +373,24 @@ func wasmSetReverbAmount(this js.Value, args []js.Value) interface{} {
 	for _, room := range reverbs {
 		if room != nil {
 			room.SetWet(wet)
+		}
+	}
+	return true
+}
+
+func wasmSetReverbRoomSize(this js.Value, args []js.Value) interface{} {
+	if len(args) < 1 || args[0].Type() != js.TypeNumber {
+		return false
+	}
+	size := args[0].Float()
+	if math.IsNaN(size) || math.IsInf(size, 0) {
+		return false
+	}
+	// Room size sets comb feedback directly. Match algo-dsp's limit below unity.
+	size = min(0.98, max(0, size))
+	for _, room := range reverbs {
+		if room != nil {
+			room.SetRoomSize(size)
 		}
 	}
 	return true

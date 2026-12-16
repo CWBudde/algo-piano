@@ -25,6 +25,7 @@ let masterVolume = 100;
 let limiterEnabled = true;
 let reverbEnabled = false;
 let reverbAmount = 20;
+let reverbRoomSize = 72;
 let noteVelocity = 96;
 const physicalVoices = {};
 let stringModel = 'compact';
@@ -97,7 +98,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=sympathetic-1'),
+            fetch('dist/piano.wasm?v=room-size-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -130,9 +131,7 @@ async function init() {
                 coupling: defaults.coupling_mode || 'static',
                 mix: {
                     bodyDry: defaults.body_dry_mix,
-                    bodyGain: defaults.body_ir_gain,
-                    roomWet: defaults.room_wet_mix,
-                    roomGain: defaults.room_gain
+                    bodyGain: defaults.body_ir_gain
                 }
             };
         }
@@ -279,7 +278,8 @@ const compactValues = {};
 function pushIRMix() {
     if (audioReady && physicalVoices[stringModel]) {
         const irMix = physicalVoices[stringModel].mix;
-        wasmSetIRMix(irMix.bodyDry, irMix.bodyGain, irMix.roomWet, irMix.roomGain);
+        // Keep the model's room IR muted. Output reverb serves all models.
+        wasmSetIRMix(irMix.bodyDry, irMix.bodyGain, 0, 1);
     }
 }
 
@@ -443,7 +443,7 @@ function releaseAll() {
 // Read the fitted values from the embedded preset. Formatting affects the
 // output label only. Untouched fields never pass through a slider on rebuild.
 function showPhysicalParameters(voice) {
-    const names = { bodyDry: 'Body dry', bodyGain: 'Body gain', roomWet: 'Room wet', roomGain: 'Room gain' };
+    const names = { bodyDry: 'Body dry', bodyGain: 'Body gain' };
     document.getElementById('ir-controls').replaceChildren();
     for (const [name, label] of Object.entries(names)) {
         const gain = name.endsWith('Gain');
@@ -515,7 +515,7 @@ function attachKeyboardListeners() {
     const limiterButton = document.getElementById('limiter-toggle');
     const reverbButton = document.getElementById('reverb-toggle');
     const reverbAmountSlider = document.getElementById('reverb-amount');
-    const reverbAmountValue = document.getElementById('reverb-amount-value');
+    const reverbRoomSizeSlider = document.getElementById('reverb-room-size');
 
     function syncPedalUI() {
         const down = sustainPedalDown || demoPedalDown;
@@ -537,6 +537,7 @@ function attachKeyboardListeners() {
         reverbButton.setAttribute('aria-pressed', String(reverbEnabled));
         reverbButton.textContent = reverbEnabled ? 'ON' : 'OFF';
         reverbAmountSlider.disabled = !reverbEnabled;
+        reverbRoomSizeSlider.disabled = !reverbEnabled;
     }
 
     function setSustainState(down) {
@@ -564,9 +565,24 @@ function attachKeyboardListeners() {
     masterVolume = parseSustainLevel(masterVolumeSlider.value);
     masterVolumeValue.textContent = `${masterVolume}%`;
     updateSliderFill(masterVolumeSlider, masterVolume);
-    reverbAmount = parseSustainLevel(reverbAmountSlider.value);
-    reverbAmountValue.textContent = `${reverbAmount}%`;
-    updateSliderFill(reverbAmountSlider, reverbAmount);
+
+    function bindReverbSlider(slider, setValue) {
+        const output = document.getElementById(`${slider.id}-value`);
+        function sync() {
+            const value = slider.valueAsNumber;
+            setValue(value);
+            output.textContent = `${value}%`;
+            updateSliderFill(slider, value);
+        }
+        sync();
+        slider.addEventListener('input', () => {
+            sync();
+            pushOutputToEngine();
+        });
+    }
+
+    bindReverbSlider(reverbAmountSlider, value => { reverbAmount = value; });
+    bindReverbSlider(reverbRoomSizeSlider, value => { reverbRoomSize = value; });
     syncPedalUI();
     syncOutputUI();
     setupParameters();
@@ -656,13 +672,6 @@ function attachKeyboardListeners() {
     reverbButton.addEventListener('click', () => {
         reverbEnabled = !reverbEnabled;
         syncOutputUI();
-        pushOutputToEngine();
-    });
-
-    reverbAmountSlider.addEventListener('input', (event) => {
-        reverbAmount = parseSustainLevel(event.target.value);
-        reverbAmountValue.textContent = `${reverbAmount}%`;
-        updateSliderFill(reverbAmountSlider, reverbAmount);
         pushOutputToEngine();
     });
 
@@ -773,6 +782,9 @@ function pushOutputToEngine() {
     }
     if (typeof wasmSetReverbAmount !== 'undefined') {
         wasmSetReverbAmount(reverbAmount / 100);
+    }
+    if (typeof wasmSetReverbRoomSize !== 'undefined') {
+        wasmSetReverbRoomSize(reverbRoomSize / 100);
     }
 }
 

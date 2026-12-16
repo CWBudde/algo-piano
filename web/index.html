@@ -280,6 +280,22 @@
               min="0"
               max="100"
               value="20"
+              disabled
+            />
+          </div>
+          <div class="parameter-control compact-parameter">
+            <div class="parameter-heading">
+              <label for="reverb-room-size">Room size</label>
+              <output id="reverb-room-size-value" for="reverb-room-size">72%</output>
+            </div>
+            <input
+              id="reverb-room-size"
+              class="control-slider"
+              type="range"
+              min="0"
+              max="98"
+              value="72"
+              disabled
             />
           </div>
         </article>
@@ -316,6 +332,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=sympathetic-1" type="module"></script>
+    <script src="main.js?v=room-size-1" type="module"></script>
   </body>
 </html>

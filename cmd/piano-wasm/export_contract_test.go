@@ -66,6 +66,7 @@ var wasmExportContract = []string{
 	"wasmSetLimiterEnabled",
 	"wasmSetReverbEnabled",
 	"wasmSetReverbAmount",
+	"wasmSetReverbRoomSize",
 	"wasmProcessBlock",
 	"wasmGetMemoryBuffer",
 }
