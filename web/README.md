@@ -43,7 +43,8 @@ note to latch it, then click again to release it.
 - Play lower on a key for a harder strike. The touch curve, exponent
   and silent zone affect pointer and touch velocity. Computer keys use
   the separate keyboard velocity control.
-- Space toggles sustain. Pedal depth sets the amount while engaged.
+- Space toggles sustain. Pedal depth defaults to 100% for full sustain.
+  Lower it for partial damping while engaged.
   Switching the damper off gives full sustain. Full sustain still follows
   each voice's natural decay.
 - Master volume, reverb and the −1 dB output limiter are shared.
@@ -206,8 +207,8 @@ env -i HOME="$HOME" PATH="$PATH" GOOS=js GOARCH=wasm go test \
   -run TestWeb -v ./cmd/piano-wasm
 ```
 
-In the browser, press A to start audio and release it. Set Pedal Depth to
-100%, press Space, then play and release A again. Its highlight must clear
+In a fresh browser tab, click Sustain before playing. Check that the depth
+starts at 100%. Play and release A. Its highlight must clear
 immediately while the sound continues. Press Space again to damp the note.
 Repeat with the other voices. Right-clicking a key should latch its
 highlight until the next click releases it.

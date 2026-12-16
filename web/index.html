@@ -176,7 +176,7 @@
             <div class="switch-row">
               <div>
                 <h3>Damper</h3>
-                <span class="control-caption">String damping</span>
+                <span class="control-caption">OFF lets all notes ring</span>
               </div>
               <button
                 id="damper-toggle"
@@ -211,15 +211,14 @@
               type="range"
               min="0"
               max="100"
-              value="50"
+              value="100"
               aria-label="Sustain pedal depth"
             />
             <span>100%</span>
           </div>
-          <div id="sustain-level-value" class="slider-value">50%</div>
+          <div id="sustain-level-value" class="slider-value">100%</div>
           <p class="control-hint">
-            Press Space to toggle sustain. Set the depth to 100% for full
-            sustain.
+            Press Space to toggle sustain. Lower the depth for partial damping.
           </p>
         </article>
 
@@ -317,6 +316,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=five-pianos-1" type="module"></script>
+    <script src="main.js?v=full-sustain-1" type="module"></script>
   </body>
 </html>

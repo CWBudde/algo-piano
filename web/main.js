@@ -20,7 +20,7 @@ let sustainPedalDown = false;
 let demoPedalDown = false;
 let demo;
 let damperEngaged = true;
-let sustainLevel = 50;
+let sustainLevel = 100;
 let masterVolume = 100;
 let limiterEnabled = true;
 let reverbEnabled = false;
@@ -755,7 +755,7 @@ function pushSustainToEngine() {
     if (typeof wasmSetSustainAmount !== 'undefined') {
         wasmSetSustainAmount(amount);
     } else if (typeof wasmSetSustain !== 'undefined') {
-        wasmSetSustain(sustainPedalDown || demoPedalDown);
+        wasmSetSustain(amount > 0);
     }
 }
 
