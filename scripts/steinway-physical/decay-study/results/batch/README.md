@@ -48,20 +48,20 @@ Keep the approved bank unchanged. Retain the exact batch path for browser resear
 
 ## Reproduction
 
-Use the [CPU setup](../cpu/README.md) through `cpu_overlay.py` in a fresh scratch directory, then run these commands from the repository root. Use the same Chromium, Playwright, wat2wasm and downloadable-bank API as the [live study](../live/README.md). Set NODE_PATH and CHROME as needed. Run each timing test on its own.
+Use the [CPU setup](../cpu/README.md) through `decay cpu-overlay` in a fresh scratch directory, then run these commands from the repository root. Use the same Chromium, Playwright, wat2wasm and downloadable-bank API as the [live study](../live/README.md). Set NODE_PATH and CHROME as needed. Run each timing test on its own.
 
 ```sh
 set -e
-python3 "$S/live_native.py"
+"$STUDIES" decay live-native "$D"
 GOEXPERIMENT=simd go test -c -tags asm -overlay="$D/cpu-live.json" -o "$D/before.test" ./piano
 CPU_MODE=both "$D/before.test" -test.run '^TestLive$' -test.v > "$D/before.log"
 
 # Eight-lane diagnostic on AVX2 hardware
-AVX=1 python3 "$S/batch_overlay.py"
+AVX=1 "$STUDIES" decay batch-overlay "$D"
 GOEXPERIMENT=simd GOAMD64=v3 go test -c -tags asm -overlay="$D/batch.json" -o "$D/paired.test" ./piano
 "$D/paired.test" -test.run '^TestMatchedLive$' -test.v > "$D/avx.log"
 
-python3 "$S/batch_overlay.py"
+"$STUDIES" decay batch-overlay "$D"
 GOEXPERIMENT=simd go test -c -tags asm -overlay="$D/batch.json" -o "$D/multi.test" ./piano
 "$D/multi.test" -test.run '^TestMatchedLive$' -test.v > "$D/matched.log"
 for mode in cheap batch; do
@@ -72,10 +72,10 @@ ONLY=refined CPU_MODE=cheap "$D/multi.test" -test.run '^TestKeyboardRelease$' -t
 
 unset GOEXPERIMENT
 export BATCH=1
-python3 "$S/batch_checks.py"
-python3 "$S/live_web.py"
+"$STUDIES" decay batch-checks "$D"
+"$STUDIES" decay live-web "$D"
 node "$S/live_browser.cjs" --batch
-python3 "$S/live_report.py"
+"$STUDIES" decay live-report "$D"
 ```
 
 The tables go into `$D/batch`. The two approximate comparisons record measured residuals. The previous −80 dB criterion is reported separately from the checks for finite output and exact agreement between the reference and batching.

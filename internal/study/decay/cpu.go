@@ -39,6 +39,19 @@ func cpuOverlay(args []string) {
 	}
 }
 
+func compareRecords(a, b []any) int {
+	return slices.Compare(kit.Map(a, kit.Text), kit.Map(b, kit.Text))
+}
+
+func cpuRecords(dir, file, tag string) [][]any {
+	log := readText(filepath.Join(dir, file))
+	lines := strings.Split(strings.TrimRight(log, "\n"), "\n")
+	kit.Assert(lines[len(lines)-1] == "PASS", "%s did not pass", file)
+	rows := tagged(log, tag)
+	slices.SortFunc(rows, compareRecords)
+	return rows
+}
+
 // cpuReport compares matched native CPU runs and validates the waveform
 // hashes.
 func cpuReport(args []string) {
@@ -78,25 +91,17 @@ func cpuReport(args []string) {
 		}
 	}
 
-	collect := func(file, tag string) [][]any {
-		log := readText(filepath.Join(dir, file))
-		lines := strings.Split(strings.TrimRight(log, "\n"), "\n")
-		kit.Assert(lines[len(lines)-1] == "PASS", "%s did not pass", file)
-		rows := tagged(log, tag)
-		slices.SortFunc(rows, func(a, b []any) int { return slices.Compare(kit.Map(a, kit.Text), kit.Map(b, kit.Text)) })
-		return rows
-	}
 	equal := func(a, b []any) bool { return slices.Equal(a, b) }
-	hashes := collect("keyboard-held.log", "held,")
-	kit.Assert(len(hashes) == 270 && slices.EqualFunc(hashes, collect("cpu-held.log", "held,"), equal), "the waveforms differ")
+	hashes := cpuRecords(dir, "keyboard-held.log", "held,")
+	kit.Assert(len(hashes) == 270 && slices.EqualFunc(hashes, cpuRecords(dir, "cpu-held.log", "held,"), equal), "the waveforms differ")
 	kit.Assert(len(slices.CompactFunc(slices.Clone(hashes), func(a, b []any) bool { return equal(a[:3], b[:3]) })) == 270, "repeated notes")
 	write("holds.csv", "midi rate velocity sha256", hashes)
-	differences := collect("compare.log", "compare,")
+	differences := cpuRecords(dir, "compare.log", "compare,")
 	kit.Assert(len(differences) == 24, "expected 24 comparisons, got %d", len(differences))
 	write("differences.csv", "rate pedal mode relative_rms_db peak_difference", differences)
 	var rows, base [][]any
 	for _, mode := range []string{"original", "simd", "both"} {
-		cases := collect(mode+".pedal", "measure,")
+		cases := cpuRecords(dir, mode+".pedal", "measure,")
 		kit.Assert(len(cases) == 18, "expected 18 pedal cases, got %d", len(cases))
 		if mode == "original" {
 			base = cases
@@ -192,6 +197,8 @@ func couplingReport(args []string) {
 // Steps are the commands of this study.
 var Steps = map[string]func(args []string){
 	"axis":             studyAxis,
+	"batch-checks":     batchChecks,
+	"batch-overlay":    batchOverlay,
 	"beat-events":      beatEvents,
 	"beat-fit":         beatFit,
 	"beat-listen":      beatListen,
@@ -220,6 +227,9 @@ var Steps = map[string]func(args []string){
 	"keyboard-survey":  surveyKeyboard,
 	"keyboard-sweep":   keyboardSweep,
 	"keyboard-verify":  keyboardVerify,
+	"live-native":      liveNative,
+	"live-report":      liveReport,
+	"live-web":         liveWeb,
 	"loss":             lossStep,
 	"loss-grid":        lossGrid,
 	"survey":           surveyStep,

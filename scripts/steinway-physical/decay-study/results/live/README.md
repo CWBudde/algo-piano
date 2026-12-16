@@ -47,22 +47,22 @@ The browser uses [a four-lane WebAssembly kernel](../../live_vector.wat) in plac
 
 ## Reproduction
 
-From the repository root, follow the [CPU setup](../cpu/README.md) through cpu_overlay.py in a fresh scratch directory. The web harness uses the working tree's downloadable-bank API including wasmLoadBank, wat2wasm, Node, Playwright and headless Chromium. Set NODE_PATH for Playwright and CHROME for the executable if needed. No web deployment is required. The commands below run the stages separately to reduce competition for CPU time.
+From the repository root, follow the [CPU setup](../cpu/README.md) through `decay cpu-overlay` in a fresh scratch directory. The web harness uses the working tree's downloadable-bank API including wasmLoadBank, wat2wasm, Node, Playwright and headless Chromium. Set NODE_PATH for Playwright and CHROME for the executable if needed. No web deployment is required. The commands below run the stages separately to reduce competition for CPU time.
 
 ```sh
 set -e
-python3 "$S/live_native.py"
+"$STUDIES" decay live-native "$D"
 for mode in cpu keyboard; do
   GOEXPERIMENT=simd go test -c -tags asm -overlay="$D/$mode-live.json" -o "$D/$mode.test" ./piano
 done
 unset GOEXPERIMENT
-python3 "$S/live_web.py"
+"$STUDIES" decay live-web "$D"
 for mode in cpu keyboard; do
   CPU_MODE=both "$D/$mode.test" -test.run '^TestLive$' -test.v > "$D/$mode-live.log"
 done
 "$D/cpu.test" -test.run '^TestMatchedLive$' -test.v > "$D/matched.log"
 node "$S/live_browser.cjs"
-python3 "$S/live_report.py"
+"$STUDIES" decay live-report "$D"
 ```
 
-The report script writes the measurement tables to the live subdirectory in scratch. The scripts use temporary Go overlays. Neither the production engine nor web assets are rewritten.
+The report command writes the measurement tables to the live subdirectory in scratch. The study uses temporary Go overlays. Neither the production engine nor web assets are rewritten.
