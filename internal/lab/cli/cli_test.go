@@ -84,6 +84,7 @@ func TestOfflineRoundTrip(t *testing.T) {
 func TestInvalidArguments(t *testing.T) {
 	for _, args := range [][]string{
 		{"render", "demo", "steinway", "--dynamics", "unknown"},
+		{"render", "demo", "rhodes", "--dynamics", "balanced"},
 		{"render", "demo", "rhodes", "--dynamics", "measured"},
 		{"fit", "x", "--notes", "A4,A3", "--out", "x.json.gz"},
 		{"fit", "x", "--velocities", "127,50", "--out", "x.json.gz"},
@@ -98,12 +99,14 @@ func TestInvalidArguments(t *testing.T) {
 
 func TestPianoDynamics(t *testing.T) {
 	t.Chdir(t.TempDir())
-	for _, mode := range []string{"original", "measured"} {
+	for _, mode := range []string{"original", "measured", "balanced"} {
 		args := []string{"render", "note", "steinway", "--velocity", "32", "--duration", "0.2"}
 		stem := "out/algo-piano-steinway-modal"
-		if mode == "measured" {
+		if mode != "balanced" {
 			args = append(args, "--dynamics", mode)
-			stem += "-measured"
+		}
+		if mode != "original" {
+			stem += "-" + mode
 		}
 		if err := Run(args, io.Discard); err != nil {
 			t.Fatal(err)
@@ -117,7 +120,7 @@ func TestPianoDynamics(t *testing.T) {
 			power += float64(sample) * float64(sample)
 		}
 		rms := math.Sqrt(power / float64(len(x)))
-		if !(rms > 0) || (rms < .02) != (mode == "measured") {
+		if !(rms > 0) || (rms < .02) != (mode != "original") {
 			t.Errorf("%s C4 soft strike RMS %g", mode, rms)
 		}
 

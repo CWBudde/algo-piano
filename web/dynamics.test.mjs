@@ -31,17 +31,32 @@ test('dynamics wait for audio and reapply current controls when voices switch', 
         return { input, display(v) { input.valueAsNumber = v; input.output = format(v); } };
     }
     const calls = [];
+    element('dynamics-mode').value = 'balanced';
     let ready = false, sound = 'steinway';
     const controls = createDynamics(slider, () => ready, () => sound,
         (...args) => { calls.push(args); return true; },
         n => Array.from({ length: 127 }, (_, i) => n + i - 200));
     const mode = element('dynamics-mode');
-    mode.value = 'original';
     controls.sync();
     assert.equal(calls.length, 0);
     ready = true;
     controls.sync();
-    assert.deepEqual(calls.pop(), ['original', 1, 1, 1, 1, 0]);
+    assert.deepEqual(calls.pop(), ['balanced', 1, 1, 1, 1, 0]);
+    mode.value = 'balanced';
+    mode.change();
+    assert.equal(calls.pop()[0], 'balanced');
+    for (sound of ['salamander', 'yamaha-c3', 'kawai-grand', 'meta-upright']) {
+        controls.sync();
+        assert.equal(element('balanced-option').disabled, false);
+        assert.equal(calls.pop()[0], 'balanced');
+    }
+    sound = 'rhodes';
+    controls.sync();
+    assert.equal(element('balanced-option').disabled, true);
+    assert.equal(calls.pop()[0], 'measured');
+    sound = 'steinway';
+    controls.sync();
+    assert.equal(calls.pop()[0], 'balanced');
     mode.value = 'custom';
     mode.change();
     assert.equal(element('dynamics-controls').hidden, false);

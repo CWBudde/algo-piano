@@ -339,6 +339,9 @@ func TestWebDynamics(t *testing.T) {
 		if !host.Call("wasmSetStringModel", model, "{}", "steinway").Bool() {
 			t.Fatal(model)
 		}
+		if math.Abs(host.Call("wasmDynamicsCurve", 60).Index(55).Float()+21.766) > .01 {
+			t.Fatal("expected Balanced on startup", model)
+		}
 		if !host.Call("wasmSetDynamics", "measured", 1, 1, 1, 1, 0).Bool() {
 			t.Fatal("settings", model)
 		}

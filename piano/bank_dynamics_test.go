@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 )
 
@@ -47,6 +48,9 @@ func TestMetaStrikeDynamics(t *testing.T) {
 	for _, model := range []StringModel{StringModelDWG, StringModelModal} {
 		for _, rate := range []int{44100, 48000} {
 			p := fullRangePiano(t, model, "meta-upright", rate)
+			if err := p.SetDynamics(dynamics.Settings{Mode: "measured"}); err != nil {
+				t.Fatal(err)
+			}
 			for _, c := range []struct {
 				n, v int
 				rms  float64

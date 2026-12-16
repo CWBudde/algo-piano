@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 )
 
@@ -39,6 +40,9 @@ func TestFullRangeCalibration(t *testing.T) {
 			for _, rate := range []int{44100, 48000} {
 				for _, note := range []int{21, 108} {
 					p := fullRangePiano(t, model, sound, rate)
+					if err := p.SetDynamics(dynamics.Settings{Mode: "normalized"}); err != nil {
+						t.Fatal(err)
+					}
 					p.NoteOn(note, 80)
 					var power, peak float64
 					var buf [256]float32

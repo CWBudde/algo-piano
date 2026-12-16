@@ -22,7 +22,11 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 		midiPath, args = args[0], args[1:]
 	}
 	model := fs.String("model", "", "measured for struck banks, modal/dwg/compact for acoustic pianos")
-	response := fs.String("dynamics", "original", "fitted piano velocity response: original, normalized or measured")
+	defaultMode := "original"
+	if performance.IsPiano(sound) {
+		defaultMode = dynamics.Defaults().Mode
+	}
+	response := fs.String("dynamics", defaultMode, "fitted piano velocity response: balanced, normalized or measured")
 	path := fs.String("out", "", "new WAV, MP3 or FLAC file under out/ by default")
 	room := fs.Bool("room", !note, "apply the stereo comparison room")
 	normalize := fs.Bool("normalize", !note, "target -17.6 LUFS with true peak protection")
@@ -55,7 +59,7 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 	}
 	switch *response {
 	case "original":
-	case "normalized", "measured":
+	case "normalized", "measured", "balanced":
 		if !performance.IsPiano(sound) {
 			return fmt.Errorf("--dynamics %s requires a fitted acoustic piano", *response)
 		}
@@ -113,7 +117,7 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 	if err != nil {
 		return err
 	}
-	if *response != "original" {
+	if performance.IsPiano(sound) {
 		s := dynamics.Defaults()
 		s.Mode = *response
 		if err := inst.SetDynamics(s); err != nil {

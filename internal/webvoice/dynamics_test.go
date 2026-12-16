@@ -10,7 +10,7 @@ import (
 
 func TestStrikeResponse(t *testing.T) {
 	for _, model := range []string{"modal", "dwg", "compact"} {
-		for _, sound := range []string{"steinway", "meta-upright"} {
+		for _, sound := range []string{"steinway", "meta-upright", "salamander", "yamaha-c3", "kawai-grand"} {
 			var voice interface {
 				NoteOn(int, int)
 				Reset()
@@ -31,7 +31,8 @@ func TestStrikeResponse(t *testing.T) {
 				}
 				voice, render = e, e.ProcessInto
 			}
-			for _, mode := range []string{"original", "measured", "normalized", "custom"} {
+			modes := []string{"original", "measured", "normalized", "custom", "balanced"}
+			for _, mode := range modes {
 				s := dynamics.Defaults()
 				s.Mode = mode
 				s.Timbre = 1.5

@@ -123,10 +123,29 @@ and stays selected when switching instruments.
 
 | Response | Behaviour |
 |---|---|
-| Original (default) | Keeps each model’s existing response, including measured Meta Modal/DWG and the Rhodes Modal power curve. |
+| Balanced (acoustic default) | Uses stereo energy, selective smoothing, 75% dynamic range and 60% key individuality. |
 | Normalized | Gives every key 26%, 55% and 100% amplitude at MIDI velocities 32, 80 and 127. |
 | Measured | Preserves acoustic key and layer differences. Rhodes retains each model’s original curve because raw sample levels fall with velocity. |
 | Custom | Starts from Measured and enables the five controls below. |
+
+**Balanced** uses 200 ms attack measurements from 813 recorded strikes
+across [Steinway B](../dynamics/steinway-stereo.csv),
+[Yamaha C5](../dynamics/salamander-stereo.csv),
+[Yamaha C3](../dynamics/yamaha-c3-stereo.csv),
+[Kawai Grand](../dynamics/kawai-grand-stereo.csv) and
+[Meta Upright](../dynamics/meta-upright-stereo.csv).
+The stereo measurements compare the power
+of the mono mix with the average power of the two channels. The difference
+corrects for cancellation. Missing pitches use the same interpolation
+as the measured anchors. Meta retains its existing shared and local
+calibration as the starting point. At each layer the generator takes the median
+level within six semitones of the key. It keeps offsets common to the
+three layers and limits each layer’s deviation from their median offset
+to ±3 dB. The result is blended with the keyboard mean at 60% individuality.
+Playback applies 75% dynamic range to that curve. Custom at 75/60 skips
+the stereo correction and smoothing. The Rhodes source bank is mono. Switching to
+Rhodes while Balanced is selected uses Measured until you return to an
+acoustic piano or choose a different response.
 
 **Dynamic range** scales the dB difference from the hardest strike on each
 key. **Key individuality** blends the keyboard mean in dB with the per-key
@@ -275,8 +294,8 @@ the vibrating strings in real time. There is no sample or demo audio
 playback. The embedded banks in internal/physicalfit contain the selected
 waveguide loop and spatial force parameters and aligned modal coefficients.
 
-In Original mode, Meta Upright preserves measured differences in strike level between keys
-in both physical models. The other four sounds use common level targets.
+To reproduce the former Original setting, use Measured for Meta Upright
+Modal and DWG or for Rhodes Modal. Use Normalized for the other models.
 The native DWG bass extension covers A0–B2, below the browser range.
 
 DWG models three dispersive strings per note. Modal uses 144 measured

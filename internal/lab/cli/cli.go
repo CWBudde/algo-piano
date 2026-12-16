@@ -23,7 +23,7 @@ const usage = `pianolab — offline instrument tools
   pianolab render demo SOUND [--model MODEL] [--out demo.mp3]
   pianolab render midi SOUND FILE.mid [--model MODEL] [--out performance.mp3]
   pianolab render note SOUND [--note A3] [--velocity 80] [--out note.wav]
-  Fitted piano renders accept --dynamics original|normalized|measured.
+  Fitted piano renders accept --dynamics balanced|normalized|measured (default balanced).
   pianolab dataset list | inspect NAME | fetch NAME | prepare NAME
   pianolab fit DATASET [--modes 144] [--jobs 1] [--out BANK.json.gz]
   pianolab fit NAME [options] --out BANK.json.gz AUDIO...

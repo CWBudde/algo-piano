@@ -1,7 +1,7 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
 import { createBanks } from './banks.js?v=1';
-import { createDynamics } from './dynamics.js?v=1';
+import { createDynamics } from './dynamics.js?v=4';
 import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=4';
 import { renderModel } from './model-diagram.js?v=1';
@@ -135,7 +135,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const [result] = await Promise.all([
-            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=dynamics-1'), go.importObject),
+            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=balanced-3'), go.importObject),
             banks.download(stringModel, pianoSound)
         ]);
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;

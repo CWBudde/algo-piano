@@ -17,6 +17,8 @@ const exponent = v => v.toFixed(2);
 export function createDynamics(slider, ready, sound, apply, curve) {
     const panel = document.getElementById('dynamics');
     const mode = document.getElementById('dynamics-mode');
+    const balanced = document.getElementById('balanced-option');
+    let preferred = mode.value;
     const custom = document.getElementById('dynamics-controls');
     const preview = document.getElementById('dynamics-preview');
     const prompt = document.getElementById('dynamics-prompt');
@@ -57,11 +59,13 @@ export function createDynamics(slider, ready, sound, apply, curve) {
 
     function sync() {
         const rhodes = sound() === 'rhodes';
+        balanced.disabled = rhodes;
+        mode.value = preferred === 'balanced' && balanced.disabled ? 'measured' : preferred;
         const measured = rhodes ? 'Rhodes keeps its synthetic response.' : 'Uses recorded differences between keys and strike levels.';
         description.textContent = {
-            original: 'Uses the selected model’s original dynamics.',
             normalized: 'All keys follow the same standard level curve.',
             measured,
+            balanced: 'Stereo level correction, 75% dynamic range and 60% key individuality.',
             custom: measured + ' Adjust level and timbre independently.'
         }[mode.value];
         custom.hidden = mode.value !== 'custom';
@@ -75,7 +79,10 @@ export function createDynamics(slider, ready, sound, apply, curve) {
     }
 
     mode.disabled = false;
-    mode.addEventListener('change', sync);
+    mode.addEventListener('change', () => {
+        preferred = mode.value;
+        sync();
+    });
     panel.addEventListener('toggle', draw);
     return {
         sync,

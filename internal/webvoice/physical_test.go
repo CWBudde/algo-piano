@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/compact"
 )
 
@@ -34,6 +35,9 @@ func checkCalibration(t *testing.T, sound string) {
 					for i, v := range []int{32, 80, 127} {
 						live, err := New(rate, model, sound, "{}")
 						if err != nil {
+							t.Fatal(err)
+						}
+						if err := live.SetDynamics(dynamics.Settings{Mode: "original"}); err != nil {
 							t.Fatal(err)
 						}
 						live.SetIRMix(*ui.BodyDryMix, *ui.BodyIRGain, *ui.RoomWetMix, *ui.RoomGain)

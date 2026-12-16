@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	web "github.com/cwbudde/algo-piano/internal/compact"
 )
 
@@ -13,6 +14,9 @@ func TestFullKeyboard(t *testing.T) {
 			for _, rate := range []int{44100, 48000} {
 				e, err := New(rate, name)
 				if err != nil {
+					t.Fatal(err)
+				}
+				if err := e.SetDynamics(dynamics.Settings{Mode: "normalized"}); err != nil {
 					t.Fatal(err)
 				}
 				buf := make([]float32, 2*(rate/5))

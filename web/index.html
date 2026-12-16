@@ -332,7 +332,7 @@
           <div class="control-stack">
             <label for="dynamics-mode">Response for new strikes</label>
             <select id="dynamics-mode" class="coupling-select" disabled>
-              <option value="original">Original</option>
+              <option id="balanced-option" value="balanced" selected>Balanced</option>
               <option value="normalized">Normalized</option>
               <option value="measured">Measured</option>
               <option value="custom">Custom</option>
@@ -392,6 +392,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=dynamics-1" type="module"></script>
+    <script src="main.js?v=balanced-3" type="module"></script>
   </body>
 </html>

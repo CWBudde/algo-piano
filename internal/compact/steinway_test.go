@@ -3,6 +3,8 @@ package compact
 import (
 	"math"
 	"testing"
+
+	"github.com/cwbudde/algo-piano/dynamics"
 )
 
 func TestBankLevels(t *testing.T) {
@@ -15,6 +17,9 @@ func checkLevels(t *testing.T, name string) {
 	e := New(48000)
 	if !e.Select(name) {
 		t.Fatal(name)
+	}
+	if err := e.SetDynamics(dynamics.Settings{Mode: "normalized"}); err != nil {
+		t.Fatal(err)
 	}
 	buf := make([]float32, 19200)
 	for note := MinNote; note <= MaxNote; note++ {
