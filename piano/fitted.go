@@ -31,6 +31,7 @@ func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound strin
 
 func (sb *StringBank) calibrate(p *Params) {
 	sb.calibrated = true
+	sb.receivers = new([128]fittedReceiver)
 	sr := float64(sb.sampleRate)
 	for n, v := range p.fit {
 		if n < sb.minNote || n > sb.maxNote {
@@ -39,6 +40,7 @@ func (sb *StringBank) calibrate(p *Params) {
 		sb.upper[n].scatter = 0
 		sb.upper[n].n = 0
 		if sb.stringModel == StringModelDWG {
+			sb.receivers[n].tune(v, sb.stringModel, sr, v.Hz[0])
 			for i, s := range sb.groups[n].strings {
 				loop := v.Loops[i]
 				freq, loss, treble, b := loop[0], loop[1], loop[2], loop[3]
@@ -78,6 +80,7 @@ func (sb *StringBank) calibrate(p *Params) {
 				g.order[j] = max(1, int32(math.Round(a.Hz/float64(g.f0))))
 			}
 		}
+		sb.receivers[n].tune(v, sb.stringModel, sr, float64(g.f0))
 		g.fillShapeVector(g.shapeRes, modalResonanceStrikePos)
 		g.fillShapeVector(g.shapeCoup, modalCouplingStrikePos)
 		if len(g.order)%len(g.gains) == 0 && vectorAvailable(len(g.order)/len(g.gains)) {

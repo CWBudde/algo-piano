@@ -29,6 +29,10 @@ func (sb *StringBank) reset() {
 	sb.prevMix = 0
 	for note := sb.minNote; note <= sb.maxNote; note++ {
 		sb.active[note] = false
+		sb.sampleOut[note] = 0
+		if sb.receivers != nil {
+			sb.receivers[note].clear()
+		}
 		sb.attackAge[note] = 0
 		sb.fittedAttack[note] = 0
 		sb.upper[note].stop()

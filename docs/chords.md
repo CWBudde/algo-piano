@@ -80,3 +80,78 @@ at velocity 50. Compare the recording (1) with Modal (2 and 3) and DWG
 (4 and 5). Listen for which note stands out as the attack settles.
 The [original results](../scripts/pnc-study/RESULTS.md) also cover 84
 digital control chords, timing alignment and the engine switch tests.
+
+## Sympathetic resonance after key release
+
+The triad scores above predate this change. A short strike against a
+held key makes transfer easier to isolate than a chord with all the
+hammers sounding at once.
+
+In the wide web demo, select Steinway B and either DWG or Modal. Leave
+Sustain off and Damper on. Right-click C3 and wait for it to fade. Tap
+C4 for about 100 ms. After C4 stops, listen for a quiet C4 pitch coming
+from C3's second partial. Right-click C3 again to damp it. For a control,
+repeat with C♯4. To remove the initial C3 sound, increase Silent zone
+and right-click near the top of the C3 key.
+
+### How the fitted models respond
+
+Previously, only unstruck receivers got extra radiation gain. On C3 this
+made the transferred signal about 19 dB quieter after an earlier hammer
+strike. The fitted models now separate the sympathetic sound from the
+direct strike. The existing physical feedback and sparse coupling remain.
+The additional response uses a parallel filter bank, following the
+approach of [Zambon et al., DAFx 2008](https://dafx.de/paper-archive/2008/papers/dafx08_37.pdf).
+
+Each lifted damper admits the sum of the **other** strings' bridge signals
+to up to eight damped oscillators below 8 kHz. DWG uses the fitted partial
+frequencies and estimates loss from the three loops. Modal selects a strong
+sustained fitted pole near each harmonic. The amplitude decay rates are
+bounded to 0.9–6 per second. Damper contact reduces the drive and adds up
+to 33 per second of loss. These oscillators radiate into the body mix
+without driving the bridge again. The Resonance gain slider scales the
+return with a square root and still controls the original feedback linearly.
+Its maximum now matches the engine clamp. The Coupling selector controls
+the separate sparse network. Compact has no such receiver bank.
+
+### Measured transfer
+
+Steinway B, 48 kHz web WASM, dry, velocity 96, C3 held 18 seconds before
+a 100 ms C4 tap. Subtract the two separately rendered solo signals from
+the combined waveform before measuring RMS over 1.00–1.25 seconds after
+C4 release. The C4 attack was about −23 dBFS.
+
+| Model | Before | Current | Current with silent C3 |
+| --- | ---: | ---: | ---: |
+| DWG | −115.6 dBFS | −63.5 dBFS | −63.5 dBFS |
+| Modal | −116.0 dBFS | −68.8 dBFS | −68.8 dBFS |
+
+With a silent C3, the same tap also produced a measurable return on
+the other four pianos. DWG and Modal respectively measured −78.6 and
+−68.6 dBFS on Yamaha C5, −81.0 and −74.3 on Meta Upright, −69.9 and
+−64.8 on Yamaha C3, and −65.4 and −76.3 on Kawai Grand. The response
+depends on the strike spectrum, tuning and decay of each fit.
+
+The regression test shortens the initial hold to one second and measures
+0.5–1.5 seconds after release. C4 excited about 25 dB more response than
+C♯4 for DWG and 20 dB more for Modal. It checks energy near 262 Hz and
+that damping C3 reduces the response by at least 40 dB. The absolute
+level is an engineering choice. Validation against matched recordings
+with C3 held and damped remains open.
+
+The full-range stress test plays three dense chords with all dampers up.
+It covers both models, five sounds and 44.1/48 kHz. Steinway uses the
+maximum feedback gain and an 18-second free tail. The other banks use
+the fitted default and five seconds. All 20 tails decayed, with RMS below
+−100 dBFS from one to two seconds after pedal release. Raw peaks reached
+1.214 before output protection. Keep the limiter enabled for dense chords.
+On a Ryzen 5 4600H, the 88-key Modal sustain benchmark took 3.87–4.26 ms
+per 256 frames in three runs, up from a 3.53 ms baseline run. All used
+zero render allocations. The 48 kHz deadline is 5.33 ms. These timings
+depend on CPU load and vector support.
+
+```sh
+go test ./internal/webvoice -run TestHeldOctaveTransfer -v
+PIANO_RESONANCE_STRESS=1 go test ./piano -run TestReceiverStress -parallel 4 -v
+go test ./piano -run '^$' -bench BenchmarkFittedModalSustain -benchmem
+```

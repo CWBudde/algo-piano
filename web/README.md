@@ -180,6 +180,12 @@ in steps of 24. Reducing the count can help on slower computers. This
 truncates the same fit, so the reduced settings differ from the separately
 optimized lower mode counts in the study.
 
+For [sympathetic resonance](../docs/chords.md#sympathetic-resonance-after-key-release),
+latch C3 with a right-click, wait for it to fade and briefly play C4.
+C3's second partial should ring until it decays or you release C3.
+Use Resonance gain to adjust this response. The Coupling selector
+controls the separate interval network.
+
 Both start dry because the fitted parameters already capture the body.
 The room IR is available via Room wet. Muting the room clears its tail.
 Each model retains its coupling, mix and synthesis settings until reload.

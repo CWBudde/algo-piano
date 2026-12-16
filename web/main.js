@@ -97,7 +97,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=meta-dynamics-1'),
+            fetch('dist/piano.wasm?v=sympathetic-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -465,7 +465,7 @@ function showPhysicalParameters(voice) {
         ['unison_crossfeed', 'Unison crossfeed', 0, 0.02],
         ['bridge_coupling', 'Bridge coupling', 0, 0.1],
         ['coupling_amount', 'Coupling amount', 0, 1],
-        ['resonance_gain', 'Resonance gain', 0, 0.002],
+        ['resonance_gain', 'Resonance gain', 0, 0.00037],
         ['attack_noise_level', 'Attack noise', 0, 0.5],
         ['attack_noise_duration_ms', 'Noise length', 0.1, 20, ' ms'],
         ['attack_noise_color', 'Noise color', -12, 0, ' dB/oct']

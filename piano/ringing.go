@@ -385,6 +385,8 @@ func (g *RingingStringGroup) fundamental() float32 {
 type StringBank struct {
 	fittedTails [128]*fittedRelease
 	calibrated  bool
+	receivers   *[128]fittedReceiver
+	receiving   [128]int
 	offlineBridge
 	sampleRate               int
 	minNote                  int
@@ -1013,7 +1015,8 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 		return out
 	}
 	sb.syncResonatingNotes()
-	if len(sb.activeNotes) == 0 {
+	receiving, returnGain := sb.prepareReceivers()
+	if len(sb.activeNotes) == 0 && len(receiving) == 0 {
 		for i := 0; i < numFrames; i++ {
 			if hammer != nil {
 				hammer.ProcessSample(sb)
@@ -1057,7 +1060,7 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 	}
 	attackSamples := maxInt(1, int(attackSec*float64(sb.sampleRate)))
 	attackStep := 1 / float32(attackSamples)
-	tilt := sb.resonance != nil && sb.resonance.perNoteFilter && sb.resonance.injectionGain > 0
+	tilt := !sb.calibrated && sb.resonance != nil && sb.resonance.perNoteFilter && sb.resonance.injectionGain > 0
 	for i := 0; i < numFrames; i++ {
 		if hammer != nil {
 			hammer.ProcessSample(sb)
@@ -1123,7 +1126,13 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			}
 			radiated += s
 		}
-		out[i] = sb.radiateBridge(radiated)
+		// Exclude the receiver itself. The return never enters prevMix,
+		// the sparse coupling graph or the fitted attack envelope.
+		var response float32
+		for _, n := range receiving {
+			response += sb.receivers[n].sample(mix - sb.sampleOut[n])
+		}
+		out[i] = sb.radiateBridge(radiated + response*returnGain)
 		if drive != nil {
 			// The open-loop probe measures the return at the bridge tap.
 			out[i] = mix
@@ -1155,6 +1164,7 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			continue
 		}
 		sb.active[note] = false
+		sb.sampleOut[note] = 0
 		sb.upper[note].stop()
 		sb.attackAge[note] = 0
 		if tail := sb.fittedTails[note]; tail != nil {
