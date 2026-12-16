@@ -1,0 +1,122 @@
+package piano
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
+)
+
+// Run with the isolated focus overlay. The production string group has no second axis.
+func focusPiano(t testing.TB, sr int, mode string) *Piano {
+	t.Helper()
+	b, err := physicalfit.Bank("dwg", "yamaha-c3", physicalfit.Modes, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewDefaultParams()
+	p.StringModel = StringModelDWG
+	p.MinNote, p.MaxNote = 21, 108
+	p.UnisonCrossfeed, p.BridgeCoupling = .0001, .004
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	p.RoomWetMix = 0
+	p.Limiter.Enabled = false
+	p.fit = make(map[int]*physicalfit.Note)
+	for k, v := range b {
+		p.PerNote[k] = &NoteParams{StrikePosition: .119}
+		p.fit[k] = v
+	}
+	if mode != "approved" {
+		for _, n := range []int{65, 76} {
+			var r struct{ Key physicalfit.Note }
+			raw, e := os.ReadFile(filepath.Join(os.Getenv("FOCUS_DIR"), "0.45", fmt.Sprintf("yamaha-c3-%d.json", n)))
+			if e != nil {
+				t.Fatal(e)
+			}
+			if e = json.Unmarshal(raw, &r); e != nil {
+				t.Fatal(e)
+			}
+			p.fit[n] = &r.Key
+		}
+	}
+	inst := NewPiano(sr, 16, p)
+	if mode != "approved" {
+		for _, n := range []int{65, 76} {
+			g := inst.ringing.bank.groups[n]
+			connectAxes(g, .45, .1)
+			g.followDamper = mode == "linked"
+		}
+	}
+	return inst
+}
+
+func TestFocusPedal(t *testing.T) {
+	for _, sr := range []int{44100, 48000} {
+		for _, mode := range []string{"approved", "free", "linked"} {
+			for _, n := range []int{65, 76} {
+				inst := focusPiano(t, sr, mode)
+				peak := 0.
+				block := func(ms int) float64 {
+					frames := sr * ms / 1000
+					energy := 0.
+					var buf [256]float32
+					for i := 0; i < frames; i += 128 {
+						size := min(128, frames-i)
+						inst.ProcessInto(buf[:size*2])
+						for j := range size {
+							v := float64(buf[2*j])
+							energy += v * v
+							peak = max(peak, math.Abs(v))
+						}
+					}
+					return 10 * math.Log10(max(1e-16, energy/float64(frames)))
+				}
+				for _, ped := range []bool{false, true} {
+					inst.Reset()
+					inst.SetSustainPedal(ped)
+					inst.NoteOn(n, 80)
+					start := block(200)
+					block(650)
+					inst.NoteOff(n)
+					block(150)
+					tail := block(200)
+					inst.SetSustainPedal(false)
+					block(300)
+					late := block(200)
+					inst.NoteOn(n, 103)
+					block(300)
+					inst.NoteOn(n, 56)
+					block(350)
+					inst.NoteOff(n)
+					block(400)
+					after := block(200)
+					t.Logf("%d %s %d pedal=%t tail=%.2f released=%.2f repeated=%.2f peak=%.4f", sr, mode, n, ped, tail-start, late-start, after-start, peak)
+					if !(peak < 1 && start > -60 && (mode == "free" || (late-start < -40 && after-start < -40))) {
+						t.Error("peak or release")
+					}
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkFocus(b *testing.B) {
+	for _, mode := range []string{"approved", "linked"} {
+		b.Run(mode, func(b *testing.B) {
+			p := focusPiano(b, 48000, mode)
+			p.NoteOn(65, 80)
+			p.NoteOn(76, 80)
+			var buf [256]float32
+			p.ProcessInto(buf[:])
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				p.ProcessInto(buf[:])
+			}
+		})
+	}
+}

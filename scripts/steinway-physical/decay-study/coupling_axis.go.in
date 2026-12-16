@@ -1,0 +1,38 @@
+
+// One held note per experiment. The second polarization starts at rest,
+// has identical delays, dispersion and filter shapes, but reduced scalar loss.
+// Its only input and only path back to the output are via the junction.
+var primaryAxis, secondAxis *RingingStringGroup
+var exchangeFraction [3]float32
+
+func connectAxes(g *RingingStringGroup, rate, lossScale float64) {
+	primaryAxis = nil
+	if rate == 0 {
+		return
+	}
+	primaryAxis = g
+	h := *g
+	secondAxis = &h
+	h.strings = make([]*StringWaveguide, len(g.strings))
+	h.stringOut = make([]float32, len(g.strings))
+	for i, s := range g.strings {
+		v := *s
+		v.delayLine = make([]float32, len(s.delayLine))
+		v.reflection = float32(math.Pow(float64(s.baseReflection), lossScale))
+		h.strings[i] = &v
+		exchangeFraction[i] = float32((1 - math.Exp(-2*rate/float64(s.f0))) / 2)
+	}
+}
+
+func exchangeAxes(g *RingingStringGroup) {
+	h := secondAxis
+	h.incident()
+	h.reflectIncident(0, 0, 0, 0)
+	for i, s := range g.strings {
+		v := h.strings[i]
+		pos := (s.writePos + len(s.delayLine) - 1) % len(s.delayLine)
+		a, b := s.delayLine[pos], v.delayLine[pos]
+		d := exchangeFraction[i] * (a - b)
+		s.delayLine[pos], v.delayLine[pos] = a-d, b+d
+	}
+}

@@ -21,6 +21,11 @@ use C3–B5 from the full Yamaha C3, Kawai and Meta banks.
 
 ## Current calibration
 
+The [approved Yamaha C3 DWG joint fit](../decay-study/results/README.md)
+is shared by native and web playback. It updates MIDI 60–83 while preserving
+the other 64 keys. The [F4 and E5 follow-up](../decay-study/results/focus.md)
+uses experimental overlays only.
+
 All five DWG banks use **24 spatial excitation orders on A0–B2** and
 up to 12 above B2. The additional 12 complex forces per string and layer
 are applied at note-on. All three waveguides and their tuning remain

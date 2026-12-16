@@ -1,0 +1,167 @@
+package piano
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
+)
+
+type testKey struct {
+	Key        physicalfit.Note
+	Rate, Loss float64
+}
+
+func keyboard(t testing.TB, sr int, mode string) *Piano {
+	t.Helper()
+	bank, err := physicalfit.Bank("dwg", "yamaha-c3", physicalfit.Modes, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewDefaultParams()
+	p.StringModel = StringModelDWG
+	p.MinNote, p.MaxNote = 21, 108
+	p.UnisonCrossfeed, p.BridgeCoupling = .0001, .004
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	p.RoomWetMix = 0
+	p.Limiter.Enabled = false
+	p.fit = make(map[int]*physicalfit.Note)
+	for k, v := range bank {
+		p.PerNote[k] = &NoteParams{StrikePosition: .119}
+		p.fit[k] = v
+	}
+	var keys map[int]*testKey
+	if mode != "approved" {
+		raw, e := os.ReadFile(filepath.Join(os.Getenv("D"), mode+".json"))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = json.Unmarshal(raw, &keys); e != nil {
+			t.Fatal(e)
+		}
+		for n, v := range keys {
+			p.fit[n] = &v.Key
+		}
+	}
+	inst := NewPiano(sr, 16, p)
+	for n, v := range keys {
+		if v.Rate > 0 {
+			connectAxes(inst.ringing.bank.groups[n], v.Rate, v.Loss)
+		}
+	}
+	inst.Reset()
+	for n := 21; n <= 108; n++ {
+		g := inst.ringing.bank.groups[n]
+		v := keys[n]
+		if (g.secondAxis != nil) != (v != nil && v.Rate > 0) || v != nil && v.Rate > 0 && (g.exchangeRate != v.Rate || g.lossScale != v.Loss) {
+			t.Fatalf("routing %d", n)
+		}
+	}
+	return inst
+}
+
+func TestKeyboardRelease(t *testing.T) {
+	for _, sr := range []int{44100, 48000} {
+		for _, mode := range []string{"approved", "prior", "refined"} {
+			if s := os.Getenv("ONLY"); s != "" && s != mode {
+				continue
+			}
+			t.Run(fmt.Sprintf("%d-%s", sr, mode), func(t *testing.T) {
+				t.Parallel()
+				p := keyboard(t, sr, mode)
+				for _, notes := range [][]int{{21, 26, 28, 30, 41, 42, 43, 55}, {52, 58, 59, 61, 62, 64, 65, 66}, {75, 76, 77, 78, 79, 83, 85, 87}} {
+					for _, ped := range []float32{0, .5, 1} {
+						p.Reset()
+						var peak float64
+						block := func(ms int) float64 {
+							frames := sr * ms / 1000
+							var buf [256]float32
+							var sum float64
+							for i := 0; i < frames; i += 128 {
+								count := min(128, frames-i)
+								p.ProcessInto(buf[:2*count])
+								for _, v := range buf[:2*count] {
+									x := float64(v)
+									sum += x * x
+									peak = max(peak, math.Abs(x))
+								}
+							}
+							return 10 * math.Log10(max(1e-16, sum/float64(2*frames)))
+						}
+						p.SetSustainPedalAmount(ped)
+						for _, n := range notes {
+							p.NoteOn(n, 60)
+						}
+						start := block(200)
+						block(400)
+						for _, n := range notes {
+							p.NoteOff(n)
+						}
+						block(200)
+						held := block(200) - start
+						for _, n := range notes {
+							g := p.ringing.bank.groups[n]
+							if aux := g.secondAxis; aux != nil {
+								for _, s := range aux.strings {
+									if s.damperAmount != 1-ped {
+										t.Fatalf("damper %d %v", n, s.damperAmount)
+									}
+								}
+							}
+						}
+						p.SetSustainPedal(false)
+						block(400)
+						late := block(200) - start
+						for _, n := range notes {
+							p.NoteOn(n, 64)
+						}
+						block(250)
+						for _, n := range notes {
+							p.NoteOn(n, 44)
+						}
+						block(250)
+						for _, n := range notes {
+							p.NoteOff(n)
+						}
+						block(400)
+						after := block(200) - start
+						t.Logf("measure,%s,%d,%d,%.1f,%.2f,%.2f,%.2f,%.4f", mode, sr, notes[0], ped, held, late, after, peak)
+						if !(peak < 1 && start > -60 && late < -40 && after < -40) {
+							t.Error("peak or release")
+						}
+					}
+				}
+			})
+		}
+	}
+}
+func BenchmarkKeyboard(b *testing.B) {
+	for _, size := range []int{2, 8, 16, 24} {
+		for _, mode := range []string{"approved", "prior", "refined"} {
+			b.Run(fmt.Sprintf("%02d/%s", size, mode), func(b *testing.B) {
+				p := keyboard(b, 48000, mode)
+				p.SetSustainPedal(os.Getenv("PEDAL") == "down")
+				for _, n := range []int{65, 76, 36, 48, 55, 60, 64, 72, 43, 52, 59, 62, 67, 69, 71, 74, 26, 40, 44, 57, 61, 70, 78, 81}[:size] {
+					p.NoteOn(n, 38)
+				}
+				var buf [256]float32
+				p.ProcessInto(buf[:])
+				for range 4 {
+					p.ProcessInto(buf[:])
+				}
+				b.ReportAllocs()
+				b.ResetTimer()
+				for i := 0; i < b.N; i++ {
+					p.ProcessInto(buf[:])
+				}
+				b.StopTimer()
+				b.ReportMetric(float64(len(p.ringing.bank.activeNotes)), "groups")
+			})
+		}
+	}
+}

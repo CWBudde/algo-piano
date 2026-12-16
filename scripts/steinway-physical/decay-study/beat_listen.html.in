@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yamaha C3 · Blind test</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f2e9;color:#203530;font:17px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(710px,92vw);margin:5vh auto}
+h1,h2{font:normal clamp(38px,7vw,62px)/1.08 Georgia,serif;margin:12px 0}
+h2{font-size:30px}
+small{font-size:12px;letter-spacing:.14em;font-weight:650}
+p{margin:8px 0 15px}
+section{padding:10px 0 20px;border-top:1px solid #acb6aa}
+button{color:inherit;font:inherit;cursor:pointer;background:none;padding:9px 14px;border:1px solid #79988c;border-radius:6px;margin:2px 3px 2px 0}
+button[aria-pressed=true]{background:#184e43;color:white}
+button:hover,button:focus-visible{box-shadow:0 0 0 2px #c28945}
+.transport{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.transport button{min-width:80px}
+input{accent-color:#184e43;min-width:0}
+.seek{flex:1;min-width:85px}
+output{font:14px system-ui;font-variant-numeric:tabular-nums}
+label{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px}
+button:disabled{opacity:.6;cursor:default}
+footer{color:#47594e;font-size:14px}
+.jump button{font-size:14px;padding:5px 10px}
+.jump{display:flex;align-items:center;flex-wrap:wrap}
+b{margin-right:12px;font-size:15px;min-width:22px}
+#switches{position:sticky;top:0;background:#f6f2e9;padding:8px 0;z-index:1;border-bottom:1px solid #acb6aa}
+#switches button{min-width:72px;font-weight:bold}
+#vote{padding:10px 0 20px}
+#vote button{font-size:15px;padding:8px}
+#round{float:right;line-height:48px}
+h1{font-size:clamp(34px,6vw,52px)}
+li{margin:8px 0}
+</style>
+<main>
+<small>YAMAHA C3 &nbsp; / &nbsp; DIGITAL WAVEGUIDE</small>
+<h1>Blind listening test</h1>
+<div id="test">
+<p>Play a clip and switch between A and B. The labels stay the same across clips within each round and are randomized again for the next round.</p>
+<div id="switches"><strong id="round" aria-live="polite"></strong><button aria-pressed="true">A</button><button aria-pressed="false">B</button></div>
+<div id="vote">
+<p>Listen to both, then choose your preference.</p>
+<button disabled>A is better</button>
+<button disabled>B is better</button>
+<button disabled>No difference</button>
+</div>
+<section data-clip="notes">
+<h2>Held notes</h2>
+<p>Each note rings for ten seconds. Choose a note and strike strength below.</p>
+</section>
+<section data-clip="prelude">
+<h2>Prelude in C♯ minor</h2>
+<p>Rachmaninoff · Op. 3, No. 2 · The opening with sustain pedal</p>
+</section>
+<footer>Dry mono · 48 kHz · Loudness matched across each pair. The dynamics between notes are preserved. Jump buttons start playback.</footer>
+</div>
+<div hidden id="results" aria-live="polite">
+<h2>Your results</h2>
+<p></p>
+<ol></ol>
+<button>Start another test</button>
+</div>
+</main>
+<script>
+const context=new AudioContext()
+let pauseCurrent=null
+const test=document.querySelector('#test')
+const results=document.querySelector('#results')
+const switches=[...document.querySelectorAll('#switches button')]
+const votes=[...document.querySelectorAll('#vote button')]
+const clips=[]
+const answers=[]
+const names=['Approved joint fit','Experimental fit']
+let flipped,selected,heard
+function select(index){
+ selected=index
+ switches.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+ // Both sources run continuously. Complementary gains smooth the switch.
+ const now=context.currentTime
+ for(const clip of clips){
+  clip.gains.forEach(({gain},i)=>gain.setTargetAtTime(Number(i===(index^flipped)),now,0.003))
+ }
+}
+function nextRound(){
+ if(pauseCurrent)pauseCurrent()
+ flipped=crypto.getRandomValues(new Uint8Array(1))[0]&1
+ heard=new Set()
+ votes.forEach(button=>button.disabled=true)
+ document.querySelector('#round').textContent='Round '+(answers.length+1)+' of 5'
+ for(const clip of clips)clip.reset()
+ select(0)
+ window.scrollTo(0,0)
+}
+function listen(){
+ heard.add(selected)
+ if(heard.size===2)votes.forEach(button=>button.disabled=false)
+}
+switches.forEach((button,index)=>button.onclick=()=>{
+ select(index)
+ if(pauseCurrent)listen()
+})
+votes.forEach((button,index)=>button.onclick=()=>{
+ answers.push({a:flipped,choice:index})
+ if(answers.length<5)return nextRound()
+ if(pauseCurrent)pauseCurrent()
+ const counts=[0,0,0]
+ const list=results.querySelector('ol')
+ list.replaceChildren()
+ for(const {a,choice} of answers){
+  const winner=choice===2?2:choice^a
+  counts[winner]++
+  const item=document.createElement('li')
+  item.textContent='A was '+names[a]+'. B was '+names[1-a]+'. '+(choice===2?'No difference.':'You chose '+['A','B'][choice]+'.')
+  list.append(item)
+ }
+ results.querySelector('p').textContent=names[0]+' — '+counts[0]+' · '+names[1]+' — '+counts[1]+' · No difference — '+counts[2]
+ test.hidden=true
+ results.hidden=false
+ window.scrollTo(0,0)
+})
+results.querySelector('button').onclick=()=>{
+ answers.length=0
+ results.hidden=true
+ test.hidden=false
+ nextRound()
+}
+function clock(seconds){
+ return Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
+}
+for(const section of document.querySelectorAll('section')){
+ const clip=section.dataset.clip
+ const master=context.createGain()
+ master.connect(context.destination)
+ const gains=[1,0].map(value=>{
+  const node=context.createGain()
+  node.gain.value=value
+  node.connect(master)
+  return node
+ })
+ const transport=document.createElement('div')
+ transport.className='transport'
+ transport.innerHTML=`
+  <button disabled>Play</button>
+  <input disabled class="seek" type="range" min="0" step="any" value="0" aria-label="Playback position">
+  <output>Loading…</output>`
+ const volume=document.createElement('label')
+ volume.innerHTML='Volume <input type="range" min="0" max="1" step="0.01" value="1">'
+ volume.oninput=e=>master.gain.setTargetAtTime(Number(e.target.value),context.currentTime,0.005)
+ section.append(transport,volume)
+ const [play,seek,time]=transport.children
+ let buffers,duration,offset=0,started=0,sources=null,frame
+ clips.push({gains,reset(){
+  offset=0
+  if(buffers)draw()
+ }})
+ function position(){
+  return sources?Math.min(duration,offset+Math.max(0,context.currentTime-started)):offset
+ }
+ function draw(){
+  const t=position()
+  seek.value=t
+  time.textContent=clock(t)+' / '+clock(duration)
+  if(sources)frame=requestAnimationFrame(draw)
+ }
+ function pause(){
+  if(!sources)return
+  offset=position()
+  sources[0].onended=null
+  for(const source of sources)source.stop()
+  sources=null
+  pauseCurrent=null
+  cancelAnimationFrame(frame)
+  play.textContent='Play'
+  draw()
+ }
+ function playAt(at){
+  context.resume().catch(()=>{pause();time.textContent='Audio unavailable'})
+  if(pauseCurrent)pauseCurrent()
+  pauseCurrent=pause
+  offset=at>=duration?0:at
+  sources=buffers.map((buffer,i)=>{
+   const source=context.createBufferSource()
+   source.buffer=buffer
+   source.connect(gains[i])
+   return source
+  })
+  const pair=sources
+  pair[0].onended=()=>{
+   if(pair!==sources)return
+   pause()
+   offset=0
+   draw()
+  }
+  started=context.currentTime+0.01
+  for(const source of pair)source.start(started,offset)
+  listen()
+  play.textContent='Pause'
+  draw()
+ }
+ play.onclick=()=>sources?pause():playAt(offset)
+ seek.oninput=()=>{
+  const at=Number(seek.value)
+  if(sources)playAt(at)
+  else{offset=at;draw()}
+ }
+ const rows=clip==='notes' ? [['F4',0],['E5',31.5]] : [['Cue',0]]
+ for(const [name,start] of rows){
+   const row=document.createElement('div')
+   row.className='jump'
+   const label=document.createElement('b')
+   label.textContent=name
+   row.append(label)
+   const cues=clip==='notes'?[['Medium',0],['Soft',10.5],['Loud',21]]:[['Before E5',5],['Before F4',26]]
+   for(const [title,offset] of cues){
+     const button=document.createElement('button')
+     button.textContent=title
+     button.setAttribute('aria-label',name+' '+title)
+     button.disabled=true
+     button.onclick=()=>playAt(start+offset)
+     row.append(button)
+   }
+   section.append(row)
+ }
+ Promise.all(['approved','experiment'].map(async label=>{
+  const response=await fetch(clip+'-'+label+'.wav')
+  if(!response.ok)throw Error(response.statusText)
+  return context.decodeAudioData(await response.arrayBuffer())
+ })).then(pair=>{
+  if(pair[0].length!==pair[1].length)throw Error('Mismatched audio lengths')
+  buffers=pair
+  duration=buffers[0].duration
+  seek.max=duration
+  for(const control of section.querySelectorAll(':disabled'))control.disabled=false
+  draw()
+ }).catch(error=>{
+  console.error(error)
+  time.textContent=location.protocol==='file:'?'Open via the local server':'Audio failed to load. Reload to retry.'
+ })
+}
+nextRound()
+</script>
+</html>

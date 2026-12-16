@@ -1,0 +1,57 @@
+package piano
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestBeatPassage(t *testing.T) {
+	for _, tc := range []struct{ mode, file string }{{"approved", "approved"}, {"linked", "experiment"}} {
+		t.Run(tc.file, func(t *testing.T) {
+			t.Parallel()
+			p := focusPiano(t, 48000, tc.mode)
+			for n := 21; n <= 108; n++ {
+				g := p.ringing.bank.groups[n]
+				want := tc.mode == "linked" && (n == 65 || n == 76)
+				if (g.secondAxis != nil) != want || g.followDamper != want {
+					t.Fatalf("unexpected second-axis routing for note %d", n)
+				}
+			}
+			passage(t, p, tc.file)
+		})
+	}
+}
+
+// Time sustained processing after the initial strike block, excluding setup.
+// The loaded 88-key piano has 16 active strikes, including both focus notes.
+func BenchmarkBeatDense(b *testing.B) {
+	for _, mode := range []string{"approved", "linked"} {
+		b.Run(mode, func(b *testing.B) {
+			p := focusPiano(b, 48000, mode)
+			p.SetSustainPedal(true)
+			for _, n := range []int{36, 43, 48, 52, 55, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76} {
+				p.NoteOn(n, 48)
+			}
+			var buf [256]float32
+			p.ProcessInto(buf[:])
+			peak := 0.
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				p.ProcessInto(buf[:])
+				for _, x := range buf {
+					peak = max(peak, math.Abs(float64(x)))
+				}
+			}
+			b.StopTimer()
+			if !(peak > 0 && peak < 1) {
+				b.Fatalf("invalid dense peak %.5f", peak)
+			}
+			b.ReportMetric(peak, "peak")
+		})
+	}
+}

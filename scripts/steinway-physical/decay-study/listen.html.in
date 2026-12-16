@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yamaha C3 · Sustain comparison</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f2e9;color:#203530;font:17px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(700px,91vw);margin:7vh auto}
+h1,h2{font:normal clamp(38px,7vw,65px)/1.08 Georgia,serif;margin:12px 0}
+h2{font-size:29px}
+small{font-size:12px;letter-spacing:.14em;font-weight:650}
+p{margin:8px 0 20px}
+section{padding:18px 0 24px;border-top:1px solid #acb6aa}
+button{color:inherit;font:inherit;cursor:pointer;background:none;padding:10px 15px;border:1px solid #79988c;border-radius:6px;min-width:105px}
+button[aria-pressed=true]{background:#184e43;color:white}
+button:hover{box-shadow:0 0 0 2px #c28945}
+audio{display:block;width:100%;margin-top:12px}
+footer{color:#47594e;font-size:14px}
+</style>
+<main>
+<small>YAMAHA C3 &nbsp; / &nbsp; DIGITAL WAVEGUIDE</small>
+<h1>Listen to the sustain</h1>
+<p>Choose A or B during playback to switch at the same point. Listen for the length of the right-hand notes and for changes in their attack.</p>
+<section data-clip="prelude">
+<h2>Prelude in C♯ minor</h2>
+<p>Rachmaninoff · Op. 3, No. 2 · Opening with sustain pedal</p>
+</section>
+<section data-clip="notes">
+<h2>Four held notes</h2>
+<p>E♭4, F4, A4 and E5 · Five seconds each at velocity 80</p>
+</section>
+<footer>Dry mono · 48 kHz · Matched loudness across each pair. The notes retain their relative levels. A uses the previous bank. B is the approved C4–B5 joint fit, now the default.</footer>
+</main>
+<script>
+for(const section of document.querySelectorAll('section')){
+ const players=['stock','joint'].map(label=>new Audio(section.dataset.clip+'-'+label+'.wav'))
+ const buttons=['A · Previous','B · Joint fit'].map((text,index)=>{
+  const button=document.createElement('button')
+  button.textContent=text
+  button.setAttribute('aria-pressed',String(!index))
+  section.append(button,' ')
+  return button
+ })
+ let active=0
+ players.forEach((player,index)=>{
+  player.controls=true
+  player.preload='auto'
+  player.style.display=index?'none':'block'
+  player.addEventListener('play',()=>{
+   for(const other of document.querySelectorAll('audio')) if(other!==player)other.pause()
+  })
+  section.append(player)
+  buttons[index].onclick=()=>{
+   if(index===active)return
+   const old=players[active],playing=!old.paused
+   old.pause()
+   player.currentTime=old.ended?0:old.currentTime
+   player.volume=old.volume
+   player.muted=old.muted
+   player.playbackRate=old.playbackRate
+   old.style.display='none'
+   player.style.display='block'
+   buttons[active].setAttribute('aria-pressed','false')
+   buttons[index].setAttribute('aria-pressed','true')
+   active=index
+   if(playing)player.play()
+  }
+ })
+}
+</script>
+</html>

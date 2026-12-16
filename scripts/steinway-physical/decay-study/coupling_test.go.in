@@ -1,0 +1,188 @@
+package piano
+
+import (
+	"bufio"
+	"encoding/binary"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+
+	fft "github.com/cwbudde/algo-fft"
+)
+
+func couplingRMS(x []float32) float64 {
+	var e float64
+	for _, a := range x {
+		e += float64(a) * float64(a)
+	}
+	return math.Sqrt(e / float64(len(x)))
+}
+
+func couplingDB(x float64) float64 { return 20 * math.Log10(max(x, 1e-10)) }
+
+func TestCouplingStudy(t *testing.T) {
+	f, err := os.Create(os.Getenv("RESULT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := bufio.NewWriter(f)
+	fmt.Fprintln(w, "sound,key,v,rate,mode,end,attack_db,attack_spec,spec2,mid,tail,target,half_mae,final,peak,late8,late11")
+	const size = 4096
+	plan, e := fft.NewPlanReal64(size)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var work [size]float64
+	var spec [size/2 + 1]complex128
+	spectra := func(x []float32) [][size / 4]float64 {
+		var frames [][size / 4]float64
+		norm := 1 / couplingRMS(x[:9600])
+		for start := 0; start+size <= 96000; start += size / 2 {
+			for i := range work {
+				work[i] = float64(x[start+i]) * norm * (1 - math.Cos(2*math.Pi*float64(i)/size)) / size
+			}
+			if e := plan.Forward(spec[:], work[:]); e != nil {
+				t.Fatal(e)
+			}
+			var frame [size / 4]float64
+			for i := range frame {
+				frame[i] = math.Hypot(real(spec[i]), imag(spec[i]))
+			}
+			frames = append(frames, frame)
+		}
+		return frames
+	}
+	type setting struct {
+		name        string
+		mode        BridgeMode
+		b, c        float32
+		rate, scale float64
+	}
+	cases := []setting{
+		{"stock", BridgeParallel, .004, .0001, 0, 0},
+		{"passive", BridgePassive, 0, 0, 0, 0},
+		{"none", BridgeUncoupled, 0, 0, 0, 0},
+		{"b0", BridgeParallel, 0, .0001, 0, 0},
+		{"b2", BridgeParallel, .002, .0001, 0, 0},
+		{"b8", BridgeParallel, .008, .0001, 0, 0},
+		{"b20", BridgeParallel, .020, .0001, 0, 0},
+		{"cross0", BridgeParallel, .004, 0, 0, 0},
+		{"cross4", BridgeParallel, .004, .004, 0, 0},
+		{"axis025", BridgeParallel, .004, .0001, .25, .1},
+		{"axis05", BridgeParallel, .004, .0001, .5, .1},
+		{"axis1", BridgeParallel, .004, .0001, 1, .1},
+		{"axis2", BridgeParallel, .004, .0001, 2, .1},
+		{"axis1same", BridgeParallel, .004, .0001, 1, 1},
+	}
+	for _, sound := range []string{"yamaha-c3", "kawai-grand"} {
+		src := os.Getenv("YAMAHA")
+		if sound == "kawai-grand" {
+			src = os.Getenv("KAWAI")
+		}
+		for _, n := range []int{60, 69, 76, 42, 80} {
+			for l, vel := range []int{32, 80, 127} {
+				b, e := os.ReadFile(filepath.Join(src, fmt.Sprintf("I%d-%d.wav", n, l)))
+				if e != nil {
+					t.Fatal(e)
+				}
+				if string(b[36:40]) != "data" || binary.LittleEndian.Uint32(b[24:]) != 48000 || binary.LittleEndian.Uint16(b[22:]) != 1 || binary.LittleEndian.Uint16(b[34:]) != 16 {
+					t.Fatal("expected 48k mono PCM16")
+				}
+				x := make([]float32, (len(b)-44)/2)
+				for j := range x {
+					x[j] = float32(int16(binary.LittleEndian.Uint16(b[44+j*2:])))
+				}
+				ref := spectra(x)
+				for _, sr := range []int{48000} {
+					if sr == 44100 && vel != 127 {
+						continue
+					}
+					for _, a := range cases {
+						p := NewDefaultParams()
+						p.StringModel = StringModelDWG
+						p.UnisonCrossfeed, p.BridgeCoupling = a.c, a.b
+						p.BridgeMode = a.mode
+						p.RoomWetMix = 0
+						p.MinNote, p.MaxNote = n, n
+						p.ResonanceEnabled = true
+						p.ResonanceGain = .00003
+						for key := 21; key <= 108; key++ {
+							p.PerNote[key] = &NoteParams{StrikePosition: .119}
+						}
+						inst, e := NewFittedPianoWithSound(sr, 16, p, 0, sound)
+						if e != nil {
+							t.Fatal(e)
+						}
+						connectAxes(inst.ringing.bank.groups[n], a.rate, a.scale)
+						inst.NoteOn(n, vel)
+						y := make([]float32, 12*sr)
+						var buf [256]float32
+						var peak float64
+						for j := 0; j < len(y); j += 128 {
+							inst.ProcessInto(buf[:])
+							for k := range min(128, len(y)-j) {
+								y[j+k] = buf[2*k]
+								peak = max(peak, math.Abs(float64(buf[2*k])))
+							}
+						}
+						if !(peak > 0 && peak < 5) {
+							t.Fatal(n, a, peak)
+						}
+						attack := couplingRMS(y[:sr/5])
+						var early, total float64
+						if sr == 48000 {
+							frames := spectra(y)
+							for j, r := range ref {
+								var num, den float64
+								for i, v := range r {
+									d := v - frames[j][i]
+									num += d * d
+									den += v * v
+								}
+								dist := math.Sqrt(num / max(.003, den))
+								total += dist / float64(len(ref))
+								if j < 2 {
+									early += dist / 2
+								}
+							}
+						} else {
+							early, total = math.NaN(), math.NaN()
+						}
+						level := func(z []float32, rate, start, end int) float64 {
+							return couplingDB(couplingRMS(z[start*rate/2:end*rate/2]) / couplingRMS(z[:rate/5]))
+						}
+						mid := level(y, sr, 2, 4) - level(x, 48000, 2, 4)
+						end := 4
+						var mae, last float64
+						for j := 5; j <= 10 && j*24000 <= len(x); j++ {
+							target := level(x, 48000, j-1, j)
+							if target < -48 {
+								break
+							}
+							last = level(y, sr, j-1, j) - target
+							mae += math.Abs(last)
+							end = j
+						}
+						target, tail := math.NaN(), math.NaN()
+						if end > 4 {
+							target = level(x, 48000, 4, end)
+							tail = level(y, sr, 4, end) - target
+							mae /= float64(end - 4)
+						} else {
+							mae, last = math.NaN(), math.NaN()
+						}
+						fmt.Fprintf(w, "%s,%d,%d,%d,%s,%.1f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", sound, n, vel, sr, a.name, float64(end)/2, couplingDB(attack), early, total, mid, tail, target, mae, last, peak, level(y, sr, 16, 18), level(y, sr, 22, 24))
+					}
+					if e := w.Flush(); e != nil {
+						t.Fatal(e)
+					}
+				}
+			}
+		}
+	}
+	if e := f.Close(); e != nil {
+		t.Fatal(e)
+	}
+}
