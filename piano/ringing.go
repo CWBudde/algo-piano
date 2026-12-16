@@ -582,6 +582,9 @@ func NewStringBank(sampleRate int, params *Params) *StringBank {
 		sb.isolated = params.BridgeMode == BridgePassive || params.BridgeMode == BridgeUncoupled
 		if params.BridgeMode == BridgePassive {
 			sb.board = newSoundboard(sb, params.boardFit)
+			if sb.stringModel == StringModelModal {
+				sb.fitModalBoard(params)
+			}
 		}
 	}
 	sb.initDistanceMap()

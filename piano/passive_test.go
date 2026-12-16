@@ -240,8 +240,10 @@ func TestBoardValidation(t *testing.T) {
 }
 
 func TestPassiveExchange(t *testing.T) {
-	for _, radius := range []float64{1, .999} {
+	for _, tc := range [][2]float64{{1, 0}, {.999, 0}, {1, 1500}, {.999, 5000}} {
+		radius := tc[0]
 		var b soundboard
+		b.mobility = tc[1]
 		for i := range b.pole {
 			a := float64(i+1) * .12
 			b.pole[i] = complex(radius*math.Cos(a), radius*math.Sin(a))
@@ -257,7 +259,8 @@ func TestPassiveExchange(t *testing.T) {
 			x, y := math.Sin(float64(i)*.07), math.Cos(float64(i)*.11)
 			before := energy(x, y)
 			v := b.scatter(.02*x+.03*y, .0013)
-			d := energy(x-.02*v, y-.03*v) - before
+			force := 2*(.02*x+.03*y) - .0013*v
+			d := energy(x-.02*v, y-.03*v) - before + b.mobility*force*force
 			if d > 1e-11 || radius == 1 && math.Abs(d) > 1e-11 {
 				t.Fatalf("step %d energy change %g", i, d)
 			}
@@ -396,6 +399,23 @@ func TestPassiveRegisters(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func TestFittedSwitchRejectsIncompatibleBank(t *testing.T) {
+	for _, model := range []StringModel{StringModelDWG, StringModelModal} {
+		a := boardPiano(t, model, "steinway", 48000, BridgePassive, bridgeFit{})
+		other := StringModelDWG
+		if model == other {
+			other = StringModelModal
+		}
+		if !a.SetStringModel(model) || a.SetStringModel(other) {
+			t.Fatal("unexpected fitted switch", model)
+		}
+		a.NoteOn(60, 96)
+		if !(level(boardRender(a, 4800)) > -50) {
+			t.Fatal("lost fitted voice", model)
 		}
 	}
 }

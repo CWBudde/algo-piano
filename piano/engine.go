@@ -255,6 +255,12 @@ func (p *Piano) SetStringModel(model StringModel) bool {
 		return true
 	}
 
+	// Fitted DWG loops and modal poles have incompatible layouts.
+	// The host must construct a fresh voice for a different fitted core.
+	if p.params.fit != nil {
+		return false
+	}
+
 	var held [128]bool
 	var velocity [128]int
 	if p.keys != nil {

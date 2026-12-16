@@ -70,6 +70,11 @@ rotate:
 	JB rotateString
 	CMPQ DI, $1
 	JE done
+	// The passive bridge applies its own correction on the next load.
+	// Skip a second pass over every mode when both local gains are zero.
+	MOVL cross+48(FP), R15
+	ORL bridge+52(FP), R15
+	JE done
 	VMOVSS bridge+52(FP), X2
 	VMULSS X15, X2, X2
 	XORQ R15, R15
