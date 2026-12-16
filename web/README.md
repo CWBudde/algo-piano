@@ -169,6 +169,10 @@ the vibrating strings in real time. There is no sample or demo audio
 playback. The embedded banks in internal/physicalfit contain the selected
 waveguide loop and spatial force parameters and aligned modal coefficients.
 
+Meta Upright preserves measured differences in strike level between keys
+in both physical models. The other four sounds use common level targets.
+The native DWG bass extension covers A0–B2, below the browser range.
+
 DWG models three dispersive strings per note. Modal uses 144 measured
 damped modes per key. The Modes slider selects the first 24–144 modes
 in steps of 24. Reducing the count can help on slower computers. This

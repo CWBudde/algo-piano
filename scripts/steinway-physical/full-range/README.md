@@ -3,8 +3,7 @@
 Ten native banks cover A0–C8 (MIDI 21–108). Each key has three
 excitation layers, at velocities 32, 80 and 127. For Steinway B and Yamaha C5, the measured coefficients
 for C3–B5 are the exact middle octaves from the [web instruments](../../../web/README.md).
-The 52 keys outside that range are new fits. The existing web instruments
-and Compact presets are unchanged.
+The other 52 keys extend the native range. Compact uses separate banks.
 
 | Piano | Waveguides | 144 damped modes |
 | --- | --- | --- |
@@ -19,6 +18,67 @@ the [physicalfit.Note](../../../internal/physicalfit/bank.go) fields.
 It contains coefficients only. Native builds embed all ten files.
 Web builds embed the original smaller Steinway B and Yamaha C5 banks and
 use C3–B5 from the full Yamaha C3, Kawai and Meta banks.
+
+## Current calibration
+
+All five DWG banks use **24 spatial excitation orders on A0–B2** and
+up to 12 above B2. The additional 12 complex forces per string and layer
+are applied at note-on. All three waveguides and their tuning remain
+unchanged. Modal retains 144 modes by default.
+
+Meta Upright uses the [measured level curves](../globalfit/README.md)
+with 75% of each key's local deviation in both physical engines. Its
+first 200 ms levels differ between keys. The new tables use the existing
+`Adjust` and `Adjust44` fields and replace the experimental `StudyGain`
+multiplier. DWG phase rotations were refreshed on Meta. Other sounds
+keep the common 0.26, 0.55 and 1 level anchors. Only Meta had a full
+88-pitch set with preserved relative levels and a validated held-out
+velocity test. The browser uses C3–B5, so it gets the Meta level change.
+The extra bass orders apply to native playback below its range.
+
+### Bass measurements
+
+Means over 27 keys and three training strikes per piano. Spectrum and
+attack are relative linear magnitude distances below 12 kHz over two
+seconds and the first two 4096-sample frames respectively. Late error
+measures absolute level mismatch at 1–2 seconds relative to the first
+200 ms. Each cell compares 12 → 24 orders. Lower is better.
+
+| Piano | Spectrum | Attack | Late error (dB) |
+|---|---:|---:|---:|
+| Steinway B | 0.3440 → 0.2371 | 0.3924 → 0.3023 | 0.2543 → 0.2775 |
+| Yamaha C5 | 0.2326 → 0.1681 | 0.2835 → 0.2328 | 0.1845 → 0.2027 |
+| Yamaha C3 | 0.2629 → 0.1984 | 0.3430 → 0.2856 | 0.2209 → 0.2896 |
+| Kawai Grand | 0.2541 → 0.1761 | 0.3188 → 0.2531 | 0.1752 → 0.1819 |
+| Meta Upright | 0.2770 → 0.1758 | 0.3844 → 0.2958 | 0.1404 → 0.2259 |
+
+[Per-key measurements](bass24.csv) show lower composite and spectrum
+errors on all 135 keys and lower attack errors on 133. Late error rose
+slightly on average. For the 75 held-out Meta strikes at assumed velocity
+56, mean one-second spectral error fell from 0.25094 to 0.22105 in DWG
+and stayed near 0.10276 in Modal. Both engines reduced median absolute
+level error from 6.15 to 1.48 dB, with 70 of 75 keys improving.
+The largest remaining error was 8.62 dB on B4.
+
+The two-rate check replayed 72,136 strikes from packed files, covering
+every changed key and velocity 1–127 at 44.1 and 48 kHz. All adjacent
+levels increased, by as little as 0.00059 dB. The largest error against
+the new curves was below 0.00044 dB. Four-note repeats with and without
+sustain also passed with all 88 keys loaded.
+
+### Rebuild this revision
+
+Use [adopt.sh](../globalfit/adopt.sh) from the repository root with Go,
+Bash, FFmpeg and a Python interpreter with NumPy and SciPy. Set `META`
+to the original Meta WAV directory and `TAKES` to a directory with five
+subdirectories or symlinks named `steinway`, `salamander`, `kawai-grand`,
+`meta-upright` and `yamaha-c3`. Each needs the original prepared mono
+48 kHz PCM16 bass strikes `I21-0.wav` through `I47-2.wav`. The script
+combines the current fitter with archived 12-order banks from `7075db1`
+in scratch. It recalibrates both rates and saves six files and a CSV
+in the printed directory without installing them.
+
+The sections below document the original 12-order measurements.
 
 ## Headroom Piano (Yamaha C3)
 
