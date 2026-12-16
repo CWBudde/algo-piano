@@ -1,0 +1,114 @@
+// Offline overlay. Load the experimental bank without changing any instrument.
+package piano
+
+import (
+	"bufio"
+	"compress/gzip"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"testing"
+)
+
+func TestMX100A(t *testing.T) {
+	f, err := os.Open(os.Getenv("MX_BANK"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	z, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	p := NewDefaultParams()
+	if err := json.NewDecoder(z).Decode(&p.fit); err != nil {
+		t.Fatal(err)
+	}
+	p.MinNote, p.MaxNote = 21, 108
+	p.StringModel = StringModelModal
+	p.UnisonCrossfeed, p.BridgeCoupling = .000002, .000002
+	p.ModalGainExponent = .5
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	p.RoomWetMix = 0
+	p.Limiter.Enabled = false
+	for n := 21; n <= 108; n++ {
+		if p.fit[n] == nil || len(p.fit[n].Poles) != 144 {
+			t.Fatalf("invalid key %d", n)
+		}
+		p.PerNote[n] = &NoteParams{StrikePosition: .119}
+	}
+	inst := NewPiano(48000, 32, p)
+	var buf [256]float32
+	for n := 21; n <= 108; n++ {
+		inst.Reset()
+		inst.NoteOn(n, 127)
+		var power float64
+		for range 375 {
+			inst.ProcessInto(buf[:])
+			for _, x := range buf {
+				power += float64(x) * float64(x)
+			}
+		}
+		if !(power > 0 && power < 96000) {
+			t.Fatalf("bad output on %d", n)
+		}
+	}
+	inst.Reset()
+	score, err := os.Open("../scripts/kawai-dwg/listen/prelude.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer score.Close()
+	in := bufio.NewReader(score)
+	pos := 0
+	var audio []float32
+	for {
+		var frame, n, v int
+		_, err := fmt.Fscan(in, &frame, &n, &v)
+		if err == io.EOF {
+			frame = 40 * 48000
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if frame < pos {
+			t.Fatal("out of order events")
+		}
+		for pos < frame {
+			count := min(128, frame-pos)
+			inst.ProcessInto(buf[:2*count])
+			audio = append(audio, buf[:2*count]...)
+			pos += count
+		}
+		if err == io.EOF {
+			break
+		}
+		if n == -1 {
+			inst.SetSustainPedal(v > 0)
+		} else if v == 0 {
+			inst.NoteOff(n)
+		} else {
+			inst.NoteOn(n, v)
+		}
+	}
+	var peak float64
+	for _, x := range audio {
+		peak = max(peak, math.Abs(float64(x)))
+	}
+	if !(peak > 0 && peak < 1) {
+		t.Fatalf("peak %g", peak)
+	}
+	t.Logf("peak %g", peak)
+	out, err := os.Create(os.Getenv("MX_AUDIO"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	if err := binary.Write(out, binary.LittleEndian, audio); err != nil {
+		t.Fatal(err)
+	}
+}

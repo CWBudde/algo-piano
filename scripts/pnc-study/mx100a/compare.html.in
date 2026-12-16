@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disklavier MX100A · Modal listening test</title>
+<style>
+*{box-sizing:border-box}body{background:#17191a;color:#f4efe6;font:16px/1.5 system-ui,sans-serif;margin:0}main{max-width:680px;margin:6vh auto;padding:24px}small{color:#efb27b;font-weight:650;letter-spacing:.13em}h1{font:normal clamp(35px,6vw,50px)/1.12 Georgia,serif;margin:12px 0}p,footer{color:#bcbebf}section{background:#242729;padding:22px;border-radius:16px;margin:28px 0}.row{display:flex;gap:12px;align-items:center}button{background:#313639;color:inherit;font:inherit;font-weight:550;padding:12px;border:1px solid #565b5e;border-radius:8px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:3px}button:hover{border-color:#efb27b}button[aria-pressed=true]{color:#201910;background:#efb27b;border-color:#efb27b}.choice{flex:1}#play{min-width:92px}input{width:100%;margin:24px 0;accent-color:#efb27b;cursor:pointer}output{margin-left:auto;font-variant-numeric:tabular-nums}footer{font-size:14px}a{color:#efb27b}.cue{padding:7px 10px;font-size:14px}#status{margin:0;color:#efb27b}
+</style>
+<main>
+<small>MODAL &nbsp; / &nbsp; 88 KEYS</small>
+<h1>Yamaha Disklavier MX100A</h1>
+<p>Rachmaninoff · Prelude in C♯ minor, Op. 3 No. 2</p>
+<section>
+<div class="row"><button id="a" class="choice" aria-pressed="false">A · Original</button><button id="b" class="choice" aria-pressed="true">B · Revised</button></div>
+<input id="seek" type="range" min="0" max="40" step=".01" value="0" aria-label="Playback position in seconds">
+<div class="row"><button id="play" disabled>Play</button><button id="reset">Restart</button><output id="clock">0:00 / 0:40</output></div>
+<p id="status" role="status">Loading audio…</p>
+</section>
+<p>Switch A and B while playing. Both use the same MIDI, pedal events and dry signal path, with a fixed gain per recording.</p>
+<div class="row"><button class="cue" data-time="0">0:00 · Opening octaves</button><button class="cue" data-time="5.25">0:05 · Mixed chords</button></div>
+<p>Listen for how long the upper A rings in the opening, then how evenly the following chords fade.</p>
+<footer>Experimental reconstruction from six pitches in Riccardo Simionato’s <a href="https://doi.org/10.5281/zenodo.7620389">PianoNotesCollection</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and five reference pianos. Both excerpts are synthesized.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const buttons=[$('a'),$('b')], play=$('play'),seek=$('seek');
+const ctx=new AudioContext(),gains=buttons.map(()=>ctx.createGain());
+let buffers=[],sources=[],position=0,origin=0,choice=1;
+function choose(i){
+ choice=i;
+ buttons.forEach((b,j)=>{
+  b.setAttribute('aria-pressed',String(i===j));
+  gains[j].gain.setTargetAtTime(i===j?1:0,ctx.currentTime,.004);
+ });
+}
+buttons.forEach((b,i)=>{
+ gains[i].connect(ctx.destination);gains[i].gain.value=i===choice?1:0;
+ b.onclick=()=>choose(i);
+});
+function draw(){
+ const t=sources.length?Math.min(40,ctx.currentTime-origin):position;
+ seek.value=t;
+ $('clock').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:40';
+ if(sources.length && t>=40)stop(0);
+ requestAnimationFrame(draw);
+}
+function stop(t){
+ sources.forEach(s=>{s.stop();s.disconnect()});sources=[];
+ position=t;play.textContent='Play';
+}
+function start(t){
+ const at=ctx.currentTime+.015;
+ origin=at-t;
+ sources=buffers.map((buffer,i)=>{
+  const s=ctx.createBufferSource();s.buffer=buffer;s.connect(gains[i]);s.start(at,t);return s;
+ });
+ play.textContent='Pause';
+}
+function jump(t){
+ const active=sources.length;
+ stop(t);
+ if(active && t<40)start(t);
+}
+play.onclick=async()=>{
+ await ctx.resume();
+ if(sources.length)stop(Math.max(0,ctx.currentTime-origin));
+ else start(position>=40?0:position);
+};
+seek.oninput=()=>jump(Number(seek.value));
+$('reset').onclick=()=>jump(0);
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>jump(Number(b.dataset.time)));
+draw();
+Promise.all(['__ORIGINAL__','__REVISED__'].map(data=>ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer))).then(decoded=>{
+ buffers=decoded;play.disabled=false;$('status').textContent='';
+}).catch(()=>{$('status').textContent='Could not decode audio. Open in a browser with MP3 support.'});
+</script>
+</html>

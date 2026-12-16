@@ -1,0 +1,74 @@
+// Offline full-bank damper check. Used through a test overlay only.
+package piano
+
+import (
+	"compress/gzip"
+	"encoding/json"
+	"math"
+	"os"
+	"testing"
+)
+
+func TestMXRelease(t *testing.T) {
+	f, err := os.Open(os.Getenv("MX_BANK"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	z, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	p := NewDefaultParams()
+	if err := json.NewDecoder(z).Decode(&p.fit); err != nil {
+		t.Fatal(err)
+	}
+	p.MinNote, p.MaxNote = 21, 108
+	p.StringModel = StringModelModal
+	p.UnisonCrossfeed, p.BridgeCoupling = .000002, .000002
+	p.ModalGainExponent = .5
+	p.ResonanceEnabled = true
+	p.ResonanceGain = .00003
+	p.RoomWetMix = 0
+	p.Limiter.Enabled = false
+	for n := 21; n <= 108; n++ {
+		p.PerNote[n] = &NoteParams{StrikePosition: .119}
+	}
+	inst := NewPiano(48000, 32, p)
+	for _, key := range []int{57, 60, 64, 69, 72, 76} {
+		var energy [4][2]float64
+		for mode := range 4 {
+			inst.Reset()
+			if mode >= 2 {
+				inst.SetSustainPedal(true)
+			}
+			inst.NoteOn(key, 60)
+			var buf [256]float32
+			for i := range 300 {
+				if i == 45 && mode != 0 {
+					inst.NoteOff(key)
+				}
+				if i == 150 && mode == 3 {
+					inst.SetSustainPedal(false)
+				}
+				inst.ProcessInto(buf[:])
+				for _, x := range buf {
+					if i >= 112 && i < 150 {
+						energy[mode][0] += float64(x) * float64(x)
+					}
+					if i >= 262 {
+						energy[mode][1] += float64(x) * float64(x)
+					}
+				}
+			}
+		}
+		keyLoss := 10 * math.Log10(energy[0][0]/energy[1][0])
+		held := 10 * math.Log10(energy[2][0]/energy[0][0])
+		pedalLoss := 10 * math.Log10(energy[2][1]/energy[3][1])
+		t.Logf("%d: key release %.2f dB, pedaled vs held %.2f dB, pedal lift %.2f dB", key, keyLoss, held, pedalLoss)
+		if !(keyLoss > 10 && math.Abs(held) < 3 && pedalLoss > 10) {
+			t.Errorf("unexpected damping at key %d", key)
+		}
+	}
+}
