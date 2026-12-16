@@ -13,7 +13,7 @@ const events = JSON.parse(fs.readFileSync(path.join(dir, 'events.json')))
 const profile = process.argv.includes('--profile')
 const stereo = process.argv.includes('--stereo')
 const exact = process.argv.includes('--exact') ? process.argv.slice(process.argv.indexOf('--exact')+1) : null
-if (exact && (!exact.length || exact.some(m=>!['batch','reuse','primary','combined'].includes(m)))) throw Error('invalid exact modes')
+if (exact && (!exact.length || exact.some(m=>!['batch','reuse','primary','combined','secondary','injection'].includes(m)))) throw Error('invalid exact modes')
 const batch = !!exact || profile || process.argv.includes('--batch')
 const smoke = process.argv.includes('--smoke')
 let reference
@@ -24,7 +24,7 @@ async function run(browser, mode) {
   await page.route('**/*', route => {
     const file = new URL(route.request().url()).pathname.slice(1)
     if (!file) return route.fulfill({ contentType: 'text/html', body: '<body></body>' })
-    if (file!==mode+'.wasm' && !['keyboard.wasm','cpu.wasm','batch.wasm','wasm_exec.js','axis.wasm','bank.gz'].includes(file)) return route.abort()
+    if (file!==mode+'.wasm' && !['keyboard.wasm','cpu.wasm','batch.wasm','wasm_exec.js','axis.wasm','filtered.wasm','bank.gz'].includes(file)) return route.abort()
     return route.fulfill({contentType:file.endsWith('.js')?'text/javascript':'application/octet-stream',
       path:path.join(dir,'web',file)})
   })
@@ -47,7 +47,7 @@ async function run(browser, mode) {
       primary:(v,n)=>{calls++;kernel.primary(v,n)}, disperse:(v,u)=>{calls++;kernel.disperse(v,u)}, batch:(v,n)=>{calls++;kernel.batch(v,n)}}
     const {instance} = await WebAssembly.instantiate(await load(exact?mode+'.wasm':batch?'batch.wasm':mode==='original'?'keyboard.wasm':'cpu.wasm'),go.importObject)
     const memory = instance.exports.mem
-    kernel = (await WebAssembly.instantiate(await load('axis.wasm'),{go:{mem:memory}})).instance.exports
+    kernel = (await WebAssembly.instantiate(await load(['secondary','injection'].includes(mode)?'filtered.wasm':'axis.wasm'),{go:{mem:memory}})).instance.exports
     go.run(instance)
     const ctx = new AudioContext({sampleRate:48000})
     wasmInit(ctx.sampleRate)
@@ -142,7 +142,7 @@ async function run(browser, mode) {
   delete result.chunks
   console.log(mode,result.rows.length,result.calls,result.peak,result.hash,result.rows.at(-1))
   if (exact && !smoke && result.hash !== '98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada') throw Error('PCM mismatch')
-  if (!smoke) fs.writeFileSync(path.join(dir,mode+(stereo?'.stereo':'')+'.browser'),JSON.stringify(result))
+  if (!smoke) fs.writeFileSync(path.join(dir,mode+(process.argv.includes('--repeat')?'.repeat':'')+(stereo?'.stereo':'')+'.browser'),JSON.stringify(result))
   await page.close()
 }
 ;(async()=>{
