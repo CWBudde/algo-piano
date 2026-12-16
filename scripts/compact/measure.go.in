@@ -1,0 +1,217 @@
+package compact
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"sort"
+	"sync"
+	"testing"
+	"time"
+
+	fft "github.com/cwbudde/algo-fft"
+	"github.com/cwbudde/algo-piano/internal/fitcommon"
+)
+
+func checkMeasurement(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func measurementRMS(x []float64) float64 {
+	var u float64
+	for _, a := range x {
+		u += a * a
+	}
+	return math.Sqrt(u / float64(len(x)))
+}
+
+func normalize(x []float64) {
+	a := measurementRMS(x[:9600])
+	for i := range x {
+		x[i] /= a
+	}
+}
+
+func dist(x, y []float64, n int) (float64, float64) {
+	p, err := fft.NewPlanReal64(n)
+	checkMeasurement(err)
+	w := make([]float64, n)
+	for k := range w {
+		w[k] = .5 - .5*math.Cos(2*math.Pi*float64(k)/float64(n-1))
+	}
+	u := make([]float64, n)
+	z := make([]complex128, n/2+1)
+	spec := func(s []float64, o []float64) {
+		for i, q := range w {
+			u[i] = s[i] * q
+		}
+		checkMeasurement(p.Forward(z, u))
+		for i := range o {
+			o[i] = math.Sqrt(real(z[i])*real(z[i]) + imag(z[i])*imag(z[i]))
+		}
+	}
+	a, b := make([]float64, n/4), make([]float64, n/4)
+	var diff, energy, logs float64
+	var count int
+	for k := 0; k+n <= len(x); k += n / 2 {
+		spec(x[k:], a)
+		spec(y[k:], b)
+		for i, q := range a {
+			d := q - b[i]
+			diff += d * d
+			energy += q * q
+			l := math.Log((q + .0001) / (b[i] + .0001))
+			logs += l * l
+			count++
+		}
+	}
+	return 100 * math.Sqrt(diff/energy), 20 / math.Ln10 * math.Sqrt(logs/float64(count))
+}
+
+// Compare the decoded banks against the original mono references at their recorded pitch.
+func TestMeasure(t *testing.T) {
+	dir := os.Getenv("COMPACT_INPUT")
+	load := func(file string) []byte { b, e := os.ReadFile(dir + "/" + file); checkMeasurement(e); return b }
+	var anchors map[int][3]int
+	checkMeasurement(json.Unmarshal(load("anchors.json"), &anchors))
+	variants := []string{"source", "32", "64", "128", "binary"}
+	bench := os.Getenv("COMPACT_BENCH") != ""
+	if bench {
+		variants = append(variants, "selected")
+	}
+	banks := make([]FullBank, len(variants))
+	seen := map[[2]int]voice{}
+	if len(anchors) != 88 {
+		t.Fatal("expected 88 keys")
+	}
+	for n, row := range anchors {
+		for l, r := range row {
+			id := [2]int{r, l}
+			v, ok := seen[id]
+			if !ok {
+				checkMeasurement(json.Unmarshal(load(fmt.Sprintf("%d-%d.json", r, l)), &v))
+				seen[id] = v
+			}
+			banks[0][n-21][l] = v
+		}
+	}
+
+	for i, name := range variants[1:] {
+		for _, part := range []string{"web", "outer"} {
+			b, e := decodeBinary(load(name + "/" + part + ".bin.gz"))
+			checkMeasurement(e)
+			for n, row := range b {
+				banks[i+1][n-21] = row
+			}
+		}
+	}
+	if bench {
+		var ref map[int][3][2]float64
+		checkMeasurement(json.Unmarshal(load("source/levels.json"), &ref))
+		for n, row := range ref {
+			for l, levels := range row {
+				banks[0][n-21][l].Scale = levels[0]
+				banks[0][n-21][l].Correlation = levels[1]
+			}
+		}
+
+		var es []*Engine
+		for i := range banks {
+			es = append(es, banks[i].New(48000))
+		}
+		var buf [256]float32
+		var times [6][]float64
+		for trial := range 13 {
+			for i := range es {
+				j := (i + trial) % 6
+				e := es[j]
+				e.Reset()
+				for _, n := range []int{36, 48, 55, 60, 64, 76} {
+					e.NoteOn(n, 104)
+				}
+				t0 := time.Now()
+				for range 375 {
+					e.Render(buf[:])
+				}
+				if trial > 0 {
+					times[j] = append(times[j], time.Since(t0).Seconds()*1000)
+				}
+			}
+		}
+		for i, z := range times {
+			sort.Float64s(z)
+			fmt.Println(variants[i], z[4]) // Fifth of twelve timed trials.
+		}
+		return
+	}
+	type job struct{ key, layer int }
+	jobs := make(chan job, 264)
+	first := map[[2]int]int{}
+	for n := 21; n <= 108; n++ {
+		for l, v := range banks[0][n-21] {
+			id := [2]int{v.Note, l}
+			if first[id] == 0 || n == v.Note {
+				first[id] = n
+			}
+		}
+	}
+	for id, n := range first {
+		jobs <- job{n, id[1]}
+	}
+	close(jobs)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() {
+			e := new(FullBank).New(48000)
+			for i := range banks {
+				for _, row := range banks[i] {
+					for _, v := range row {
+						e.reserve(len(v.Modes))
+					}
+				}
+			}
+			for j := range jobs {
+				n, l := j.key, j.layer
+				root := banks[0][n-21][l].Note
+				x, _, err := fitcommon.ReadWAVMono(fmt.Sprintf("%s/%d-%d.wav", dir, root, l))
+				checkMeasurement(err)
+				x = x[:min(240000, len(x)-480)]
+				normalize(x)
+				for i, name := range variants {
+					v := banks[i][n-21][l]
+					if v.Note != root {
+						panic("bad root")
+					}
+					v.Scale = 1
+					e.bank[root-21][l] = v
+					e.Reset()
+					e.NoteOn(root, []int{32, 80, 127}[l])
+					buf := make([]float32, 2*len(x))
+					e.Render(buf)
+					y := make([]float64, len(x))
+					for k := range y {
+						y[k] = float64(buf[k*2])
+					}
+					normalize(y)
+					spec, logd := dist(x, y, 4096)
+					attack, _ := dist(x[:4800], y[:4800], 512)
+					var decay float64
+					var cnt int
+					for start := 24000; start+24000 <= len(x); start += 24000 {
+						a := measurementRMS(x[start : start+24000])
+						if a < .004 {
+							break
+						}
+						decay += math.Abs(20 * math.Log10(measurementRMS(y[start:start+24000])/a))
+						cnt++
+					}
+					fmt.Printf("%d,%d,%s,%.8f,%.8f,%.8f,%.8f,%d\n", root, l, name, spec, attack, logd, decay/float64(max(1, cnt)), cnt)
+				}
+			}
+		})
+	}
+	wg.Wait()
+}

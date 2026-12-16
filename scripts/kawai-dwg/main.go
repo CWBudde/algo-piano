@@ -199,10 +199,14 @@ func main() {
 	if sound == "" {
 		sound = "kawai-grand"
 	}
-	bank, e := physicalfit.Bank("dwg", sound, 144, true)
-	must(e)
-	modal, e := physicalfit.Bank("modal", sound, 144, true)
-	must(e)
+	var bank, modal map[int]*note
+	if os.Getenv("STAGE") != "rhodes" {
+		var e error
+		bank, e = physicalfit.Bank("dwg", sound, 144, true)
+		must(e)
+		modal, e = physicalfit.Bank("modal", sound, 144, true)
+		must(e)
+	}
 	verify := os.Getenv("VERIFY_BANK")
 	if verify != "" {
 		f, err := os.Open(verify)
@@ -232,15 +236,17 @@ func main() {
 		wg.Go(func() {
 			for n := range jobs {
 				start := time.Now()
-				v := *bank[n]
+
 				var t [3]target
 				for l := range t {
 					t[l] = reference(n, l)
 				}
 				if verify != "" {
-					save(filepath.Join(out, fmt.Sprint(n, ".json")), evaluate(n, v, t).Measures)
+					save(filepath.Join(out, fmt.Sprint(n, ".json")), evaluate(n, *bank[n], t).Measures)
+				} else if bank == nil {
+					fitRhodes(n, t)
 				} else {
-					study(n, v, modal[n], t)
+					study(n, *bank[n], modal[n], t)
 				}
 				fmt.Println(n, time.Since(start))
 			}

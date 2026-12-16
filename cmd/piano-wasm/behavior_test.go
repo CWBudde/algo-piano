@@ -273,3 +273,60 @@ func TestWebPhysicalParameters(t *testing.T) {
 		})
 	}
 }
+
+func TestRhodesSwitch(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 44100)
+	selectVoice := func(model, sound string) bool { return host.Call("wasmSetStringModel", model, "{}", sound).Bool() }
+	if !selectVoice("modal", "rhodes") || selectVoice("unknown", "rhodes") {
+		t.Fatal("unexpected Rhodes model selection")
+	}
+	host.Call("wasmKeyDown", 60)
+	host.Call("wasmSetSustainAmount", 1)
+	host.Call("wasmNoteOn", 60, 96)
+	host.Call("wasmNoteOff", 60)
+	render := func() float64 {
+		var energy float64
+		for range 20 {
+			host.Call("wasmProcessBlock", 128)
+			for _, x := range outputBuffer {
+				energy += float64(x * x)
+			}
+		}
+		return energy
+	}
+	if !(render() > 0) {
+		t.Fatal("silent Rhodes with pedal down")
+	}
+	host.Call("wasmSetSustain", false)
+	for range 10 {
+		render()
+	}
+	if render() != 0 {
+		t.Fatal("Rhodes did not release")
+	}
+	if !selectVoice("dwg", "rhodes") || rhodes != nil || globalPiano == nil || compactActive {
+		t.Fatal("switch from modal to DWG Rhodes")
+	}
+	host.Call("wasmNoteOn", 60, 96)
+	if !(render() > 0) {
+		t.Fatal("silent DWG Rhodes")
+	}
+	if !selectVoice("compact", "rhodes") || !compactActive || globalPiano != nil || rhodes != nil {
+		t.Fatal("switch from DWG to Compact Rhodes")
+	}
+	host.Call("wasmNoteOn", 60, 96)
+	if !(render() > 0) {
+		t.Fatal("silent Compact Rhodes")
+	}
+	for _, model := range []string{"compact", "modal", "dwg"} {
+		if !selectVoice("modal", "rhodes") || !selectVoice(model, "steinway") || rhodes != nil {
+			t.Fatal("switch to", model)
+		}
+		host.Call("wasmNoteOn", 60, 96)
+		if !(render() > 0) {
+			t.Fatal("silent", model)
+		}
+	}
+}

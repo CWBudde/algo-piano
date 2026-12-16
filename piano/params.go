@@ -1,6 +1,12 @@
 package piano
 
-import "github.com/cwbudde/algo-piano/internal/physicalfit"
+import (
+	"github.com/cwbudde/algo-piano/internal/physicalfit"
+	"github.com/cwbudde/algo-piano/internal/rhodes"
+)
+
+// RhodesSettings controls the fitted Mark I waveguides.
+type RhodesSettings = rhodes.Settings
 
 type CouplingMode string
 
@@ -20,6 +26,7 @@ const (
 // Params holds all preset parameters.
 type Params struct {
 	BridgeMode BridgeMode
+	Rhodes     *RhodesSettings `json:"-"`
 	boardFit   bridgeFit
 	fit        map[int]*physicalfit.Note
 	IRSet      string

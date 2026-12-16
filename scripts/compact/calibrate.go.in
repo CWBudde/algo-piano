@@ -1,0 +1,98 @@
+package compact
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Overlay test compiles against the actual player, without exposing bank
+// internals in the public API. The voices have already been quantized.
+func TestCalibrateCompact(t *testing.T) {
+	dir := os.Getenv("COMPACT_INPUT")
+	load := func(path string) []byte {
+		b, err := os.ReadFile(filepath.Join(dir, path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	var anchors map[int][3]int
+	if err := json.Unmarshal(load("anchors.json"), &anchors); err != nil {
+		t.Fatal(err)
+	}
+	sub := os.Getenv("COMPACT_VARIANT")
+	cache := map[string]voice{}
+	var bank FullBank
+	for n, roots := range anchors {
+		for layer, root := range roots {
+			key := fmt.Sprintf("%d-%d", root, layer)
+			v, ok := cache[key]
+			if !ok {
+				if sub == "source" {
+					if err := json.Unmarshal(load(key+".json"), &v); err != nil {
+						t.Fatal(err)
+					}
+				} else {
+					r := bankReader{Reader: bufio.NewReader(bytes.NewReader(load(filepath.Join(sub, key+".bin"))))}
+					var err error
+					v, err = r.strike()
+					if err != nil {
+						t.Fatal(key, err)
+					}
+				}
+				if v.Note != root {
+					t.Fatal("wrong root", key)
+				}
+				cache[key] = v
+			}
+			bank[n-21][layer] = v
+		}
+	}
+	e := bank.New(48000)
+	var x [19200]float32
+	levels := map[int][3][2]float64{}
+	for n := range anchors {
+		var prev [19200]float64
+		var row [3][2]float64
+		for j, vel := range []int{32, 80, 127} {
+			v := &bank[n-21][j]
+			v.Scale = 1
+			e.Reset()
+			e.NoteOn(n, vel)
+			e.Render(x[:])
+			var sum, dot float64
+			for i, f := range x {
+				sum += float64(f) * float64(f)
+				dot += float64(f) * prev[i]
+			}
+			rms := math.Sqrt(sum / float64(len(x)))
+			if !(rms > 0) {
+				t.Fatal(n, vel, "silent strike")
+			}
+			scale := math.Copysign(1/rms, dot)
+			for i, f := range x {
+				prev[i] = float64(f) * scale
+			}
+			v.Scale = scale * 3000 / 32768 * []float64{.26, .55, 1}[j]
+			v.Correlation = math.Abs(dot / float64(len(x)) / rms)
+			row[j] = [2]float64{v.Scale, v.Correlation}
+		}
+		levels[n] = row
+	}
+	out, err := os.OpenFile(filepath.Join(dir, sub, "levels.json"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = json.NewEncoder(out).Encode(levels); err != nil {
+		t.Fatal(err)
+	}
+	if err = out.Close(); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -6,7 +6,7 @@ import (
 )
 
 func TestBankLevels(t *testing.T) {
-	for _, name := range []string{"steinway", "salamander"} {
+	for _, name := range []string{"steinway", "salamander", "rhodes"} {
 		t.Run(name, func(t *testing.T) { checkLevels(t, name) })
 	}
 }
@@ -19,6 +19,14 @@ func checkLevels(t *testing.T, name string) {
 	buf := make([]float32, 19200)
 	for note := MinNote; note <= MaxNote; note++ {
 		anchor, samples := note, 288000
+		if name == "rhodes" {
+			for _, zone := range [][2]int{{50, 52}, {55, 57}, {59, 60}, {62, 63}, {65, 68}, {71, 73}, {76, 78}, {81, 83}} {
+				if note <= zone[1] {
+					anchor = zone[0]
+					break
+				}
+			}
+		}
 		if name == "salamander" {
 			anchor = (note + 1) / 3 * 3
 			if anchor == 84 {
@@ -26,7 +34,7 @@ func checkLevels(t *testing.T, name string) {
 			}
 		}
 		for i, v := range e.bank[note-MinNote] {
-			if v.Note != anchor || v.Rate != 48000 || len(v.Modes) != count || len(v.Noise[0]) != 128 || v.Seed != 1 || v.Samples != samples {
+			if v.Note != anchor || v.Rate != 48000 || len(v.Modes) != count || !validBands(name, len(v.Noise[0])) || v.Seed != 1 || v.Samples != samples {
 				t.Fatalf("invalid voice %d layer %d", note, i)
 			}
 		}
@@ -82,4 +90,11 @@ func TestSteinwaySwitch(t *testing.T) {
 	if original != strike() {
 		t.Fatal("Compact changed")
 	}
+}
+
+func validBands(name string, n int) bool {
+	if name == "rhodes" {
+		return n == 32
+	}
+	return n == 32 || n == 64 || n == 128
 }

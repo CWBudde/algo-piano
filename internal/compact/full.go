@@ -4,44 +4,26 @@ package compact
 // A transposed note needs its own gain and polarity for each layer.
 type FullBank [88][3]voice
 
-type layerRef struct {
-	Index              int
-	Scale, Correlation float64
-}
-
-type packedBank struct {
-	Voices []voice
-	Rows   [][3]layerRef
-}
-
-func (p *packedBank) layered(row [3]layerRef) (out [3]voice) {
-	for j, ref := range row {
-		v := p.Voices[ref.Index]
-		v.Scale, v.Correlation = ref.Scale, ref.Correlation
-		out[j] = v
-	}
-	return out
-}
-
-// DecodeFull loads a trusted native bank and reuses the original web rows
-// where available. Rows hold indices, so the synthesis data stays shared.
+// DecodeFull combines the 52 native outer keys with the same shared
+// middle octaves used by the web player.
 func DecodeFull(data []byte, sound string) *FullBank {
-	var packed packedBank
-	decodeBank(data, &packed)
+	outer, err := decodeForPlayback(data, sound)
+	if err != nil {
+		panic(err)
+	}
+	middle := webBanks[sound]()
 	var b FullBank
-	for i, row := range packed.Rows {
-		n := 21 + i
-		if n >= MinNote && n <= MaxNote {
-			switch sound {
-			case "steinway":
-				b[i] = steinway()[n-MinNote]
-				continue
-			case "salamander":
-				b[i] = salamander()[n-MinNote]
-				continue
-			}
+	for i := range b {
+		note := 21 + i
+		if note >= MinNote && note <= MaxNote {
+			b[i] = middle[note-MinNote]
+			continue
 		}
-		b[i] = packed.layered(row)
+		row, ok := outer[note]
+		if !ok {
+			panic("incomplete native Compact bank: " + sound)
+		}
+		b[i] = row
 	}
 	return &b
 }

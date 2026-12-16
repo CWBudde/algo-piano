@@ -8,12 +8,14 @@ import (
 	"github.com/cwbudde/algo-piano/assets"
 	"github.com/cwbudde/algo-piano/internal/compact"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
+	"github.com/cwbudde/algo-piano/internal/rhodes"
 	"github.com/cwbudde/algo-piano/piano"
 	"github.com/cwbudde/algo-piano/preset"
 )
 
 type controls struct {
 	preset.File
+	rhodes.Settings
 	Modes int `json:"modal_modes"`
 }
 
@@ -32,7 +34,7 @@ func profile(model string) (controls, error) {
 	p.ModalGainExponent = .5
 	p.ResonanceGain = .00003
 	p.RoomWetMix = 0
-	return controls{Modes: physicalfit.Modes, File: preset.File{
+	return controls{Settings: rhodes.Defaults(), Modes: physicalfit.Modes, File: preset.File{
 		StringModel: &model, OutputGain: &p.OutputGain,
 		BodyDryMix: &p.BodyDryMix, BodyIRGain: &p.BodyIRGain, RoomWetMix: &p.RoomWetMix, RoomGain: &p.RoomGain,
 		HammerStiffnessScale: &p.HammerStiffnessScale, HammerExponentScale: &p.HammerExponentScale,
@@ -81,6 +83,9 @@ func NewWithBridge(rate int, model, sound, overrides string, bridge piano.Bridge
 	p.MinNote, p.MaxNote = compact.MinNote, compact.MaxNote
 	p.ResonanceEnabled = true
 	p.BridgeMode = bridge
+	if sound == "rhodes" {
+		p.Rhodes = &f.Settings
+	}
 	for n := p.MinNote; n <= p.MaxNote; n++ {
 		p.PerNote[n] = &piano.NoteParams{StrikePosition: .119}
 	}

@@ -14,6 +14,7 @@ func NewFittedPiano(rate, voices int, p *Params, modes int) (*Piano, error) {
 }
 
 // NewFittedPianoWithSound selects "steinway", "salamander", "kawai-grand", "meta-upright" or "yamaha-c3".
+// "rhodes" is available with DWG in C3–B5 only.
 // Native ranges extending beyond C3–B5 select the full A0–C8 calibration.
 // Each engine owns its control-dependent copy of the modal coefficients.
 func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound string) (*Piano, error) {
@@ -26,6 +27,28 @@ func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound strin
 	}
 	cfg := *p
 	cfg.fit = notes
+	if sound != "rhodes" {
+		cfg.Rhodes = nil
+	} else if s := cfg.Rhodes; s != nil {
+		if err := s.Validate(); err != nil {
+			return nil, err
+		}
+		// Copy before editing. The cached DWG bank is shared by all engines.
+		cfg.fit = make(map[int]*physicalfit.Note, len(notes))
+		gain := math.Pow(10, s.BarkDB/20)
+		for key, src := range notes {
+			v := *src
+			for i := range v.Loops {
+				v.Attack[i] *= s.Attack
+				v.Loops[i][1] /= s.Decay
+				// Each loop has 12 complex orders. Preserve its fundamental.
+				for j := 2; j < 24; j++ {
+					v.Force[2][24*i+j] *= gain
+				}
+			}
+			cfg.fit[key] = &v
+		}
+	}
 	switch cfg.BridgeMode {
 	case "", BridgeParallel:
 	case BridgePassive, BridgeUncoupled:
@@ -48,6 +71,10 @@ func (sb *StringBank) calibrate(p *Params) {
 		sb.receivers = new([128]fittedReceiver)
 	}
 	sr := float64(sb.sampleRate)
+	releaseLoss := 33.
+	if p.Rhodes != nil {
+		releaseLoss /= p.Rhodes.Release
+	}
 	for n, v := range p.fit {
 		if n < sb.minNote || n > sb.maxNote {
 			continue
@@ -68,7 +95,7 @@ func (sb *StringBank) calibrate(p *Params) {
 				treble *= float64(p.HighFreqDamping / float32(.05))
 				s.f0 = float32(freq)
 				s.dispersionCoeff = 0
-				s.damperReflection = float32(math.Exp(-(loss + 33) / freq))
+				s.damperReflection = float32(math.Exp(-(loss + releaseLoss) / freq))
 				// Match the group delay and loss of the one-pole filter across sample rates.
 				ratio := sr / 48000
 				z := treble * (ratio * ratio)

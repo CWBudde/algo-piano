@@ -23,7 +23,7 @@ func tone() []float64 {
 
 func TestVoice(t *testing.T) {
 	for _, compressed := range []bool{false, true} {
-		v := fitVoice(tone(), 48000, 60, 2, 128, 16)
+		v := fitVoice(tone(), 48000, 60, 2, 128, 16, 0)
 		if compressed {
 			v.compress(2, .025, .45)
 			if len(v.Modes) != 0 || len(v.Poles) != 4 || math.Abs(v.Poles[0].Hz-262) > .1 {
@@ -92,7 +92,7 @@ func BenchmarkRing(b *testing.B) {
 }
 
 func TestSparse(t *testing.T) {
-	v := fitVoice(tone(), 48000, 60, 4, 128, 16)
+	v := fitVoice(tone(), 48000, 60, 4, 128, 16, 0)
 	v.sparse(96, .45)
 	if !v.valid() {
 		t.Fatal("sparse validation")
@@ -120,7 +120,7 @@ func TestSparse(t *testing.T) {
 }
 
 func TestNeutralCorrection(t *testing.T) {
-	v := fitVoice(tone(), 48000, 60, 2, 128, 16)
+	v := fitVoice(tone(), 48000, 60, 2, 128, 16, 0)
 	v.compress(1, .025, .45)
 	var c correction
 	for i := range c {
@@ -213,5 +213,30 @@ func TestWebCompactParity(t *testing.T) {
 		if buf != [256]float32{} {
 			t.Fatal("voice did not end")
 		}
+	}
+}
+
+func TestModeCeilingBeforePointAllocation(t *testing.T) {
+	// Both upper tones lie in the same harmonic search window. The louder
+	// one is above the cutoff, so the search must find the quieter one.
+	x := tone()
+	for i := range x {
+		t := float64(i) / 48000
+		x[i] = math.Cos(2*math.Pi*4186*t) + .1*math.Cos(2*math.Pi*15800*t) + .5*math.Cos(2*math.Pi*17000*t)
+	}
+	if full := peaks(x, 48000, 108, 12, 0); len(full) != 5 || math.Abs(full[3]-17000) > 2 {
+		t.Fatal(full)
+	}
+	v := fitVoice(x, 48000, 108, 12, 128, 0, 16000)
+	if len(v.Modes) != 4 || math.Abs(v.Modes[3].Hz-15800) > 2 {
+		t.Fatal("expected the in-band peak in the fourth harmonic window")
+	}
+	v.sparse(1024, .55)
+	points := 0
+	for _, m := range v.Modes {
+		points += len(m.Index)
+	}
+	if points != 1024 {
+		t.Fatalf("allocated %d points", points)
 	}
 }

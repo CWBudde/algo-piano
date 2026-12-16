@@ -43,7 +43,7 @@ func fftPlan(n int) *fft.PlanReal[float64, complex128] {
 // Locate one spectral peak per harmonic. Search wider towards the sharp
 // side as dispersion stretches the upper series. Restrict each search to
 // its own interval so an adjacent loud partial cannot be counted twice.
-func peaks(x []float64, rate, note, count int) []float64 {
+func peaks(x []float64, rate, note, count int, maxHz float64) []float64 {
 	const size = 32768
 	p := fftPlan(size)
 	in := make([]float64, size)
@@ -70,6 +70,9 @@ func peaks(x []float64, rate, note, count int) []float64 {
 		center := float64(h) * f
 		lo := max(1, int((center-.25*f)/hz)+1)
 		hi := min(len(spec)-2, int((center+.75*f)/hz))
+		if maxHz > 0 {
+			hi = min(hi, int(maxHz/hz))
+		}
 		if hi <= lo {
 			break
 		}
@@ -84,7 +87,7 @@ func peaks(x []float64, rate, note, count int) []float64 {
 	return out
 }
 
-func fitVoice(x []float64, rate, note, count, hop, bands int) voice {
+func fitVoice(x []float64, rate, note, count, hop, bands int, maxHz float64) voice {
 	v := voice{RequestedModes: count, Rate: rate, Note: note, Samples: len(x), Hop: hop}
 	// The Hann low pass rejects adjacent modes even on short control hops.
 	radius := max(hop, int(math.Ceil(2.1*float64(rate)/analysis.MIDIToHz(note))))
@@ -93,7 +96,7 @@ func fitVoice(x []float64, rate, note, count, hop, bands int) voice {
 		hann[i] = 2 * hann[i] / float64(radius)
 	}
 	demod := make([]complex128, len(x))
-	for _, f := range peaks(x, rate, note, count) {
+	for _, f := range peaks(x, rate, note, count, maxHz) {
 		m := mode{Hz: f}
 		step := phasor(-2 * math.Pi * f / float64(rate))
 		z := complex(1., 0)

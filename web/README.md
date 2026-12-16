@@ -30,8 +30,38 @@ Then open: http://localhost:8080
 ## Playing the piano
 
 The demo starts with **Model** set to **Compact** and **Sound** set to
-**Steinway B**. Choose Compact, DWG or Modal for any of the five sounds.
-Switching models preserves the sound. Settings belong
+**Steinway B**. Choose Compact, DWG or Modal for any of the five acoustic pianos.
+
+Choose **Sound → Rhodes Mark I** to play the electric piano or press **Demo**
+with that sound selected. All three Rhodes models are fitted from Jeff Learman’s [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Choose **Compact**, **DWG** or **Modal** under Model.
+Selecting an acoustic piano restores
+the previous acoustic model.
+
+[DWG](../scripts/struck-study/README.md#rhodes-dwg) uses three waveguides
+per key and three measured excitation layers. In Modal, each strike interpolates three recorded dynamics with bark enabled and
+renders up to 144 damped modes. The Modal voice supports 24 simultaneous
+strikes, continuous sustain, voice gain, brightness and shared output effects.
+The Demo button plays the usual web arrangement.
+
+Compact uses the standard Compact controls and **Partial levels** panel.
+For DWG and Modal, open **Rhodes settings** below the main controls.
+DWG and Modal remember separate edits until reload and share voice gain
+and brightness. Committing a
+detailed edit releases notes and stops the demo while the voice rebuilds.
+
+* Attack time, tine decay and release time scale the fitted durations.
+  Start at 1×. Higher treble damping shortens the upper partials.
+* Hard-strike bark adjusts the upper partials of the hardest velocity
+  layer by up to ±12 dB. At 0 dB the original fitted bark remains.
+* In Modal, Bark curve controls interpolation between strike layers.
+  Zero uses linear magnitude interpolation. One keeps the fitted curve
+  for rising upper partials. Modes limits playback to the first 24–144
+  fitted modes in steps of 24.
+* In DWG, hammer hardness, exponent, damping, velocity and contact time
+  shape the strike pulse. The acoustic bridge controls stay hidden.
+
+For acoustic pianos, switching models preserves the sound. Settings belong
 to the model, so switching pianos keeps the current controls. Press A or touch a piano key to start.
 The keyboard covers C4 through B5, MIDI 60–83. When the page has
 1575 CSS pixels available inside its margins, it adds C3–B3 on the left
@@ -85,21 +115,36 @@ and transport. The reader supports the two bundled single-track files only.
 
 ### Compact
 
-Compact synthesizes all five pianos from multi-note fits. **Yamaha C3**,
+Compact synthesizes all five acoustic pianos and Rhodes from multi-note fits. **Yamaha C3**,
 **Kawai Grand** and **Meta Upright** use the C3–B5 rows of the
 [full-range Compact fits](../compact/README.md), with only the required
 recorded pitches included in the web build. The earlier
 [single-C4 fit](../docs/overnight-fit.md) is no longer a menu option.
+
+**Rhodes Mark I** uses a [Compact bank](../internal/compact/rhodes.bin.gz)
+fitted from the same jRhodes3d mono strikes as the other Rhodes models.
+The recorded roots are MIDI 50, 55, 59, 62, 65, 71, 76 and 81. Each has
+three six-second fits with 12 oscillators, 1024 complex envelope points
+and 32 diffuse bands. After the Steinway refinement below, the fitter
+estimates diffuse power accounting for the fitted harmonics. The
+[Compact Rhodes study](../scripts/struck-study/compact-rhodes.md)
+describes the selected joint32_half fit. The 118 KiB binary bank stores
+scaled half-precision envelopes and 8-bit logarithmic noise levels.
+The engine expands them once on first selection. The recordings use
+the prepared Rhodes onsets and no high-pass filter. The 36 keys follow
+the Modal pitch zones. Each key has separate gain, polarity and correlation
+calibration over the first 200 ms. The hard layer captures the recorded
+bark through its harmonic envelopes. Compact has no separate bark curve.
 
 **Steinway B** uses three individually fitted strikes per key, from the
 [University of Iowa Steinway Model B](https://theremin.music.uiowa.edu/MISpiano.html)
 recordings by Lawrence Fritts, [MIS](https://theremin.music.uiowa.edu/mis.html).
 Set keyboard velocity to 32, 80 or 127 to hear the soft, medium or strong
 fit alone. Intermediate velocities blend two strikes. Each strike has 12
-oscillators, 1024 complex control points and 128 diffuse bands streamed
+oscillators, 1024 complex control points and 32, 64 or 128 diffuse bands streamed
 in overlapping frames. The original recordings are not bundled.
 
-The [bank](../internal/compact/steinway.json.gz) contains the 36 rows
+The [bank](../internal/compact/steinway.bin.gz) contains the 36 rows
 from MIDI 48 through 83 in pp, mf, ff order. The fitting input was
 high-pass filtered twice at 155 Hz (78 Hz for C3–B3) to remove rumble, downmixed to mono
 at 48 kHz, trimmed to six seconds beginning 8 ms before onset, then
@@ -110,9 +155,9 @@ The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
 normalized dot product after alignment. This keeps the crossfade level
 consistent. The three relative levels are 26%, 55% and 100% as auditioned.
-For all five voices, seed changes take effect on the next strike.
+For all six Compact voices, seed changes take effect on the next strike.
 
-**Yamaha C5** uses a [separate bank](../internal/compact/salamander.json.gz)
+**Yamaha C5** uses a [separate bank](../internal/compact/salamander.bin.gz)
 fitted from Alexander Holm’s [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
 ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),
 [source revision](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404)).
@@ -128,7 +173,10 @@ noise bands. B5 uses C6. The bank stores each fit once and a separate
 scale and correlation for every playable key and layer. The same 200 ms
 RMS targets and velocity curve apply to both pianos.
 
-**Refinement and listening comparison**. Steinway B and Yamaha C5 use version B from
+The [acoustic Compact study](../scripts/compact/README.md) compares residual
+band counts and explains the shared binary format used for all six sounds.
+
+**Original refinement and listening comparison**. Steinway B and Yamaha C5 started from version B from
 the level-matched three-octave Prelude comparison. After the initial fit,
 three least-squares sweeps adjusted the complex harmonic amplitudes against
 the waveform residual. Separable CMA-ES then ran for 150 generations per

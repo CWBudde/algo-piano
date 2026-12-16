@@ -81,13 +81,14 @@ type strike struct {
 	note            int
 	released        bool
 	position, level float64
-	osc             [count]oscillator
+	osc             []oscillator
 	v               *voice
-	target          [count]float64
+	target          []float64
 	scale           float64
 }
 
 type Engine struct {
+	seedOverride                                bool
 	first                                       int
 	v                                           *voice
 	rate                                        float64
@@ -99,7 +100,9 @@ type Engine struct {
 	sustain, release, decay, tuning, brightness float64
 	noise, onset                                float64
 	partials                                    int
-	gains                                       [count]float64
+	gains                                       []float64
+	oscillators                                 []oscillator
+	targets                                     []float64
 }
 
 func New(rate int) *Engine {
@@ -109,11 +112,23 @@ func New(rate int) *Engine {
 func newEngine(rate, first, last int) *Engine {
 	n := 2 * (last - first + 1)
 	e := &Engine{first: first, keys: make([]strike, n), streams: make([]stream, n), v: fitted(), rate: float64(rate), release: 220, decay: 1, noise: 1, onset: 1, partials: count}
-	for i := range e.gains {
-		e.gains[i] = 1
-	}
-	e.update()
+	e.reserve(count)
 	return e
+}
+
+// Allocate per-key oscillator storage at selection time, never at note-on.
+func (e *Engine) reserve(n int) {
+	if n <= len(e.gains) {
+		return
+	}
+	if e.partials == len(e.gains) {
+		e.partials = n
+	}
+	for len(e.gains) < n {
+		e.gains = append(e.gains, 1)
+	}
+	e.oscillators = make([]oscillator, n*len(e.keys))
+	e.targets = make([]float64, n*len(e.keys))
 }
 
 func (e *Engine) Reset() { clear(e.keys[:]) }
@@ -142,9 +157,16 @@ func (e *Engine) start(i, note int, v *voice, level, scale float64) {
 	if level == 0 {
 		return
 	}
-	*s = strike{note: note, v: v, level: level, scale: scale}
+	lo := i * len(e.gains)
+	hi := lo + len(v.Modes)
+	*s = strike{note: note, v: v, level: level, scale: scale, osc: e.oscillators[lo:hi], target: e.targets[lo:hi]}
+	clear(s.osc)
 	if e.bank != nil {
-		e.streams[i].reset(e.v.Seed)
+		seed := v.Seed
+		if e.seedOverride {
+			seed = e.v.Seed
+		}
+		e.streams[i].reset(seed)
 	}
 	e.tune(s)
 	for j := range s.osc {
@@ -194,13 +216,14 @@ func (e *Engine) Set(name string, value float64) bool {
 	case "tuning":
 		e.tuning = max(-100., min(100., value))
 	case "partials":
-		e.partials = int(max(1., min(count, value)))
+		e.partials = int(max(1., min(float64(len(e.gains)), value)))
 	case "brightness":
 		e.brightness = max(-12., min(12., value))
 	case "seed":
 		if value < 0 || value > 4294967295 || math.Trunc(value) != value {
 			return false
 		}
+		e.seedOverride = true
 		seed := uint64(value)
 		if seed != e.v.Seed {
 			if seed == fitted().Seed {
@@ -220,7 +243,7 @@ func (e *Engine) Set(name string, value float64) bool {
 	default:
 		suffix, ok := strings.CutPrefix(name, "partial")
 		n, err := strconv.Atoi(suffix)
-		if !ok || err != nil || n < 1 || n > count {
+		if !ok || err != nil || n < 1 || n > len(e.gains) {
 			return false
 		}
 		e.gains[n-1] = max(0., min(2., value))
@@ -272,7 +295,7 @@ func (e *Engine) Render(out []float32) {
 			for j, y := range buf[:n] {
 				t := s.position + float64(j)*dt
 				if e.bank != nil {
-					y += e.noise * e.streams[i].sample(t, e.onset)
+					y += e.noise * e.streams[i].sample(t, e.onset, float64(v.Rate))
 				} else {
 					y += e.noise * (sample(v.residual, t) + (e.onset-1)*sample(v.onset, t))
 				}

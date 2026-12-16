@@ -127,7 +127,7 @@ func (inst *Instrument) Note(key, velocity int, seconds float64) ([]float32, err
 
 func (inst *Instrument) play(seq *sequence, length int) ([]float32, error) {
 	if inst.bank != nil {
-		return inst.bank.mix(seq.notes, length)
+		return mix(inst.bank, seq.notes, length)
 	}
 	p := inst.native
 	p.Reset()

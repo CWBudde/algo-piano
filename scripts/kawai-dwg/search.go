@@ -283,3 +283,31 @@ func study(n int, v note, m *note, t [3]target) {
 	log["winner"] = evaluate(n, best.Note, t)
 	save(filepath.Join(out, filename), log)
 }
+
+// fitRhodes starts from the measured tine frequency and decay, with no
+// acoustic piano bank. Fit the excitations against the transposed strikes.
+func fitRhodes(n int, t [3]target) {
+	name := fmt.Sprint(n, ".json")
+	var v note
+	must(json.Unmarshal(read(filepath.Join(src, name)), &v))
+	for l := range t {
+		v = project(n, l, v, t[l], 0)
+	}
+	b := attack(n, evaluate(n, v, t), t)
+	for _, step := range []float64{.24, .08, .025} {
+		base := b.Note
+		for _, delta := range []float64{-step, step} {
+			q := base
+			q.Loops[0][1] = max(.04, base.Loops[0][1]+delta)
+			if z := evaluate(n, q, t); z.cost() < b.cost() {
+				b = z
+			}
+		}
+	}
+	b = refine(n, b, t, 0)
+	for l := range t {
+		setLayer(&b.Note, l, polishLayer(n, l, b, t[l], 0))
+	}
+	calibrate(n, &b.Note)
+	save(filepath.Join(out, name), evaluate(n, b.Note, t))
+}

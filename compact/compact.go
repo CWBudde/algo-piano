@@ -9,12 +9,12 @@ import (
 	"github.com/cwbudde/algo-piano/internal/compact"
 )
 
-//go:embed banks/*.json.gz
+//go:embed banks/*.bin.gz
 var files embed.FS
 
 func loader(name string) func() *compact.FullBank {
 	return sync.OnceValue(func() *compact.FullBank {
-		data, err := files.ReadFile("banks/" + name + ".json.gz")
+		data, err := files.ReadFile("banks/" + name + ".bin.gz")
 		if err != nil {
 			panic(err)
 		}

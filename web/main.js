@@ -31,6 +31,8 @@ const physicalVoices = {};
 let bridgeMode = "parallel";
 let stringModel = 'compact';
 let pianoSound = 'steinway';
+let acousticModel = stringModel;
+const rhodesVoices = {};
 const velocityCurve = {
     mode: 'power',
     exponent: 1.7,
@@ -99,7 +101,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=voice-tone-3'),
+            fetch('dist/piano.wasm?v=compact-7'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -136,6 +138,12 @@ async function init() {
                     brightness: 0
                 }
             };
+        }
+
+        const live = { voice_gain: 1, brightness: 0 };
+        for (const model of ['dwg', 'modal']) {
+            const defaults = { ...physicalVoices[model].defaults, bark_curve: 1, tine_treble_loss: 1 };
+            rhodesVoices[model] = { defaults, overrides: {}, live };
         }
 
         updateStatus('Click a piano key or press A to start. Z and X switch octaves.');
@@ -234,14 +242,17 @@ function setCouplingMode(mode) {
 function setStringModel(next, sound = pianoSound) {
     const select = document.getElementById('string-model');
     const soundSelect = document.getElementById('piano-sound');
-    const voice = physicalVoices[next];
-    const changed = next !== stringModel;
+    const rhodes = sound === 'rhodes';
+    if (!rhodes && pianoSound === 'rhodes') next = acousticModel;
+    const voice = rhodes ? rhodesVoices[next] : physicalVoices[next];
+    const changed = next !== stringModel || rhodes !== (pianoSound === 'rhodes');
     if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridgeMode)) {
         select.value = stringModel;
         soundSelect.value = pianoSound;
         updateStatus('Error: Could not select the requested piano.');
         return false;
     }
+    if (!rhodes) acousticModel = next;
     stringModel = next;
     pianoSound = sound;
     select.value = next;
@@ -251,10 +262,13 @@ function setStringModel(next, sound = pianoSound) {
         select.selectedOptions[0].textContent + ' · ' + soundSelect.selectedOptions[0].textContent;
     document.getElementById('compact-controls').hidden = !compact;
     document.getElementById('compact-partial-panel').hidden = !compact;
-    document.getElementById('physical-controls').hidden = compact;
+    document.getElementById('physical-controls').hidden = compact || rhodes;
     document.getElementById('physical-parameters').hidden = compact;
-    if (voice) {
-        if (changed) showPhysicalParameters(voice);
+    document.querySelector('#physical-parameters summary').textContent =
+        rhodes ? 'Rhodes settings' : 'String and hammer settings';
+    document.getElementById('voice-controls').hidden = compact;
+    if (voice && changed) showPhysicalParameters(voice);
+    if (voice && !rhodes) {
         const parallel = bridgeMode === 'parallel';
         if (parallel) setCouplingMode(voice.coupling);
         for (const id of ['coupling-mode', 'unison_crossfeed', 'bridge_coupling', 'coupling_amount', 'resonance_gain']) {
@@ -451,14 +465,23 @@ function showPhysicalParameters(voice) {
         });
     }
     live('voice_gain', 'Voice gain', 0.01, 5, 0.01, v => v.toFixed(2) + '×');
-    live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
+    const rhodes = pianoSound === 'rhodes';
+    if (!rhodes) live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
     live('brightness', 'Brightness', -12, 12, 0.1, v => v.toFixed(1) + ' dB');
 
-    const fields = [
+    const hammer = [
         ['hammer_exponent_scale', 'Hammer exponent', 0.8, 1.2],
         ['hammer_damping_scale', 'Hammer damping', 0.6, 1.8],
         ['hammer_initial_velocity_scale', 'Hammer velocity', 0.7, 1.4],
         ['hammer_contact_time_scale', 'Contact time', 0.7, 1.6],
+    ];
+    const fields = rhodes ? [
+        ['tine_attack', 'Attack time', 0.25, 3, '×', 0.01],
+        ['tine_decay', 'Tine decay', 0.25, 3, '×', 0.01],
+        ['tine_release', 'Release time', 0.25, 3, '×', 0.01],
+        ['bark_db', 'Hard-strike bark', -12, 12, ' dB', 0.1],
+    ] : [
+        ...hammer,
         ['unison_detune_scale', 'Unison detune', 0, 2],
         ['unison_crossfeed', 'Unison crossfeed', 0, 0.02],
         ['bridge_coupling', 'Bridge coupling', 0, 0.1],
@@ -469,7 +492,14 @@ function showPhysicalParameters(voice) {
         ['attack_noise_color', 'Noise color', -12, 0, ' dB/oct']
     ];
     if (stringModel === 'dwg') {
+        if (rhodes) fields.push(['hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8], ...hammer);
         fields.push(['high_freq_damping', 'Treble damping', 0, 0.99]);
+    } else if (rhodes) {
+        fields.push(
+            ['bark_curve', 'Bark curve', 0, 1, '', 0.01],
+            ['tine_treble_loss', 'Treble damping', 0.25, 3, '×', 0.01],
+            ['modal_modes', 'Modes', 24, 144]
+        );
     } else {
         fields.push(
             ['modal_modes', 'Modes', 24, 144],
@@ -481,10 +511,10 @@ function showPhysicalParameters(voice) {
     }
 
     document.getElementById('synthesis-controls').replaceChildren();
-    for (const [name, label, min, max, unit = ''] of fields) {
+    for (const [name, label, min, max, unit = '', step = 'any'] of fields) {
         const read = () => voice.overrides[name] ?? voice.defaults[name];
         const control = slider('synthesis-controls', name, label, min, max,
-            name === 'modal_modes' ? 24 : 'any', read(), v => Number(v.toFixed(6)) + unit);
+            name === 'modal_modes' ? 24 : step, read(), v => Number(v.toFixed(6)) + unit);
         // Recreate the physical model only once when the edit is committed.
         control.input.addEventListener('change', () => {
             const previous = voice.overrides;

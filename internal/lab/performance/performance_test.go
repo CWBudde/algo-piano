@@ -52,7 +52,7 @@ func TestTwoLayerInstrument(t *testing.T) {
 		bark, want float64
 	}{{1, 0, 1}, {60, 0, 2.5}, {60, 1, 2}, {127, 1, 4}} {
 		b.Bark = tt.bark
-		p := b.excite(z, 72, float64(tt.v))[0]
+		p := b.Excite(z, 72, float64(tt.v))[0]
 		if p.Hz != 2000 || math.Abs(p.X[0]-tt.want) > 1e-10 {
 			t.Errorf("unexpected pole %+v", p)
 		}

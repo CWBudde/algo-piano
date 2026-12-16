@@ -5,20 +5,25 @@ package main
 import (
 	"math"
 	"strings"
+	"sync"
 	"syscall/js"
 	"unsafe"
 
 	"github.com/cwbudde/algo-dsp/dsp/effects/dynamics"
 	"github.com/cwbudde/algo-dsp/dsp/effects/reverb"
 	"github.com/cwbudde/algo-piano/internal/compact"
+	"github.com/cwbudde/algo-piano/internal/measured"
 	"github.com/cwbudde/algo-piano/internal/webvoice"
 	"github.com/cwbudde/algo-piano/piano"
+	"github.com/cwbudde/algo-piano/scripts"
 )
 
 var (
 	webRate       int
 	tone          physicalTone
 	globalPiano   *piano.Piano
+	rhodes        *measured.Live
+	loadRhodes    = sync.OnceValues(func() (*measured.Bank, error) { return measured.DecodeBank(scripts.Rhodes) })
 	compactPiano  *compact.Engine
 	compactActive bool
 	outputBuffer  []float32
@@ -74,6 +79,7 @@ func wasmInit(this js.Value, args []js.Value) interface{} {
 
 	webRate = sampleRate
 	globalPiano = nil
+	rhodes = nil
 	compactPiano = compact.New(sampleRate)
 	compactActive = true
 	initOutputEffects(float64(sampleRate))
@@ -127,6 +133,8 @@ func wasmNoteOn(this js.Value, args []js.Value) interface{} {
 	velocity := args[1].Int()
 	if compactActive {
 		compactPiano.NoteOn(note, velocity)
+	} else if rhodes != nil {
+		rhodes.NoteOn(note, velocity)
 	} else {
 		globalPiano.NoteOn(note, velocity)
 	}
@@ -138,7 +146,7 @@ func wasmKeyDown(this js.Value, args []js.Value) interface{} {
 		return nil
 	}
 	note := args[0].Int()
-	if !compactActive {
+	if globalPiano != nil {
 		globalPiano.KeyDown(note)
 	}
 	return nil
@@ -151,6 +159,8 @@ func wasmNoteOff(this js.Value, args []js.Value) interface{} {
 	note := args[0].Int()
 	if compactActive {
 		compactPiano.NoteOff(note)
+	} else if rhodes != nil {
+		rhodes.NoteOff(note)
 	} else {
 		globalPiano.NoteOff(note)
 	}
@@ -161,15 +171,11 @@ func wasmSetSustain(this js.Value, args []js.Value) interface{} {
 	if len(args) < 1 || compactPiano == nil {
 		return nil
 	}
-	down := args[0].Bool()
-	if down {
-		compactPiano.Sustain(1)
-	} else {
-		compactPiano.Sustain(0)
+	depth := 0.
+	if args[0].Bool() {
+		depth = 1
 	}
-	if !compactActive {
-		globalPiano.SetSustainPedal(down)
-	}
+	setPedal(depth)
 	return nil
 }
 
@@ -179,11 +185,17 @@ func wasmSetSustainAmount(this js.Value, args []js.Value) interface{} {
 	if len(args) < 1 || compactPiano == nil {
 		return nil
 	}
-	compactPiano.Sustain(args[0].Float())
-	if !compactActive {
-		globalPiano.SetSustainPedalAmount(float32(args[0].Float()))
-	}
+	setPedal(args[0].Float())
 	return nil
+}
+
+func setPedal(depth float64) {
+	compactPiano.Sustain(depth)
+	if rhodes != nil {
+		rhodes.Sustain(depth)
+	} else if globalPiano != nil {
+		globalPiano.SetSustainPedalAmount(float32(depth))
+	}
 }
 
 func wasmSetCouplingMode(this js.Value, args []js.Value) interface{} {
@@ -200,11 +212,33 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		return false
 	}
 	name := strings.TrimSpace(strings.ToLower(args[0].String()))
+	var overrides string
+	if len(args) > 1 {
+		overrides = args[1].String()
+	}
 	// Older callers supply a combined voice name without a sound.
 	sound := "steinway"
 	if len(args) > 2 {
 		sound = args[2].String()
 		switch sound {
+		case "rhodes":
+			if name != "modal" {
+				break
+			}
+			bank, err := loadRhodes()
+			if err != nil {
+				println("cannot load Rhodes:", err.Error())
+				return false
+			}
+			next, err := measured.NewRhodes(bank, webRate, overrides)
+			if err != nil {
+				return false
+			}
+			rhodes = next
+			tone = newPhysicalTone(webRate)
+			compactActive = false
+			globalPiano = nil
+			return true
 		case "steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3":
 		default:
 			return false
@@ -222,15 +256,12 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 			compactPiano.Reset()
 		}
 		compactActive = true
+		rhodes = nil
 		globalPiano = nil
 		return true
 	}
-	var overrides string
-	if len(args) > 1 {
-		overrides = args[1].String()
-	}
 	bridge := piano.BridgeParallel
-	if len(args) > 3 {
+	if sound != "rhodes" && len(args) > 3 {
 		bridge = piano.BridgeMode(args[3].String())
 	}
 	next, err := webvoice.NewWithBridge(webRate, name, sound, overrides, bridge)
@@ -238,6 +269,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		println("cannot select model:", err.Error())
 		return false
 	}
+	rhodes = nil
 	globalPiano = next
 	tone = newPhysicalTone(webRate)
 	compactActive = false
@@ -245,7 +277,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 }
 
 func wasmSetPhysicalParameter(this js.Value, args []js.Value) interface{} {
-	if globalPiano == nil || len(args) < 2 || args[1].Type() != js.TypeNumber {
+	if (globalPiano == nil && rhodes == nil) || len(args) < 2 || args[1].Type() != js.TypeNumber {
 		return false
 	}
 	v := args[1].Float()
@@ -254,6 +286,9 @@ func wasmSetPhysicalParameter(this js.Value, args []js.Value) interface{} {
 	}
 	switch args[0].String() {
 	case "hammer_stiffness_scale":
+		if globalPiano == nil {
+			return false
+		}
 		globalPiano.SetHammerStiffnessScale(float32(max(.6, min(1.8, v))))
 	case "voice_gain":
 		tone.setGain(max(.01, min(5, v)))
@@ -451,7 +486,11 @@ func wasmProcessBlock(this js.Value, args []js.Value) interface{} {
 	if compactActive {
 		compactPiano.Render(output)
 	} else {
-		copy(output, globalPiano.Process(numFrames))
+		if rhodes != nil {
+			rhodes.Render(output)
+		} else {
+			copy(output, globalPiano.Process(numFrames))
+		}
 		tone.process(output)
 	}
 	processOutputEffects(output)

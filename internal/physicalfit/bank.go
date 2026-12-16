@@ -14,7 +14,7 @@ import (
 	"github.com/cwbudde/algo-piano/scripts/steinway-physical/full-range"
 )
 
-//go:embed dwg.json.gz modal.json.gz dwg-salamander.json.gz modal-salamander.json.gz
+//go:embed dwg-rhodes.json.gz dwg.json.gz modal.json.gz dwg-salamander.json.gz modal-salamander.json.gz
 var files embed.FS
 
 type Pole struct {
@@ -73,6 +73,9 @@ func newBanks(open opener, first, last int) bankSet {
 		{"modal", "steinway"}:   loader("modal", "modal"),
 		{"dwg", "salamander"}:   loader("dwg", "dwg-salamander"),
 		{"modal", "salamander"}: loader("modal", "modal-salamander"),
+	}
+	if first == 48 && last == 83 {
+		set[instrument{"dwg", "rhodes"}] = loader("dwg", "dwg-rhodes")
 	}
 	// These instruments share the same source bank across builds.
 	for _, sound := range []string{"kawai-grand", "meta-upright", "yamaha-c3"} {

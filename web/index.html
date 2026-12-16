@@ -95,6 +95,7 @@
             <option value="salamander">Yamaha C5</option>
             <option value="kawai-grand">Kawai Grand</option>
             <option value="meta-upright">Meta Upright</option>
+            <option value="rhodes">Rhodes Mark I</option>
           </select>
         </label>
         <div
@@ -157,8 +158,8 @@
               <option value="static" selected>Static</option>
               <option value="physical">Physical</option>
             </select>
-            <div class="control-stack" id="voice-controls"></div>
           </div>
+          <div class="control-stack" id="voice-controls" hidden></div>
         </article>
 
         <article class="control-card">
@@ -321,6 +322,10 @@
       </details>
 
       <footer class="footer">
+        <p>Rhodes Mark I fitted from Jeff Learman’s
+          <a href="https://github.com/sfzinstruments/jlearman.jRhodes3d">jRhodes3d</a>
+          (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+        </p>
         <p>Yamaha C3 fitted from Bengt Nilsson’s
           <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a>,
           SFZ by kinwie (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
@@ -338,6 +343,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=voice-tone-3" type="module"></script>
+    <script src="main.js?v=compact-7" type="module"></script>
   </body>
 </html>

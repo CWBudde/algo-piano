@@ -161,3 +161,30 @@ python3 "$S/verify.py"
 
 Open `$D/listen/index.html` locally. Banks, recordings and WAVs live in
 the cache. The combined CSV is also written to `$D/measurements.csv`.
+
+## Rhodes DWG
+
+The [web DWG bank](../../internal/physicalfit/dwg-rhodes.json.gz) covers
+C3–B5. It derives from Jeff Learman’s [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The fitter
+transposes eight recorded roots using the Modal bank's zones and takes
+three recordings per root. It uses the strongest sustained fundamental
+near nominal pitch from the Modal fit to initialize three harmonic loops.
+The [DWG solver](../kawai-dwg) fits 12 complex excitation orders per loop,
+attack rise and decay against the audio. The bank contains coefficients only.
+DWG uses velocity anchors 32, 80 and 127 and the standard DWG level curve.
+Changes in brightness come from the fitted layers. The Modal bark curve
+is specific to Modal.
+
+Run from the repository root with Go, Python with NumPy, and FFmpeg.
+Supply the directory containing the mono FLAC files and an unused output path.
+
+```sh
+python3 scripts/struck-study/dwg.py /path/to/jRhodes3d-mono ~/.cache/dwg-rhodes.json.gz
+```
+
+On the 108 training strikes at 48 kHz, mean relative magnitude error
+below 12 kHz was 4.84% over two seconds and 8.51% over the first two
+4096-sample frames. Mean absolute level error at 1–2 seconds relative
+to the first 200 ms was 0.087 dB. These metrics use the DWG solver's
+windows and normalization and are separate from the Modal study above.

@@ -102,6 +102,7 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	note := fs.Int("note", 60, "evaluation MIDI pitch")
 	source := fs.Int("source-note", 60, "fit MIDI pitch")
 	modes := fs.Int("modes", 24, "maximum sinusoidal modes")
+	maxHz := fs.Float64("max-mode-hz", 0, "upper frequency for oscillator peak search in Hz (0 uses Nyquist)")
 	hop := fs.Int("hop", 1024, "samples per amplitude control step")
 	bands := fs.Int("bands", 32, "diffuse bands, 0 to disable")
 	gain := fs.Float64("noise", 1, "diffuse gain")
@@ -120,6 +121,9 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	}
 	if fs.NArg() != 0 {
 		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	if !(*maxHz >= 0 && *maxHz <= 24000) || (*load != "" && *maxHz != 0) {
+		return fmt.Errorf("max-mode-hz must be in [0,24000] and requires a new fit")
 	}
 	if !(*onset > 0 && *onset <= 1) {
 		return fmt.Errorf("onset-low must be in (0,1]")
@@ -177,7 +181,10 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 		if *train != "" {
 			a, s = read(*train)
 		}
-		v = fitVoice(a, s, *source, *modes, *hop, *bands)
+		if *maxHz > 0 && *maxHz < analysis.MIDIToHz(*source) {
+			return fmt.Errorf("max-mode-hz below fundamental")
+		}
+		v = fitVoice(a, s, *source, *modes, *hop, *bands, *maxHz)
 		v.TailWeight, v.PolesPerMode = *weight, *poles
 		if *points > 0 {
 			v.sparse(*points, *weight)

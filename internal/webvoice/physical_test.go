@@ -3,6 +3,7 @@ package webvoice
 import (
 	"encoding/json"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/cwbudde/algo-piano/internal/compact"
@@ -131,5 +132,69 @@ func checkRange(t *testing.T, sound string) {
 			maxPeak = max(maxPeak, peak)
 		}
 		t.Log(model, minPeak, maxPeak)
+	}
+}
+
+func TestRhodesDWGLevels(t *testing.T) {
+	for _, rate := range []int{44100, 48000} {
+		live, err := New(rate, "dwg", "rhodes", "{}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for key := compact.MinNote; key <= compact.MaxNote; key++ {
+			for i, velocity := range []int{32, 56, 80, 127} {
+				live.Reset()
+				live.NoteOn(key, velocity)
+				var power float64
+				for remaining := rate / 5; remaining > 0; remaining -= 128 {
+					block := live.Process(128)
+					for j := range min(128, remaining) {
+						x := float64(block[2*j])
+						power += x * x
+					}
+				}
+				want := []float64{.26, .405, .55, 1}[i] * 3000 / 32768
+				if rms := math.Sqrt(power / float64(rate/5)); !(math.Abs(rms/want-1) < .01) {
+					t.Fatalf("%d Hz key %d velocity %d RMS %g want %g", rate, key, velocity, rms, want)
+				}
+			}
+		}
+	}
+}
+
+func TestRhodesDWGControls(t *testing.T) {
+	render := func(raw string) []float32 {
+		t.Helper()
+		p, err := New(48000, "dwg", "rhodes", raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.NoteOn(55, 110)
+		out := make([]float32, 2*128*120)
+		for i := 0; i < len(out); i += 256 {
+			if i == 256*75 {
+				p.NoteOff(55)
+			}
+			copy(out[i:], p.Process(128))
+		}
+		return out
+	}
+	base := render("{}")
+	for _, raw := range []string{
+		`{"tine_attack":2}`, `{"tine_decay":2}`, `{"tine_release":2}`, `{"bark_db":6}`,
+		`{"hammer_stiffness_scale":1.5}`, `{"hammer_exponent_scale":1.1}`,
+		`{"hammer_damping_scale":1.4}`, `{"hammer_initial_velocity_scale":1.3}`,
+		`{"hammer_contact_time_scale":1.4}`, `{"high_freq_damping":0.2}`,
+	} {
+		var diff float64
+		for i, x := range render(raw) {
+			diff += math.Abs(float64(x - base[i]))
+		}
+		if !(diff > 0) {
+			t.Errorf("no valid change for %s", raw)
+		}
+	}
+	if !slices.Equal(base, render("{}")) {
+		t.Fatal("edits changed the shared DWG bank")
 	}
 }

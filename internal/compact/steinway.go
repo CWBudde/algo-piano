@@ -1,87 +1,44 @@
 package compact
 
 import (
-	"bytes"
-	"compress/gzip"
 	_ "embed"
-	"encoding/json"
 	"math"
 	"math/rand/v2"
-	"sync"
 
 	"github.com/cwbudde/algo-piano/internal/modalnoise"
 )
 
-//go:embed steinway.json.gz
-var steinwayData []byte
-
-//go:embed salamander.json.gz
-var salamanderData []byte
-
 type bank [MaxNote - MinNote + 1][3]voice
 
-func decodeBank(data []byte, dst any) {
-	r, err := gzip.NewReader(bytes.NewReader(data))
-	if err != nil {
-		panic(err)
-	}
-	defer func() { _ = r.Close() }()
-	if err := json.NewDecoder(r).Decode(dst); err != nil {
-		panic(err)
-	}
+// Web banks cover MIDI 48–83. Native builds share these same rows.
+// See web/README.md for recording credits.
+var (
+	//go:embed steinway.bin.gz
+	steinwayData []byte
+	//go:embed salamander.bin.gz
+	salamanderData []byte
+	//go:embed kawai-grand.bin.gz
+	kawaiData []byte
+	//go:embed meta-upright.bin.gz
+	metaData []byte
+	//go:embed yamaha-c3.bin.gz
+	headroomData []byte
+	//go:embed rhodes.bin.gz
+	rhodesData []byte
+
+	steinway   = binaryWebBank("steinway", steinwayData)
+	salamander = binaryWebBank("salamander", salamanderData)
+	rhodes     = binaryWebBank("rhodes", rhodesData)
+)
+
+var webBanks = map[string]func() *bank{
+	"steinway":     steinway,
+	"salamander":   salamander,
+	"rhodes":       rhodes,
+	"kawai-grand":  binaryWebBank("kawai-grand", kawaiData),
+	"meta-upright": binaryWebBank("meta-upright", metaData),
+	"yamaha-c3":    binaryWebBank("yamaha-c3", headroomData),
 }
-
-var steinway = sync.OnceValue(func() *bank {
-	var b bank
-	decodeBank(steinwayData, &b)
-	return &b
-})
-
-var salamander = sync.OnceValue(func() *bank {
-	// Alexander Holm's Salamander Grand Piano (CC BY 3.0). See web/README.md.
-	var data struct {
-		Anchors [13][3]voice
-		Levels  [MaxNote - MinNote + 1][3][2]float64
-	}
-	decodeBank(salamanderData, &data)
-	var b bank
-	for i, row := range data.Levels {
-		// Recorded every minor third from C3 through C6. Share the nearest
-		// fit's slices, retaining its pitch for tune and the played key's gains.
-		b[i] = data.Anchors[(i+1)/3]
-		for j, level := range row {
-			b[i][j].Scale, b[i][j].Correlation = level[0], level[1]
-		}
-	}
-	return &b
-})
-
-// These banks contain only MIDI 48–83 and the anchors used by those keys.
-//
-//go:embed kawai-grand.json.gz
-var kawaiData []byte
-
-//go:embed meta-upright.json.gz
-var metaData []byte
-
-//go:embed yamaha-c3.json.gz
-var headroomData []byte
-
-func webBank(data []byte) func() *bank {
-	return sync.OnceValue(func() *bank {
-		var packed packedBank
-		decodeBank(data, &packed)
-		var b bank
-		for i, row := range packed.Rows {
-			b[i] = packed.layered(row)
-		}
-		return &b
-	})
-}
-
-var kawai = webBank(kawaiData)
-var meta = webBank(metaData)
-var headroom = webBank(headroomData)
 
 // Preload decodes the fitted banks before the first user gesture.
 func Preload() { steinway(); salamander(); fitted() }
@@ -89,20 +46,12 @@ func Preload() { steinway(); salamander(); fitted() }
 // Select switches fitted voices and returns false for other model names.
 func (e *Engine) Select(name string) bool {
 	var next [][3]voice
-	switch name {
-	case "compact":
-	case "steinway":
-		next = steinway()[:]
-	case "salamander":
-		next = salamander()[:]
-	case "kawai-grand":
-		next = kawai()[:]
-	case "meta-upright":
-		next = meta()[:]
-	case "yamaha-c3":
-		next = headroom()[:]
-	default:
-		return false
+	if name != "compact" {
+		load, ok := webBanks[name]
+		if !ok {
+			return false
+		}
+		next = load()[:]
 	}
 	if e.first != MinNote {
 		return false
@@ -117,6 +66,13 @@ func (e *Engine) Select(name string) bool {
 func (e *Engine) useBank(next [][3]voice) {
 	e.Reset()
 	e.bank = next
+	widest := count
+	for i := range next {
+		for j := range next[i] {
+			widest = max(widest, len(next[i][j].Modes))
+		}
+	}
+	e.reserve(widest)
 	if next != nil && e.synth == nil {
 		for i := range e.streams {
 			e.streams[i].rng = rand.New(&e.streams[i].pcg)
@@ -172,8 +128,9 @@ func (s *stream) fill(e *Engine, v *voice, end int) {
 		if e.onset != 1 && start < v.Rate/5 {
 			low = e.low[:]
 		}
-		// 128 fitted bands at 48 kHz, with the first 11 centered below 2 kHz.
-		if err := e.synth.Frame(e.full[:], low, 88, s.rng, v.Knots, v.Noise, s.frame, v.Gain); err != nil {
+		// Keep the low attack cutoff near 2 kHz regardless of fitted band count.
+		cutoff := (88*48000 + v.Rate/2) / v.Rate
+		if err := e.synth.Frame(e.full[:], low, cutoff, s.rng, v.Knots, v.Noise, s.frame, v.Gain); err != nil {
 			panic(err)
 		}
 		for i, x := range e.full {
@@ -191,13 +148,13 @@ func (s *stream) fill(e *Engine, v *voice, end int) {
 	}
 }
 
-func (s *stream) sample(t, onset float64) float64 {
+func (s *stream) sample(t, onset, rate float64) float64 {
 	i := int(t)
 	a, b := i&(2*size-1), (i+1)&(2*size-1)
 	u := t - float64(i)
 	y := s.full[a] + u*(s.full[b]-s.full[a])
-	if onset != 1 && t < 8640 {
-		y += (onset - 1) * min(1., (8640-t)/4800) * (s.low[a] + u*(s.low[b]-s.low[a]))
+	if onset != 1 && t < .18*rate {
+		y += (onset - 1) * min(1., (.18*rate-t)/(.1*rate)) * (s.low[a] + u*(s.low[b]-s.low[a]))
 	}
 	return y
 }

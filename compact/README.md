@@ -2,14 +2,22 @@
 
 The plugin plays A0–C8 from three fitted strikes at velocities 32, 80 and 127.
 Each strike uses up to 12 sinusoidal oscillators, 1024 complex envelope
-points and a 128-band diffuse residual. At high pitches only harmonics
+points and a diffuse residual with 32, 64 or 128 bands. At high pitches only harmonics
 below Nyquist are played. The engine synthesizes the sound without sample playback.
 
-## Fits
+All five pianos share C3–B5 with the [web player](../web/README.md#compact).
+The native banks supply the outer 52 keys. The [binary bank study](../scripts/compact/README.md)
+covers the subsequent residual refit, storage and rendering measurements.
 
-The [web calibration](../web/README.md#compact) supplies the existing C3–B5
-rows for Steinway B and Yamaha C5. The native banks add the outer 52 keys
-for both and the full range for three more pianos. The table covers only
+Meta Upright applies a 16–19 kHz cosine roll-off to the diffuse noise bands
+when loading the bank. This suppresses the recorded hiss near 20 kHz on soft
+strikes. For MIDI 88–108 the native bank also uses [54 refitted strikes](../scripts/compact/README.md#installed-selection)
+with a 16 kHz oscillator ceiling. Nine strikes kept their earlier fits.
+
+## Original harmonic fits
+
+The original native study reused the web rows for Steinway B and Yamaha C5
+and fitted the other three pianos across the full keyboard. The table covers only
 newly fitted strikes. Lower distance indicates a closer match on the training
 recordings. The registers and sources differ between rows.
 
