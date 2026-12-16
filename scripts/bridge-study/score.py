@@ -40,10 +40,13 @@ def metric(y, ref):
 for sound in sounds:
     for m in models:
         prefix = f"{m}-{sound}-"
-        if (root / (prefix+"passive-48-0.f32")).exists():
+        fresh = (root / (prefix+"passive-49-0.f32")).exists()
+        if fresh or (root / (prefix+"passive-48-0.f32")).exists():
+            notes = [49, 54, 58, 62, 69, 74, 79, 82] if fresh else [48, 55, 60, 67, 72, 81]
+            layers = [0, 1, 2] if fresh else [0, 2]
             for mode in ["parallel", "passive"]:
                 errors = [metric(read(f"{prefix}{mode}-{n}-{v}"), reference(n, v))
-                          for n in [48, 55, 60, 67, 72, 81] for v in [0, 2]]
+                          for n in notes for v in layers]
                 print(m, sound, mode, np.round(np.mean(errors, axis=0), 5))
             continue
         target = db(read(prefix+"0-1-tail"))

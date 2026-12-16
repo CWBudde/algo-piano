@@ -1,5 +1,9 @@
 # A shared passive bridge for fitted pianos
 
+> See [the revised bridge](revision.md) for the current implementation,
+> results and listening comparison. The study below describes commit
+> `96ff263`. Use that revision to reproduce the original calibration.
+
 Select DWG or Modal and choose **Physical · experimental** under Bridge.
 The existing **Parallel** default at c58585f combines the older feedback
 path, interval network and separate sympathetic receivers. **Uncoupled**
