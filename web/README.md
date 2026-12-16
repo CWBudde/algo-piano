@@ -192,8 +192,16 @@ controls the separate interval network.
 DWG and Modal already capture the instrument body in their fits. Their
 separate stereo room impulse response stays muted in the demo. Compact
 has no room convolution stage. Use Reverb in Output for all three models.
-Each physical model retains its coupling, body mix and synthesis settings until reload.
-Changing a synthesis parameter releases the keys and rebuilds the voice.
+
+The main controls work during playback. **Voice gain** (0.01–5×) adjusts
+the instrument level before reverb. **Hammer hardness** (60–180%) scales
+felt stiffness on the next strike and leaves ringing notes alone.
+**Brightness** (−6 to +6 dB) adjusts a 2 kHz high shelf, including on
+notes already ringing. The defaults of 1×, 100% and 0 dB preserve the fit.
+
+DWG and Modal remember these settings separately across sound changes
+until reload. Editing **String and hammer settings** releases the keys
+and rebuilds the voice.
 
 The pianoweb build uses web/modal.wasm to process four modes at once in
 the Go module's memory. Browsers without SIMD use the scalar path, which
@@ -232,7 +240,10 @@ highlight until the next click releases it.
 - `dist/piano.wasm` - Compiled Go synthesizer
 - `dist/assets/ir/` - Impulse response files
 
-After synthesis and any body convolution, the shared output chain applies
+For DWG and Modal, `wasmSetPhysicalParameter(name, value)` accepts
+`voice_gain` (linear multiplier), `hammer_stiffness_scale` (1 for 100%)
+and `brightness` (dB). The client restores these after selecting a voice.
+After synthesis and any voice processing, the shared output chain applies
 optional algo-dsp reverb, master gain and then the optional algo-dsp limiter.
 The WASM API still supports loading and mixing a separate room impulse
 response for DWG and Modal through `wasmLoadIR` and `wasmSetIRMix`.

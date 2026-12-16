@@ -17,6 +17,7 @@ import (
 
 var (
 	webRate       int
+	tone          physicalTone
 	globalPiano   *piano.Piano
 	compactPiano  *compact.Engine
 	compactActive bool
@@ -50,6 +51,7 @@ func registerExports() {
 	js.Global().Set("wasmSetSustain", js.FuncOf(wasmSetSustain))
 	js.Global().Set("wasmSetSustainAmount", js.FuncOf(wasmSetSustainAmount))
 	js.Global().Set("wasmSetCouplingMode", js.FuncOf(wasmSetCouplingMode))
+	js.Global().Set("wasmSetPhysicalParameter", js.FuncOf(wasmSetPhysicalParameter))
 	js.Global().Set("wasmSetCompactParameter", js.FuncOf(wasmSetCompactParameter))
 	js.Global().Set("wasmGetVoiceDefaults", js.FuncOf(wasmGetVoiceDefaults))
 	js.Global().Set("wasmSetStringModel", js.FuncOf(wasmSetStringModel))
@@ -237,7 +239,29 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		return false
 	}
 	globalPiano = next
+	tone = newPhysicalTone(webRate)
 	compactActive = false
+	return true
+}
+
+func wasmSetPhysicalParameter(this js.Value, args []js.Value) interface{} {
+	if globalPiano == nil || len(args) < 2 || args[1].Type() != js.TypeNumber {
+		return false
+	}
+	v := args[1].Float()
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return false
+	}
+	switch args[0].String() {
+	case "hammer_stiffness_scale":
+		globalPiano.SetHammerStiffnessScale(float32(max(.6, min(1.8, v))))
+	case "voice_gain":
+		tone.setGain(max(.01, min(5, v)))
+	case "brightness":
+		tone.setBrightness(max(-6, min(6, v)))
+	default:
+		return false
+	}
 	return true
 }
 
@@ -428,6 +452,7 @@ func wasmProcessBlock(this js.Value, args []js.Value) interface{} {
 		compactPiano.Render(output)
 	} else {
 		copy(output, globalPiano.Process(numFrames))
+		tone.process(output)
 	}
 	processOutputEffects(output)
 

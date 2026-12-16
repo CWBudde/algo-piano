@@ -169,6 +169,14 @@ func (p *Piano) attachResonance() {
 	p.ringing.SetResonanceEngine(p.resonance)
 }
 
+// SetHammerStiffnessScale changes felt stiffness for subsequent strikes.
+// Like NoteOn, call it between render blocks.
+func (p *Piano) SetHammerStiffnessScale(scale float32) {
+	if p.params != nil && scale > 0 {
+		p.params.HammerStiffnessScale = scale
+	}
+}
+
 // NoteOn triggers a new note.
 func (p *Piano) NoteOn(note int, velocity int) {
 	p.keys.NoteOn(note, velocity)

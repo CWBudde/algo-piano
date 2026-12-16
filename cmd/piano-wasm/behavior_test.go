@@ -223,3 +223,51 @@ func TestWebReverb(t *testing.T) {
 		}
 	}
 }
+
+func TestWebPhysicalParameters(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 48000)
+	set := func(name string, value float64) {
+		t.Helper()
+		if !host.Call("wasmSetPhysicalParameter", name, value).Bool() {
+			t.Fatal(name)
+		}
+	}
+	for _, model := range []string{"dwg", "modal"} {
+		t.Run(model, func(t *testing.T) {
+			render := func(hardness float64) (held, attack [256]float32) {
+				if !host.Call("wasmSetStringModel", model).Bool() {
+					t.Fatal(model)
+				}
+				voice := globalPiano
+				host.Call("wasmNoteOn", 60, 96)
+				for range 20 {
+					host.Call("wasmProcessBlock", 128)
+				}
+				set("hammer_stiffness_scale", hardness)
+				host.Call("wasmProcessBlock", 128)
+				copy(held[:], outputBuffer)
+				host.Call("wasmNoteOn", 67, 96)
+				for range 4 {
+					host.Call("wasmProcessBlock", 128)
+				}
+				copy(attack[:], outputBuffer)
+				set("voice_gain", .5)
+				set("brightness", 6)
+				for range 5 {
+					host.Call("wasmProcessBlock", 128)
+				}
+				if voice != globalPiano || tone.gain != .5 || tone.shelf <= 0 {
+					t.Fatal("live edit rebuilt voice or failed to update tone")
+				}
+				return
+			}
+			a, b := render(1)
+			c, d := render(1.8)
+			if a != c || a == [256]float32{} || b == d {
+				t.Fatal("hardness must affect only subsequent strikes")
+			}
+		})
+	}
+}

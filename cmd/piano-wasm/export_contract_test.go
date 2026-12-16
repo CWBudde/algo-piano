@@ -60,6 +60,7 @@ var wasmExportContract = []string{
 	"wasmSetStringModel",
 	"wasmGetVoiceDefaults",
 	"wasmSetCompactParameter",
+	"wasmSetPhysicalParameter",
 	"wasmLoadIR",
 	"wasmSetIRMix",
 	"wasmSetMasterGain",
@@ -74,13 +75,11 @@ var wasmExportContract = []string{
 // wasmExportsNotCalledByWebClient lists exports that exist for the host page but
 // are not invoked by name from the bundled JS.
 //
-// wasmGetMemoryBuffer is the only one as of 2026-08-22: web/main.js reads the
-// linear memory through `result.instance.exports.mem`/`memory` and slices
-// `wasmMemory.buffer` directly, so the accessor is only a fallback for embedders
-// that do not have the instance handle. It stays exported on purpose; the
-// allowlist keeps this test from either failing on it or going quiet about it.
+// Embedders can access memory and mix custom IRs directly. The demo uses
+// the instance memory and the fitted voices' default dry mix.
 var wasmExportsNotCalledByWebClient = map[string]bool{
 	"wasmGetMemoryBuffer": true,
+	"wasmSetIRMix":        true,
 }
 
 // webClientSources are the JS files that talk to the WASM instance.

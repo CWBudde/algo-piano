@@ -99,7 +99,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=bridge-2'),
+            fetch('dist/piano.wasm?v=voice-tone-1'),
             go.importObject
         );
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -130,9 +130,10 @@ async function init() {
                 defaults,
                 overrides: {},
                 coupling: defaults.coupling_mode || 'static',
-                mix: {
-                    bodyDry: defaults.body_dry_mix,
-                    bodyGain: defaults.body_ir_gain
+                live: {
+                    voice_gain: 1,
+                    hammer_stiffness_scale: defaults.hammer_stiffness_scale,
+                    brightness: 0
                 }
             };
         }
@@ -266,7 +267,9 @@ function setStringModel(next, sound = pianoSound) {
             pushCompactParameter(name, value);
         }
     } else {
-        pushIRMix();
+        for (const [name, value] of Object.entries(voice.live)) {
+            wasmSetPhysicalParameter(name, value);
+        }
     }
     pushSustainToEngine();
     return true;
@@ -279,14 +282,6 @@ function pushCompactParameter(name, value) {
 }
 
 const compactValues = {};
-
-function pushIRMix() {
-    if (audioReady && physicalVoices[stringModel]) {
-        const irMix = physicalVoices[stringModel].mix;
-        // Keep the model's room IR muted. Output reverb serves all models.
-        wasmSetIRMix(irMix.bodyDry, irMix.bodyGain, 0, 1);
-    }
-}
 
 function syncKeyVisual(note) {
     const key = document.querySelector(`[data-note="${note}"]`);
@@ -448,20 +443,18 @@ function releaseAll() {
 // Read the fitted values from the embedded preset. Formatting affects the
 // output label only. Untouched fields never pass through a slider on rebuild.
 function showPhysicalParameters(voice) {
-    const names = { bodyDry: 'Body dry', bodyGain: 'Body gain' };
-    document.getElementById('ir-controls').replaceChildren();
-    for (const [name, label] of Object.entries(names)) {
-        const gain = name.endsWith('Gain');
-        slider('ir-controls', 'ir-' + name, label, gain ? 0.01 : 0, gain ? 4 : 2, 'any',
-            voice.mix[name], v => Number((v * 100).toFixed(2)) + '%', v => {
-                voice.mix[name] = v;
-                pushIRMix();
-            });
+    document.getElementById('voice-controls').replaceChildren();
+    function live(name, label, min, max, step, format) {
+        slider('voice-controls', name, label, min, max, step, voice.live[name], format, value => {
+            voice.live[name] = value;
+            if (audioReady) wasmSetPhysicalParameter(name, value);
+        });
     }
+    live('voice_gain', 'Voice gain', 0.01, 5, 0.01, v => v.toFixed(2) + '×');
+    live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
+    live('brightness', 'Brightness', -6, 6, 0.1, v => v.toFixed(1) + ' dB');
 
     const fields = [
-        ['output_gain', 'Voice gain', 0.01, 5, '×'],
-        ['hammer_stiffness_scale', 'Hammer stiffness', 0.6, 1.8],
         ['hammer_exponent_scale', 'Hammer exponent', 0.8, 1.2],
         ['hammer_damping_scale', 'Hammer damping', 0.6, 1.8],
         ['hammer_initial_velocity_scale', 'Hammer velocity', 0.7, 1.4],
