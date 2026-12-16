@@ -1,0 +1,35 @@
+//go:wasmimport piano primary
+func primaryWASM(list unsafe.Pointer, count uint32)
+
+type primaryBatch struct {
+	jobs   [176]*RingingStringGroup
+	states [176]*primaryState
+	n      int
+}
+
+func (g *RingingStringGroup) runPrimary(sample, cross, bridge float32) {
+	v := &g.primary
+	for i, s := range g.strings {
+		v.input[i], v.reflection[i] = g.stringOut[i], s.reflection
+	}
+	v.sample, v.cross, v.bridge = sample, cross, bridge
+	q := &g.queue.primary
+	q.jobs[q.n], q.states[q.n] = g, v
+	q.n++
+}
+
+// Independent groups can wait until the end of this sample. The secondary
+// exchange must see today's primary writes before the next incident read.
+func (a *axisBatch) flushPrimary() {
+	q := &a.primary
+	if q.n == 0 {
+		return
+	}
+	var _ [256]byte = [unsafe.Offsetof(primaryState{}.gain)]byte{}
+	var _ [464]byte = [unsafe.Offsetof(primaryState{}.sample)]byte{}
+	primaryWASM(unsafe.Pointer(&q.states[0]), uint32(q.n))
+	for _, g := range q.jobs[:q.n] {
+		g.finishPrimary()
+	}
+	q.n = 0
+}

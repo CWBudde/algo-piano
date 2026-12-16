@@ -1,0 +1,770 @@
+engine,section,detail,samples,total,percent
+wasm,prelude,"remaining bank loop / __StringBank_.processWithBridge",10842,80304,13.50
+wasm,prelude,"primary reflection / __RingingStringGroup_.reflectIncident",8455,80304,10.53
+wasm,prelude,"primary reflection / __StringWaveguide_.processDispersion",6967,80304,8.68
+wasm,prelude,"secondary exchange / fastExchange",6865,80304,8.55
+wasm,prelude,"primary reflection / __StringWaveguide_.processLoopLoss",6002,80304,7.47
+wasm,prelude,"secondary exchange / finishExchange",5602,80304,6.98
+wasm,prelude,"primary incident / __RingingStringGroup_.incident",5253,80304,6.54
+wasm,prelude,"sympathetic injection / __RingingStringGroup_.injectResonance",4910,80304,6.11
+wasm,prelude,"secondary exchange / __StringWaveguide_.processLoopLoss",4009,80304,4.99
+wasm,prelude,"secondary allocation / runtime.mallocgcSmallNoscan",3952,80304,4.92
+wasm,prelude,"sympathetic injection / __RingingStringGroup_.filterResonanceDrive",3690,80304,4.60
+wasm,prelude,"sympathetic injection / __ResonanceEngine_.injectSample",2316,80304,2.88
+wasm,prelude,"group dispatch and scatter / __RingingStringGroup_.processSample",1685,80304,2.10
+wasm,prelude,"secondary allocation / runtime.mallocgc",1633,80304,2.03
+wasm,prelude,"group dispatch and scatter / __RingingStringGroup_.fittedScatter",1499,80304,1.87
+wasm,prelude,"sympathetic injection / __RingingStringGroup_.isUndamped",881,80304,1.10
+wasm,prelude,"secondary exchange / wasm-function[1]",683,80304,0.85
+wasm,prelude,"secondary exchange / __axisBatch_.flush",643,80304,0.80
+wasm,prelude,"other / now",243,80304,0.30
+wasm,prelude,"secondary exchange / __StringWaveguide_.processDispersion",196,80304,0.24
+wasm,prelude,"group dispatch and scatter / __StringWaveguide_.processDispersion",174,80304,0.22
+wasm,prelude,"remaining bank loop / __RingingStringGroup_.injectCouplingForce",139,80304,0.17
+wasm,prelude,"other / decode",137,80304,0.17
+wasm,prelude,"other / outputNode.onaudioprocess",106,80304,0.13
+wasm,prelude,"other / runtime.nanotime1",106,80304,0.13
+wasm,prelude,"other / syscall/js.valueSet",92,80304,0.11
+wasm,prelude,"secondary exchange / wasm-to-js",82,80304,0.10
+wasm,prelude,"other / loadString",81,80304,0.10
+wasm,prelude,"remaining bank loop / __HammerExciter_.ProcessSample",76,80304,0.09
+wasm,prelude,"remaining bank loop / __StringBank_.prepareReceivers",72,80304,0.09
+wasm,prelude,"other / github.com_cwbudde_algo_dsp_dsp_conv.__StreamingOverlapAddT_go.shape.float32_go.shape.complex64__.processBlockCore",70,80304,0.09
+wasm,prelude,"other / runtime.findRunnable",70,80304,0.09
+wasm,prelude,"other / github.com_cwbudde_algo_fft_internal_kernels.inverseDIT128Radix4Then2Complex64",68,80304,0.08
+wasm,prelude,"sympathetic injection / __StringBank_.injectResonanceSample",63,80304,0.08
+wasm,prelude,"remaining bank loop / __StringBank_.applySparseCouplingBlockwise",61,80304,0.08
+wasm,prelude,"other / github.com_cwbudde_algo_fft_internal_kernels.forwardDIT128Radix4Then2Complex64",56,80304,0.07
+wasm,prelude,"secondary allocation / runtime.__mcentral_.cacheSpan",54,80304,0.07
+wasm,prelude,"secondary allocation / runtime.__mheap_.allocSpan",54,80304,0.07
+wasm,prelude,"other / storeValue",52,80304,0.06
+wasm,prelude,"other / __Piano_.ProcessInto",51,80304,0.06
+wasm,prelude,"remaining bank loop / __StringBank_.InjectCouplingForce",49,80304,0.06
+wasm,prelude,"other / github.com_cwbudde_algo_piano_internal_convolution.__blockStream_.run",49,80304,0.06
+wasm,prelude,"other / runtime.mallocgcTiny",45,80304,0.06
+wasm,prelude,"other / wasm-to-js",43,80304,0.05
+wasm,prelude,"other / main.processOutputEffects",42,80304,0.05
+wasm,prelude,"secondary allocation / runtime.__mheap_.initSpan",38,80304,0.05
+wasm,prelude,"secondary allocation / runtime.__mspan_.nextFreeIndex",37,80304,0.05
+wasm,prelude,"other / runtime.stealWork",33,80304,0.04
+wasm,prelude,"other / runtime.SetFinalizer",32,80304,0.04
+wasm,prelude,"other / main.wasmProcessBlock",32,80304,0.04
+wasm,prelude,"secondary allocation / runtime.__mcache_.nextFree",32,80304,0.04
+wasm,prelude,"remaining bank loop / __StringBank_.syncResonatingNotes",32,80304,0.04
+wasm,prelude,"other / syscall_js.ValueOf",31,80304,0.04
+wasm,prelude,"other / runtime.mallocgcSmallScanNoHeader",31,80304,0.04
+wasm,prelude,"other / runtime.schedule",31,80304,0.04
+wasm,prelude,"other / syscall/js.valueIndex",29,80304,0.04
+wasm,prelude,"secondary exchange / batch",28,80304,0.03
+wasm,prelude,"secondary allocation / runtime.__mcache_.refill",28,80304,0.03
+wasm,prelude,"other / runtime.__sweepLocked_.sweep",25,80304,0.03
+wasm,prelude,"other / syscall/js.valueGet",23,80304,0.03
+wasm,prelude,"other / github.com_cwbudde_algo_dsp_dsp_conv.__StreamingOverlapAddT_go.shape.float32_go.shape.complex64__.ProcessBlockTo",23,80304,0.03
+wasm,prelude,"other / runtime.mapaccess2_fast32",22,80304,0.03
+wasm,prelude,"other / runtime.sweepone",22,80304,0.03
+wasm,prelude,"other / loadValue",21,80304,0.03
+wasm,prelude,"group dispatch and scatter / __StringWaveguide_.processLoopLoss",21,80304,0.03
+wasm,prelude,"other / syscall_js.handleEvent",20,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__spanSet_.push",20,80304,0.02
+wasm,prelude,"group dispatch and scatter / runtime.mallocgc",20,80304,0.02
+wasm,prelude,"other / runtime.execute",20,80304,0.02
+wasm,prelude,"other / runtime.__mspan_.writeHeapBitsSmall",19,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__spanInlineMarkBits_.init",19,80304,0.02
+wasm,prelude,"other / __hammerStrike_.prepareSpatial",18,80304,0.02
+wasm,prelude,"other / runtime.gopark",18,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__mspan_.refillAllocCache",18,80304,0.02
+wasm,prelude,"other / runtime.handleEvent",18,80304,0.02
+wasm,prelude,"other / runtime.casgstatus",17,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__mspan_.init",17,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__mheap_.allocNeedsZero",16,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__gcControllerState_.update",16,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__mcentral_.uncacheSpan",16,80304,0.02
+wasm,prelude,"secondary allocation / runtime.newMarkBits",16,80304,0.02
+wasm,prelude,"other / runtime.__mspan_.moveInlineMarks",16,80304,0.02
+wasm,prelude,"other / runtime.addspecial",15,80304,0.02
+wasm,prelude,"other / syscall_js.Value.Type",15,80304,0.02
+wasm,prelude,"other / runtime.beforeIdle",15,80304,0.02
+wasm,prelude,"other / runtime.wakep",15,80304,0.02
+wasm,prelude,"other / projectStrike",14,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__spanSet_.pop",14,80304,0.02
+wasm,prelude,"other / runtime.mallocgcSmallNoscan",14,80304,0.02
+wasm,prelude,"other / runtime.__spanSet_.pop",14,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__fixalloc_.alloc",14,80304,0.02
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Load64",14,80304,0.02
+wasm,prelude,"other / runtime.__fixalloc_.alloc",14,80304,0.02
+wasm,prelude,"other / advance",13,80304,0.02
+wasm,prelude,"other / runtime.findObject",13,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__gcControllerState_.trigger",13,80304,0.02
+wasm,prelude,"other / github.com_cwbudde_algo_piano_internal_convolution.__olaLane_.commit",13,80304,0.02
+wasm,prelude,"other / runtime.memclrNoHeapPointers",13,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__mheap_.alloc",13,80304,0.02
+wasm,prelude,"secondary allocation / runtime.__sysMemStat_.add",13,80304,0.02
+wasm,prelude,"remaining bank loop / __fittedRelease_.advance",13,80304,0.02
+wasm,prelude,"other / get exports",13,80304,0.02
+wasm,prelude,"other / runtime.runqget",13,80304,0.02
+wasm,prelude,"other / _resume",12,80304,0.01
+wasm,prelude,"other / runtime.__mspan_.ensureSwept",12,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__mcentral_.grow",12,80304,0.01
+wasm,prelude,"secondary allocation / runtime.deductSweepCredit",12,80304,0.01
+wasm,prelude,"secondary allocation / runtime.gcTrigger.test",12,80304,0.01
+wasm,prelude,"other / runtime.park_m",12,80304,0.01
+wasm,prelude,"other / runtime.memhash32Fallback",11,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__mheap_.alloc.func1",11,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__gcBitsArena_.tryAlloc",11,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__consistentHeapStats_.acquire",11,80304,0.01
+wasm,prelude,"other / runtime.addfinalizer",11,80304,0.01
+wasm,prelude,"other / runtime.lock2",11,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Loaduintptr",11,80304,0.01
+wasm,prelude,"secondary exchange / runtime.tryDeferToSpanScan",11,80304,0.01
+wasm,prelude,"other / runtime.mallocgc",11,80304,0.01
+wasm,prelude,"other / runtime.tryDeferToSpanScan",11,80304,0.01
+wasm,prelude,"other / runtime.mcall",10,80304,0.01
+wasm,prelude,"other / runtime.makeslice",10,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__mspan_.initHeapBits",10,80304,0.01
+wasm,prelude,"other / main.__physicalTone_.process",10,80304,0.01
+wasm,prelude,"other / get buffer",10,80304,0.01
+wasm,prelude,"other / math.sin",9,80304,0.01
+wasm,prelude,"other / __RingingState_.Process",9,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__pageCache_.alloc",9,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Xadd64",9,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Load",9,80304,0.01
+wasm,prelude,"other / runtime.systemstack",9,80304,0.01
+wasm,prelude,"other / runtime.SetFinalizer.func2",9,80304,0.01
+wasm,prelude,"other / runtime.scanblock",9,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__atomicHeadTailIndex_.incTail",9,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Loadp",9,80304,0.01
+wasm,prelude,"secondary allocation / runtime.systemstack",9,80304,0.01
+wasm,prelude,"other / runtime.memmove",9,80304,0.01
+wasm,prelude,"other / runtime.checkTimeouts",9,80304,0.01
+wasm,prelude,"other / runtime.__timers_.check",9,80304,0.01
+wasm,prelude,"other / runtime.scanObjectsSmall",9,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__consistentHeapStats_.release",8,80304,0.01
+wasm,prelude,"other / github.com_cwbudde_algo_piano_internal_convolution.__BodyConvolver_.ProcessInto",8,80304,0.01
+wasm,prelude,"other / runtime.pidleget",8,80304,0.01
+wasm,prelude,"other / wasm_export_resume",8,80304,0.01
+wasm,prelude,"secondary allocation / runtime.gcmarknewobject",8,80304,0.01
+wasm,prelude,"secondary allocation / runtime.tryDeferToSpanScan",8,80304,0.01
+wasm,prelude,"remaining bank loop / __hammerStrike_.exciteFit",8,80304,0.01
+wasm,prelude,"other / github.com_cwbudde_algo_dsp_dsp_conv.__fftEngine_go.shape.complex64__.Forward",8,80304,0.01
+wasm,prelude,"other / runtime.__mheap_.freeSpanLocked",8,80304,0.01
+wasm,prelude,"remaining bank loop / __RingingStringGroup_.fittedScatter",7,80304,0.01
+wasm,prelude,"other / github.com_cwbudde_algo_dsp_dsp_conv.__fftEngine_go.shape.complex64__.Inverse",7,80304,0.01
+wasm,prelude,"other / __mechanicalBurst_.mix",7,80304,0.01
+wasm,prelude,"other / syscall_js.Value.Get",7,80304,0.01
+wasm,prelude,"other / syscall_js.makeValue",7,80304,0.01
+wasm,prelude,"other / internal_runtime_atomic.Casint32",7,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__pageAlloc_.find",7,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__gcControllerState_.heapGoalInternal",7,80304,0.01
+wasm,prelude,"remaining bank loop / __RingingStringGroup_.endBlock",7,80304,0.01
+wasm,prelude,"other / internal_runtime_atomic.Load64",7,80304,0.01
+wasm,prelude,"other / runtime.__activeSweep_.begin",7,80304,0.01
+wasm,prelude,"other / runtime.spanOfHeap",7,80304,0.01
+wasm,prelude,"other / runtime.unlock2",7,80304,0.01
+wasm,prelude,"other / internal_runtime_atomic.Loadp",6,80304,0.01
+wasm,prelude,"other / internal_sync.__Mutex_.Lock",6,80304,0.01
+wasm,prelude,"other / syscall/js.valueLength",6,80304,0.01
+wasm,prelude,"other / syscall_js.Value.Index",6,80304,0.01
+wasm,prelude,"other / runtime.pidlegetSpinning",6,80304,0.01
+wasm,prelude,"other / wasm_pc_f_loop",6,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Store",6,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Or8",6,80304,0.01
+wasm,prelude,"remaining bank loop / __RingingStringGroup_.damperAmount",6,80304,0.01
+wasm,prelude,"other / runtime.newobject",6,80304,0.01
+wasm,prelude,"other / internal_runtime_atomic.Load",6,80304,0.01
+wasm,prelude,"other / syscall/js.finalizeRef",6,80304,0.01
+wasm,prelude,"secondary allocation / runtime.__mheap_.setSpans",5,80304,0.01
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Xadd",5,80304,0.01
+wasm,prelude,"other / syscall_js.makeValue.func1",5,80304,0.01
+wasm,prelude,"other / runtime.__sweepLocked_.sweep.__mheap_.freeSpan.func2",5,80304,0.01
+wasm,prelude,"secondary allocation / runtime.deductAssistCredit",5,80304,0.01
+wasm,prelude,"remaining bank loop / wasm-to-js",5,80304,0.01
+wasm,prelude,"other / runtime.newMarkBits",5,80304,0.01
+wasm,prelude,"other / runtime.__timers_.wakeTime",5,80304,0.01
+wasm,prelude,"other / runtime.__gcControllerState_.releaseNextGCMarkWorker",5,80304,0.01
+wasm,prelude,"other / runtime.__pallocBits_.summarize",5,80304,0.01
+wasm,prelude,"other / runtime.__consistentHeapStats_.acquire",5,80304,0.01
+wasm,prelude,"other / (anonymous)",4,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Cas",4,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Xaddint64",4,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Xadd",4,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__activeSweep_.begin",4,80304,0.00
+wasm,prelude,"secondary allocation / runtime.scanObject",4,80304,0.00
+wasm,prelude,"secondary allocation / runtime.scanObjectsSmall",4,80304,0.00
+wasm,prelude,"remaining bank loop / __RingingStringGroup_.takeResonanceEnergy",4,80304,0.00
+wasm,prelude,"other / github.com_cwbudde_algo_dsp_dsp_conv.addBlockInPlace_go.shape.float32_",4,80304,0.00
+wasm,prelude,"other / internal_runtime_math.MulUintptr",4,80304,0.00
+wasm,prelude,"other / syscall_js.Value.Set",4,80304,0.00
+wasm,prelude,"other / syscall_js.Value.Length",4,80304,0.00
+wasm,prelude,"other / setInt64",4,80304,0.00
+wasm,prelude,"other / runtime.scanObject",4,80304,0.00
+wasm,prelude,"other / runtime.__pageAlloc_.free",4,80304,0.00
+wasm,prelude,"other / runtime.__gcBitsArena_.tryAlloc",4,80304,0.00
+wasm,prelude,"other / runtime.__mheap_.nextSpanForSweep",4,80304,0.00
+wasm,prelude,"other / runtime.__activeSweep_.end",4,80304,0.00
+wasm,prelude,"other / __HammerExciter_.trigger",3,80304,0.00
+wasm,prelude,"other / runtime.__pageAlloc_.update",3,80304,0.00
+wasm,prelude,"other / __StringBank_.applySparseCouplingBlockwise",3,80304,0.00
+wasm,prelude,"other / syscall_js.valueSet",3,80304,0.00
+wasm,prelude,"other / js-to-wasm::i",3,80304,0.00
+wasm,prelude,"other / syscall_js.valueLength",3,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__pageAlloc_.allocToCache",3,80304,0.00
+wasm,prelude,"secondary allocation / runtime.procresize",3,80304,0.00
+wasm,prelude,"secondary allocation / now",3,80304,0.00
+wasm,prelude,"remaining bank loop / __StringBank_.fittedRetrigger",3,80304,0.00
+wasm,prelude,"other / __StringBank_.prepareReceivers",3,80304,0.00
+wasm,prelude,"other / runtime.convT64",3,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Load8",3,80304,0.00
+wasm,prelude,"other / syscall_js.Value.float",3,80304,0.00
+wasm,prelude,"other / runtime.__scavengeIndex_.free",3,80304,0.00
+wasm,prelude,"other / runtime.__scavChunkData_.free",3,80304,0.00
+wasm,prelude,"other / runtime.mergeSummaries",3,80304,0.00
+wasm,prelude,"other / runtime.lock",3,80304,0.00
+wasm,prelude,"other / runtime.__sweepClass_.update",3,80304,0.00
+wasm,prelude,"other / runtime.runFinalizers",3,80304,0.00
+wasm,prelude,"other / runtime.reflectcall",3,80304,0.00
+wasm,prelude,"other / runtime.step",2,80304,0.00
+wasm,prelude,"other / math.log",2,80304,0.00
+wasm,prelude,"other / runtime.__spanInlineMarkBits_.init",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__pageAlloc_.update",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__scavengeIndex_.alloc",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__mheap_.allocMSpanLocked",2,80304,0.00
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Xadduintptr",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.memclrNoHeapPointers",2,80304,0.00
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Xaddint64",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__gcControllerState_.memoryLimitHeapGoal",2,80304,0.00
+wasm,prelude,"secondary allocation / internal_runtime_atomic.Loadint64",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.gcStart",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.nanotime1",2,80304,0.00
+wasm,prelude,"secondary allocation / runtime.gcMarkWorkAvailable",2,80304,0.00
+wasm,prelude,"other / runtime.spanHasSpecials",2,80304,0.00
+wasm,prelude,"other / wasm_export_getsp",2,80304,0.00
+wasm,prelude,"other / sync_atomic.CompareAndSwapInt32",2,80304,0.00
+wasm,prelude,"other / syscall_js.valueIndex",2,80304,0.00
+wasm,prelude,"other / internal_sync.__Mutex_.Unlock",2,80304,0.00
+wasm,prelude,"other / runtime.__cleanupQueue_.needsWake",2,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.LoadAcq",2,80304,0.00
+wasm,prelude,"other / runtime.resetspinning",2,80304,0.00
+wasm,prelude,"other / runtime.__spanInlineMarkBits_.tryAcquire",2,80304,0.00
+wasm,prelude,"other / runtime.markrootSpans",2,80304,0.00
+wasm,prelude,"other / runtime.__mspan_.typePointersOfUnchecked",2,80304,0.00
+wasm,prelude,"other / runtime.__atomicScavChunkData_.store",2,80304,0.00
+wasm,prelude,"other / runtime.__atomicScavChunkData_.load",2,80304,0.00
+wasm,prelude,"other / runtime.__spanSet_.push",2,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Xadd64",2,80304,0.00
+wasm,prelude,"other / runtime.__consistentHeapStats_.release",2,80304,0.00
+wasm,prelude,"other / runtime.queuefinalizer",2,80304,0.00
+wasm,prelude,"other / runtime.goschedImpl",2,80304,0.00
+wasm,prelude,"other / profilePrelude",1,80304,0.00
+wasm,prelude,"other / __Piano_.NoteOn",1,80304,0.00
+wasm,prelude,"other / __hammerStrike_.prepareFit",1,80304,0.00
+wasm,prelude,"other / runtime.stackalloc",1,80304,0.00
+wasm,prelude,"other / runtime.__sysMemStat_.add",1,80304,0.00
+wasm,prelude,"other / runtime.__unwinder_.resolveInternal",1,80304,0.00
+wasm,prelude,"other / math.atan",1,80304,0.00
+wasm,prelude,"other / math.Sincos",1,80304,0.00
+wasm,prelude,"other / __Hammer_.Step",1,80304,0.00
+wasm,prelude,"other / github.com_cwbudde_algo_approx_internal_approx.expPoly",1,80304,0.00
+wasm,prelude,"other / js-to-wasm::",1,80304,0.00
+wasm,prelude,"other / js-to-wasm",1,80304,0.00
+wasm,prelude,"secondary exchange / js-to-wasm:ii:",1,80304,0.00
+wasm,prelude,"receiver / __fittedReceiver_.sample",1,80304,0.00
+wasm,prelude,"other / runtime.__mcache_.refill",1,80304,0.00
+wasm,prelude,"other / runtime.__mheap_.initSpan",1,80304,0.00
+wasm,prelude,"other / runtime.__spanQueue_.drain",1,80304,0.00
+wasm,prelude,"other / runtime.typePointers.next",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__pallocBits_.find",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__pageAlloc_.find.func1",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__scavChunkData_.alloc",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.newArenaMayUnlock",1,80304,0.00
+wasm,prelude,"secondary allocation / wasm-to-js",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.stopTheWorldWithSema",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__gcCPULimiterState_.updateLocked",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.gcAssistAlloc",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.gcDrainN",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.markroot",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.scanblock",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.scanObjectSmall",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__spanQueue_.put",1,80304,0.00
+wasm,prelude,"secondary allocation / runtime.__gcCPULimiterState_.accumulate",1,80304,0.00
+wasm,prelude,"secondary exchange / gcWriteBarrier",1,80304,0.00
+wasm,prelude,"secondary exchange / runtime.wbBufFlush.func1",1,80304,0.00
+wasm,prelude,"remaining bank loop / runtime.mallocgcSmallNoscan",1,80304,0.00
+wasm,prelude,"remaining bank loop / runtime.tryDeferToSpanScan",1,80304,0.00
+wasm,prelude,"other / __StringBank_.syncResonatingNotes",1,80304,0.00
+wasm,prelude,"other / runtime.__gcControllerState_.update",1,80304,0.00
+wasm,prelude,"other / runtime.__mcentral_.cacheSpan",1,80304,0.00
+wasm,prelude,"other / runtime.__mheap_.allocSpan",1,80304,0.00
+wasm,prelude,"other / getInt64",1,80304,0.00
+wasm,prelude,"other / syscall_js.valueGet",1,80304,0.00
+wasm,prelude,"other / runtime.__timer_.updateHeap",1,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Xaddint32",1,80304,0.00
+wasm,prelude,"other / runtime.__m_.clearAllpSnapshot",1,80304,0.00
+wasm,prelude,"other / runtime.gcDrain",1,80304,0.00
+wasm,prelude,"other / runtime.greyobject",1,80304,0.00
+wasm,prelude,"other / runtime.scanObjectSmall",1,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Cas64",1,80304,0.00
+wasm,prelude,"other / runtime.gcScanFinalizer",1,80304,0.00
+wasm,prelude,"other / runtime.scanstack",1,80304,0.00
+wasm,prelude,"other / runtime.isShrinkStackSafe",1,80304,0.00
+wasm,prelude,"other / runtime.stackfree",1,80304,0.00
+wasm,prelude,"other / runtime.gcMarkTermination",1,80304,0.00
+wasm,prelude,"other / runtime.__mcache_.releaseAll",1,80304,0.00
+wasm,prelude,"other / runtime.injectglist",1,80304,0.00
+wasm,prelude,"other / runtime.__pageAlloc_.scavenge.func1",1,80304,0.00
+wasm,prelude,"other / runtime.__scavengerState_.sleep",1,80304,0.00
+wasm,prelude,"other / runtime.bgsweep",1,80304,0.00
+wasm,prelude,"other / runtime.__atomicOffAddr_.Load",1,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.And8",1,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Xadduintptr",1,80304,0.00
+wasm,prelude,"other / internal_runtime_atomic.Loaduintptr",1,80304,0.00
+wasm,prelude,"other / runtime.runqput",1,80304,0.00
+wasm,prelude,"other / runtime.ready",1,80304,0.00
+wasm,prelude,"other / runtime.runqputbatch",1,80304,0.00
+wasm,prelude,"other / runtime.call16",1,80304,0.00
+native,prelude,"primary reflection / (*StringWaveguide).processDispersion",424,2962,14.31
+native,prelude,"primary incident / (*RingingStringGroup).incident",253,2962,8.54
+native,prelude,"primary reflection / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",214,2962,7.22
+native,prelude,"receiver / (*fittedReceiver).sample",204,2962,6.89
+native,prelude,"primary reflection / (*RingingStringGroup).reflectIncident",184,2962,6.21
+native,prelude,"secondary exchange / fastExchange",170,2962,5.74
+native,prelude,"remaining bank loop / (*StringBank).processWithBridge",169,2962,5.71
+native,prelude,"sympathetic injection / (*RingingStringGroup).injectResonance",166,2962,5.60
+native,prelude,"primary reflection / (*StringWaveguide).processLoopLoss",128,2962,4.32
+native,prelude,"sympathetic injection / (*noteResonator).process (inline)",121,2962,4.09
+native,prelude,"secondary exchange / finishExchange",111,2962,3.75
+native,prelude,"sympathetic injection / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",80,2962,2.70
+native,prelude,"group dispatch and scatter / (*RingingStringGroup).processSample",78,2962,2.63
+native,prelude,"secondary exchange / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",77,2962,2.60
+native,prelude,"primary reflection / (*StringWaveguide).processDCBlock (inline)",75,2962,2.53
+native,prelude,"sympathetic injection / (*RingingStringGroup).filterResonanceDrive",57,2962,1.92
+native,prelude,"group dispatch and scatter / (*RingingStringGroup).fittedScatter",53,2962,1.79
+native,prelude,"secondary exchange / (*StringWaveguide).processLoopLoss",53,2962,1.79
+native,prelude,"sympathetic injection / (*StringWaveguide).injectionOffset (inline)",52,2962,1.76
+native,prelude,"sympathetic injection / (*ResonanceEngine).injectSample",41,2962,1.38
+native,prelude,"secondary exchange / (*axisBatch).run",41,2962,1.38
+native,prelude,"sympathetic injection / (*RingingStringGroup).stringGain (inline)",35,2962,1.18
+native,prelude,"secondary exchange / (*StringWaveguide).processDCBlock (inline)",33,2962,1.11
+native,prelude,"remaining bank loop / (*RingingStringGroup).isActive",23,2962,0.78
+native,prelude,"secondary exchange / (*axisBatch).flush",19,2962,0.64
+native,prelude,"primary incident / (*RingingStringGroup).stringGain (inline)",14,2962,0.47
+native,prelude,"primary reflection / (*RingingStringGroup).stringGain (inline)",14,2962,0.47
+native,prelude,"secondary exchange / (*StringWaveguide).processDispersion",10,2962,0.34
+native,prelude,"remaining bank loop / (*StringBank).activeGroup (inline)",9,2962,0.30
+native,prelude,"sympathetic injection / (*RingingStringGroup).isUndamped",9,2962,0.30
+native,prelude,"remaining bank loop / (*StringWaveguide).InjectForceAtPosition (inline)",8,2962,0.27
+native,prelude,"remaining bank loop / (*StringWaveguide).injectionOffset (inline)",6,2962,0.20
+native,prelude,"remaining bank loop / (*StringBank).applySparseCouplingBlockwise",4,2962,0.14
+native,prelude,"remaining bank loop / (*RingingStringGroup).injectCouplingForce",4,2962,0.14
+native,prelude,"remaining bank loop / (*StringBank).noteInRange (inline)",3,2962,0.10
+native,prelude,"sympathetic injection / (*RingingStringGroup).proxy (inline)",2,2962,0.07
+native,prelude,"group dispatch and scatter / (*RingingStringGroup).proxy (inline)",2,2962,0.07
+native,prelude,"other / TestProfileDWG.func1",2,2962,0.07
+native,prelude,"receiver / (*fittedReceiver).ringing (inline)",2,2962,0.07
+native,prelude,"other / github.com/cwbudde/algo-fft/internal/asm/amd64.Radix4Complex64Asm",2,2962,0.07
+native,prelude,"remaining bank loop / (*RingingStringGroup).proxy (inline)",1,2962,0.03
+native,prelude,"other / github.com/cwbudde/algo-dsp/dsp/conv.unpackReal[go.shape.float32,go.shape.complex64] (inline)",1,2962,0.03
+native,prelude,"other / github.com/cwbudde/algo-piano/internal/convolution.(*BodyConvolver).ProcessInto",1,2962,0.03
+native,prelude,"other / github.com/cwbudde/algo-dsp/dsp/conv.(*StreamingOverlapAddT[go.shape.float32,go.shape.complex64]).processBlockCore",1,2962,0.03
+native,prelude,"other / (*Piano).ProcessInto",1,2962,0.03
+native,prelude,"remaining bank loop / (*RingingStringGroup).damperAmount",1,2962,0.03
+native,prelude,"remaining bank loop / runtime.nanotime (inline)",1,2962,0.03
+native,prelude,"sympathetic injection / (*StringBank).injectResonanceSample",1,2962,0.03
+native,prelude,"secondary exchange / (*axisVector).disperse (inline)",1,2962,0.03
+native,prelude,"remaining bank loop / (*StringBank).InjectCouplingForce",1,2962,0.03
+wasm,chords,"remaining bank loop / __StringBank_.processWithBridge",5048,37054,13.62
+wasm,chords,"primary reflection / __RingingStringGroup_.reflectIncident",3734,37054,10.08
+wasm,chords,"primary reflection / __StringWaveguide_.processDispersion",3311,37054,8.94
+wasm,chords,"secondary exchange / fastExchange",3071,37054,8.29
+wasm,chords,"primary reflection / __StringWaveguide_.processLoopLoss",2842,37054,7.67
+wasm,chords,"sympathetic injection / __RingingStringGroup_.injectResonance",2510,37054,6.77
+wasm,chords,"secondary exchange / finishExchange",2509,37054,6.77
+wasm,chords,"primary incident / __RingingStringGroup_.incident",2321,37054,6.26
+wasm,chords,"sympathetic injection / __RingingStringGroup_.filterResonanceDrive",1982,37054,5.35
+wasm,chords,"secondary exchange / __StringWaveguide_.processLoopLoss",1824,37054,4.92
+wasm,chords,"secondary allocation / runtime.mallocgcSmallNoscan",1784,37054,4.81
+wasm,chords,"sympathetic injection / __ResonanceEngine_.injectSample",1155,37054,3.12
+wasm,chords,"group dispatch and scatter / __RingingStringGroup_.processSample",805,37054,2.17
+wasm,chords,"group dispatch and scatter / __RingingStringGroup_.fittedScatter",722,37054,1.95
+wasm,chords,"secondary allocation / runtime.mallocgc",671,37054,1.81
+wasm,chords,"sympathetic injection / __RingingStringGroup_.isUndamped",421,37054,1.14
+wasm,chords,"secondary exchange / wasm-function[1]",291,37054,0.79
+wasm,chords,"secondary exchange / __axisBatch_.flush",257,37054,0.69
+wasm,chords,"secondary exchange / __StringWaveguide_.processDispersion",187,37054,0.50
+wasm,chords,"other / now",108,37054,0.29
+wasm,chords,"group dispatch and scatter / __StringWaveguide_.processDispersion",92,37054,0.25
+wasm,chords,"other / decode",61,37054,0.16
+wasm,chords,"remaining bank loop / __RingingStringGroup_.injectCouplingForce",60,37054,0.16
+wasm,chords,"other / runtime.nanotime1",39,37054,0.11
+wasm,chords,"secondary exchange / wasm-to-js",38,37054,0.10
+wasm,chords,"remaining bank loop / __StringBank_.applySparseCouplingBlockwise",37,37054,0.10
+wasm,chords,"remaining bank loop / __StringBank_.prepareReceivers",35,37054,0.09
+wasm,chords,"other / github.com_cwbudde_algo_dsp_dsp_conv.__StreamingOverlapAddT_go.shape.float32_go.shape.complex64__.processBlockCore",35,37054,0.09
+wasm,chords,"remaining bank loop / __HammerExciter_.ProcessSample",33,37054,0.09
+wasm,chords,"other / syscall/js.valueSet",33,37054,0.09
+wasm,chords,"remaining bank loop / __StringBank_.InjectCouplingForce",32,37054,0.09
+wasm,chords,"other / loadString",31,37054,0.08
+wasm,chords,"sympathetic injection / __StringBank_.injectResonanceSample",30,37054,0.08
+wasm,chords,"other / main.processOutputEffects",29,37054,0.08
+wasm,chords,"other / github.com_cwbudde_algo_fft_internal_kernels.inverseDIT128Radix4Then2Complex64",28,37054,0.08
+wasm,chords,"other / github.com_cwbudde_algo_fft_internal_kernels.forwardDIT128Radix4Then2Complex64",26,37054,0.07
+wasm,chords,"other / runtime.findRunnable",26,37054,0.07
+wasm,chords,"other / outputNode.onaudioprocess",24,37054,0.06
+wasm,chords,"other / __Piano_.ProcessInto",18,37054,0.05
+wasm,chords,"other / wasm-to-js",17,37054,0.05
+wasm,chords,"other / runtime.__mspan_.moveInlineMarks",15,37054,0.04
+wasm,chords,"secondary allocation / runtime.__mheap_.allocSpan",15,37054,0.04
+wasm,chords,"secondary allocation / runtime.__mspan_.nextFreeIndex",15,37054,0.04
+wasm,chords,"other / github.com_cwbudde_algo_piano_internal_convolution.__blockStream_.run",15,37054,0.04
+wasm,chords,"other / storeValue",14,37054,0.04
+wasm,chords,"other / syscall/js.valueIndex",13,37054,0.04
+wasm,chords,"secondary allocation / runtime.__mcache_.nextFree",13,37054,0.04
+wasm,chords,"secondary allocation / runtime.__mcentral_.cacheSpan",13,37054,0.04
+wasm,chords,"other / runtime.__sweepLocked_.sweep",13,37054,0.04
+wasm,chords,"secondary exchange / batch",12,37054,0.03
+wasm,chords,"other / runtime.mapaccess2_fast32",11,37054,0.03
+wasm,chords,"secondary allocation / runtime.__spanSet_.push",10,37054,0.03
+wasm,chords,"other / syscall/js.valueGet",10,37054,0.03
+wasm,chords,"other / runtime.mallocgcTiny",10,37054,0.03
+wasm,chords,"secondary allocation / runtime.__mcache_.refill",10,37054,0.03
+wasm,chords,"group dispatch and scatter / __StringWaveguide_.processLoopLoss",10,37054,0.03
+wasm,chords,"remaining bank loop / __StringBank_.syncResonatingNotes",10,37054,0.03
+wasm,chords,"group dispatch and scatter / runtime.mallocgc",9,37054,0.02
+wasm,chords,"other / runtime.stealWork",9,37054,0.02
+wasm,chords,"other / runtime.sweepone",9,37054,0.02
+wasm,chords,"other / runtime.casgstatus",8,37054,0.02
+wasm,chords,"other / runtime.handleEvent",8,37054,0.02
+wasm,chords,"secondary allocation / runtime.__mheap_.alloc.func1",8,37054,0.02
+wasm,chords,"secondary allocation / runtime.__mheap_.initSpan",8,37054,0.02
+wasm,chords,"secondary allocation / runtime.__mspan_.refillAllocCache",8,37054,0.02
+wasm,chords,"other / runtime.SetFinalizer",8,37054,0.02
+wasm,chords,"other / syscall_js.ValueOf",8,37054,0.02
+wasm,chords,"other / runtime.mallocgcSmallScanNoHeader",8,37054,0.02
+wasm,chords,"other / runtime.mallocgcSmallNoscan",7,37054,0.02
+wasm,chords,"other / runtime.addspecial",7,37054,0.02
+wasm,chords,"other / advance",7,37054,0.02
+wasm,chords,"other / __hammerStrike_.prepareSpatial",7,37054,0.02
+wasm,chords,"other / projectStrike",7,37054,0.02
+wasm,chords,"other / main.wasmProcessBlock",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.__mspan_.initHeapBits",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.__fixalloc_.alloc",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.__gcBitsArena_.tryAlloc",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.__consistentHeapStats_.acquire",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.deductSweepCredit",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.__gcControllerState_.update",6,37054,0.02
+wasm,chords,"other / github.com_cwbudde_algo_dsp_dsp_conv.__StreamingOverlapAddT_go.shape.float32_go.shape.complex64__.ProcessBlockTo",6,37054,0.02
+wasm,chords,"other / runtime.spanOfHeap",6,37054,0.02
+wasm,chords,"other / runtime.lock2",6,37054,0.02
+wasm,chords,"other / runtime.mcall",6,37054,0.02
+wasm,chords,"secondary allocation / runtime.scanblock",5,37054,0.01
+wasm,chords,"other / internal_runtime_atomic.Load",5,37054,0.01
+wasm,chords,"other / loadValue",5,37054,0.01
+wasm,chords,"secondary allocation / runtime.__sysMemStat_.add",5,37054,0.01
+wasm,chords,"secondary exchange / runtime.tryDeferToSpanScan",5,37054,0.01
+wasm,chords,"remaining bank loop / __RingingStringGroup_.endBlock",5,37054,0.01
+wasm,chords,"remaining bank loop / __RingingStringGroup_.takeResonanceEnergy",5,37054,0.01
+wasm,chords,"remaining bank loop / __RingingStringGroup_.damperAmount",5,37054,0.01
+wasm,chords,"other / runtime.mallocgc",5,37054,0.01
+wasm,chords,"other / runtime.__fixalloc_.alloc",5,37054,0.01
+wasm,chords,"other / get exports",5,37054,0.01
+wasm,chords,"other / runtime.makeslice",5,37054,0.01
+wasm,chords,"other / runtime.schedule",5,37054,0.01
+wasm,chords,"other / math.sin",5,37054,0.01
+wasm,chords,"secondary allocation / runtime.__spanSet_.pop",4,37054,0.01
+wasm,chords,"remaining bank loop / __RingingStringGroup_.fittedScatter",4,37054,0.01
+wasm,chords,"other / runtime.scanObjectsSmall",4,37054,0.01
+wasm,chords,"secondary allocation / runtime.__mcentral_.grow",4,37054,0.01
+wasm,chords,"secondary allocation / runtime.__mheap_.allocNeedsZero",4,37054,0.01
+wasm,chords,"secondary allocation / runtime.__mspan_.init",4,37054,0.01
+wasm,chords,"secondary allocation / runtime.__consistentHeapStats_.release",4,37054,0.01
+wasm,chords,"secondary allocation / internal_runtime_atomic.Load",4,37054,0.01
+wasm,chords,"secondary allocation / runtime.gcTrigger.test",4,37054,0.01
+wasm,chords,"secondary allocation / runtime.__gcControllerState_.trigger",4,37054,0.01
+wasm,chords,"other / github.com_cwbudde_algo_piano_internal_convolution.__BodyConvolver_.ProcessInto",4,37054,0.01
+wasm,chords,"other / github.com_cwbudde_algo_dsp_dsp_conv.__fftEngine_go.shape.complex64__.Forward",4,37054,0.01
+wasm,chords,"other / github.com_cwbudde_algo_dsp_dsp_conv.addBlockInPlace_go.shape.float32_",4,37054,0.01
+wasm,chords,"other / main.__physicalTone_.process",4,37054,0.01
+wasm,chords,"other / runtime.unlock2",4,37054,0.01
+wasm,chords,"other / runtime.wakep",4,37054,0.01
+wasm,chords,"other / runtime.scanblock",4,37054,0.01
+wasm,chords,"other / runtime.addfinalizer",3,37054,0.01
+wasm,chords,"other / internal_sync.__Mutex_.Unlock",3,37054,0.01
+wasm,chords,"other / wasm_pc_f_loop",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.__spanInlineMarkBits_.init",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.__mheap_.allocMSpanLocked",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.newMarkBits",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.__mcentral_.uncacheSpan",3,37054,0.01
+wasm,chords,"secondary allocation / internal_runtime_atomic.Loadp",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.__atomicHeadTailIndex_.incTail",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.__gcControllerState_.heapGoalInternal",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.gcmarknewobject",3,37054,0.01
+wasm,chords,"secondary allocation / runtime.scanObjectsSmall",3,37054,0.01
+wasm,chords,"secondary exchange / runtime.wbBufFlush1",3,37054,0.01
+wasm,chords,"other / internal_runtime_atomic.Xadd",3,37054,0.01
+wasm,chords,"other / runtime.convT64",3,37054,0.01
+wasm,chords,"other / syscall_js.Value.Type",3,37054,0.01
+wasm,chords,"other / runtime.systemstack",3,37054,0.01
+wasm,chords,"other / runtime.SetFinalizer.func2",3,37054,0.01
+wasm,chords,"other / runtime.findObject",3,37054,0.01
+wasm,chords,"other / wasm_export_getsp",3,37054,0.01
+wasm,chords,"other / runtime.memhash32Fallback",3,37054,0.01
+wasm,chords,"other / internal_sync.__Mutex_.Lock",3,37054,0.01
+wasm,chords,"other / runtime.park_m",3,37054,0.01
+wasm,chords,"other / runtime.pidleget",3,37054,0.01
+wasm,chords,"other / runtime.execute",3,37054,0.01
+wasm,chords,"other / runtime.__mheap_.freeSpanLocked",3,37054,0.01
+wasm,chords,"other / runtime.__pallocBits_.summarize",3,37054,0.01
+wasm,chords,"other / runtime.__spanSet_.pop",3,37054,0.01
+wasm,chords,"other / runtime.__activeSweep_.end",3,37054,0.01
+wasm,chords,"other / profileChords",2,37054,0.01
+wasm,chords,"secondary allocation / internal_runtime_atomic.Cas64",2,37054,0.01
+wasm,chords,"other / runtime.__mheap_.initSpan",2,37054,0.01
+wasm,chords,"other / internal_runtime_atomic.Load64",2,37054,0.01
+wasm,chords,"other / runtime.bgsweep",2,37054,0.01
+wasm,chords,"other / wasm_export_resume",2,37054,0.01
+wasm,chords,"other / syscall_js.handleEvent",2,37054,0.01
+wasm,chords,"other / __RingingState_.Process",2,37054,0.01
+wasm,chords,"secondary allocation / runtime.systemstack",2,37054,0.01
+wasm,chords,"secondary allocation / internal_runtime_atomic.Xadd64",2,37054,0.01
+wasm,chords,"secondary allocation / runtime.__mheap_.setSpans",2,37054,0.01
+wasm,chords,"secondary allocation / runtime.__activeSweep_.begin",2,37054,0.01
+wasm,chords,"secondary allocation / internal_runtime_atomic.Store",2,37054,0.01
+wasm,chords,"secondary allocation / runtime.__gcControllerState_.memoryLimitHeapGoal",2,37054,0.01
+wasm,chords,"secondary allocation / runtime.tryDeferToSpanScan",2,37054,0.01
+wasm,chords,"secondary allocation / now",2,37054,0.01
+wasm,chords,"remaining bank loop / __fittedRelease_.advance",2,37054,0.01
+wasm,chords,"other / github.com_cwbudde_algo_dsp_dsp_conv.__fftEngine_go.shape.complex64__.Inverse",2,37054,0.01
+wasm,chords,"other / __mechanicalBurst_.mix",2,37054,0.01
+wasm,chords,"other / runtime.__atomicHeadTailIndex_.incTail",2,37054,0.01
+wasm,chords,"other / syscall_js.Value.Index",2,37054,0.01
+wasm,chords,"other / syscall_js.Value.Get",2,37054,0.01
+wasm,chords,"other / runtime.__activeSweep_.begin",2,37054,0.01
+wasm,chords,"other / internal_runtime_atomic.Load8",2,37054,0.01
+wasm,chords,"other / get buffer",2,37054,0.01
+wasm,chords,"other / syscall_js.Value.Set",2,37054,0.01
+wasm,chords,"other / runtime.__mspan_.writeHeapBitsSmall",2,37054,0.01
+wasm,chords,"other / syscall_js.Value.float",2,37054,0.01
+wasm,chords,"other / runtime.gopark",2,37054,0.01
+wasm,chords,"other / runtime.checkTimeouts",2,37054,0.01
+wasm,chords,"other / runtime.__timers_.check",2,37054,0.01
+wasm,chords,"other / runtime.resetspinning",2,37054,0.01
+wasm,chords,"other / runtime.__m_.clearAllpSnapshot",2,37054,0.01
+wasm,chords,"other / runtime.memclrNoHeapPointers",2,37054,0.01
+wasm,chords,"other / runtime.__mcache_.releaseAll",2,37054,0.01
+wasm,chords,"other / runtime.__pageAlloc_.update",2,37054,0.01
+wasm,chords,"other / runtime.scanObjectSmall",2,37054,0.01
+wasm,chords,"other / runtime.tryDeferToSpanScan",2,37054,0.01
+wasm,chords,"other / runtime.__mspan_.typePointersOfUnchecked",2,37054,0.01
+wasm,chords,"other / runtime.typePointers.next",2,37054,0.01
+wasm,chords,"other / runtime.__gcBitsArena_.tryAlloc",2,37054,0.01
+wasm,chords,"other / runtime.__mheap_.nextSpanForSweep",2,37054,0.01
+wasm,chords,"other / internal_runtime_atomic.Loadp",2,37054,0.01
+wasm,chords,"other / runtime.ready",2,37054,0.01
+wasm,chords,"other / math.Sincos",2,37054,0.01
+wasm,chords,"other / _resume",1,37054,0.00
+wasm,chords,"other / runtime.__mheap_.alloc.func1",1,37054,0.00
+wasm,chords,"other / runtime.markrootSpans",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__mheap_.alloc",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__pageAlloc_.allocToCache",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__pageAlloc_.update",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.mergeSummaries",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__pageAlloc_.find",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__pageAlloc_.findMappedAddr",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__scavengeIndex_.alloc",1,37054,0.00
+wasm,chords,"secondary allocation / internal_runtime_atomic.Loaduintptr",1,37054,0.00
+wasm,chords,"secondary allocation / internal_runtime_atomic.StorepNoWB",1,37054,0.00
+wasm,chords,"secondary allocation / internal_runtime_atomic.Or8",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__pageCache_.alloc",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.unlock2",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.lock2",1,37054,0.00
+wasm,chords,"secondary allocation / internal_runtime_atomic.Load64",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__lfstack_.pop",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__gcControllerState_.startCycle",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.__scavengerState_.wake",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.finishsweep_m",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.deductAssistCredit",1,37054,0.00
+wasm,chords,"secondary allocation / runtime.findObject",1,37054,0.00
+wasm,chords,"remaining bank loop / __hammerStrike_.exciteFit",1,37054,0.00
+wasm,chords,"remaining bank loop / wasm-to-js",1,37054,0.00
+wasm,chords,"other / internal_runtime_math.MulUintptr",1,37054,0.00
+wasm,chords,"other / runtime.__mheap_.allocSpan",1,37054,0.00
+wasm,chords,"other / syscall_js.makeValue",1,37054,0.00
+wasm,chords,"other / runtime.__mspan_.ensureSwept",1,37054,0.00
+wasm,chords,"other / getInt64",1,37054,0.00
+wasm,chords,"other / syscall/js.valueLength",1,37054,0.00
+wasm,chords,"other / runtime.__timers_.wakeTime",1,37054,0.00
+wasm,chords,"other / runtime.beforeIdle",1,37054,0.00
+wasm,chords,"other / runtime.pidlegetSpinning",1,37054,0.00
+wasm,chords,"other / runtime.__gcControllerState_.releaseNextGCMarkWorker",1,37054,0.00
+wasm,chords,"other / runtime.gcBgMarkWorker",1,37054,0.00
+wasm,chords,"other / runtime.__spanScanOwnership_.or",1,37054,0.00
+wasm,chords,"other / internal_runtime_atomic.goXchg8",1,37054,0.00
+wasm,chords,"other / runtime.__pageBits_.setRange",1,37054,0.00
+wasm,chords,"other / runtime.scanObject",1,37054,0.00
+wasm,chords,"other / runtime.pollWork",1,37054,0.00
+wasm,chords,"other / runtime.queuefinalizer",1,37054,0.00
+wasm,chords,"other / runtime.__sweepLocked_.sweep.__mheap_.freeSpan.func2",1,37054,0.00
+wasm,chords,"other / runtime.__pageAlloc_.free",1,37054,0.00
+wasm,chords,"other / runtime.__scavengeIndex_.free",1,37054,0.00
+wasm,chords,"other / internal_runtime_atomic.Xadd64",1,37054,0.00
+wasm,chords,"other / runtime.__spanInlineMarkBits_.init",1,37054,0.00
+wasm,chords,"other / runtime.newMarkBits",1,37054,0.00
+wasm,chords,"other / runtime.__consistentHeapStats_.acquire",1,37054,0.00
+wasm,chords,"other / runtime.__consistentHeapStats_.release",1,37054,0.00
+wasm,chords,"other / internal_runtime_atomic.Cas",1,37054,0.00
+wasm,chords,"other / runtime.runFinalizers",1,37054,0.00
+wasm,chords,"other / runtime.call16",1,37054,0.00
+wasm,chords,"other / syscall_js.makeValue.func1",1,37054,0.00
+wasm,chords,"other / syscall/js.finalizeRef",1,37054,0.00
+wasm,chords,"other / runtime.reflectcallmove",1,37054,0.00
+wasm,chords,"other / main.wasmNoteOn",1,37054,0.00
+wasm,chords,"other / __hammerStrike_.prepareFit",1,37054,0.00
+wasm,chords,"other / runtime.__pallocBits_.findSmallN",1,37054,0.00
+wasm,chords,"other / runtime.__mcentral_.cacheSpan",1,37054,0.00
+wasm,chords,"other / math.log",1,37054,0.00
+native,chords,"primary reflection / (*StringWaveguide).processDispersion",202,1387,14.56
+native,chords,"receiver / (*fittedReceiver).sample",114,1387,8.22
+native,chords,"primary reflection / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",110,1387,7.93
+native,chords,"primary incident / (*RingingStringGroup).incident",94,1387,6.78
+native,chords,"remaining bank loop / (*StringBank).processWithBridge",86,1387,6.20
+native,chords,"primary reflection / (*RingingStringGroup).reflectIncident",84,1387,6.06
+native,chords,"primary reflection / (*StringWaveguide).processLoopLoss",83,1387,5.98
+native,chords,"secondary exchange / fastExchange",75,1387,5.41
+native,chords,"sympathetic injection / (*RingingStringGroup).injectResonance",75,1387,5.41
+native,chords,"sympathetic injection / (*noteResonator).process (inline)",54,1387,3.89
+native,chords,"secondary exchange / finishExchange",48,1387,3.46
+native,chords,"group dispatch and scatter / (*RingingStringGroup).processSample",39,1387,2.81
+native,chords,"sympathetic injection / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",35,1387,2.52
+native,chords,"sympathetic injection / (*StringWaveguide).injectionOffset (inline)",32,1387,2.31
+native,chords,"primary reflection / (*StringWaveguide).processDCBlock (inline)",30,1387,2.16
+native,chords,"sympathetic injection / (*RingingStringGroup).filterResonanceDrive",30,1387,2.16
+native,chords,"secondary exchange / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",30,1387,2.16
+native,chords,"sympathetic injection / (*ResonanceEngine).injectSample",26,1387,1.87
+native,chords,"group dispatch and scatter / (*RingingStringGroup).fittedScatter",22,1387,1.59
+native,chords,"secondary exchange / (*axisBatch).run",19,1387,1.37
+native,chords,"secondary exchange / (*StringWaveguide).processLoopLoss",19,1387,1.37
+native,chords,"sympathetic injection / (*RingingStringGroup).stringGain (inline)",10,1387,0.72
+native,chords,"secondary exchange / (*StringWaveguide).processDCBlock (inline)",9,1387,0.65
+native,chords,"remaining bank loop / (*RingingStringGroup).isActive",8,1387,0.58
+native,chords,"secondary exchange / (*axisBatch).flush",5,1387,0.36
+native,chords,"sympathetic injection / (*RingingStringGroup).isUndamped",5,1387,0.36
+native,chords,"primary incident / (*RingingStringGroup).stringGain (inline)",4,1387,0.29
+native,chords,"remaining bank loop / (*StringWaveguide).InjectForceAtPosition (inline)",4,1387,0.29
+native,chords,"remaining bank loop / (*StringBank).applySparseCouplingBlockwise",3,1387,0.22
+native,chords,"secondary exchange / (*StringWaveguide).processDispersion",3,1387,0.22
+native,chords,"group dispatch and scatter / (*RingingStringGroup).proxy (inline)",3,1387,0.22
+native,chords,"primary reflection / (*RingingStringGroup).stringGain (inline)",3,1387,0.22
+native,chords,"remaining bank loop / (*StringBank).noteInRange (inline)",2,1387,0.14
+native,chords,"other / (*Piano).ProcessInto",2,1387,0.14
+native,chords,"remaining bank loop / (*StringBank).activeGroup (inline)",2,1387,0.14
+native,chords,"secondary exchange / (*axisVector).disperse (inline)",2,1387,0.14
+native,chords,"remaining bank loop / (*StringWaveguide).injectionOffset (inline)",2,1387,0.14
+native,chords,"receiver / (*fittedReceiver).ringing (inline)",2,1387,0.14
+native,chords,"sympathetic injection / (*StringBank).injectResonanceSample",1,1387,0.07
+native,chords,"other / github.com/cwbudde/algo-fft/internal/kernels.radix4GroupIndices",1,1387,0.07
+native,chords,"sympathetic injection / (*RingingStringGroup).proxy (inline)",1,1387,0.07
+native,chords,"remaining bank loop / (*RingingStringGroup).injectCouplingForce",1,1387,0.07
+native,chords,"remaining bank loop / (*StringBank).InjectCouplingForce",1,1387,0.07
+native,chords,"remaining bank loop / (*RingingStringGroup).isUndamped (inline)",1,1387,0.07
+native,chords,"other / projectStrike",1,1387,0.07
+native,chords,"remaining bank loop / (*StringBank).markActive (inline)",1,1387,0.07
+native,chords,"remaining bank loop / (*RingingStringGroup).stringGain (inline)",1,1387,0.07
+native,chords,"other / github.com/cwbudde/algo-piano/internal/convolution.(*blockStream).run",1,1387,0.07
+native,chords,"remaining bank loop / (*StringBank).prepareReceivers",1,1387,0.07
+wasm,release,"primary reflection / __RingingStringGroup_.reflectIncident",266,2043,13.02
+wasm,release,"remaining bank loop / __StringBank_.processWithBridge",248,2043,12.14
+wasm,release,"secondary exchange / fastExchange",211,2043,10.33
+wasm,release,"primary reflection / __StringWaveguide_.processDispersion",197,2043,9.64
+wasm,release,"secondary exchange / finishExchange",183,2043,8.96
+wasm,release,"primary reflection / __StringWaveguide_.processLoopLoss",157,2043,7.68
+wasm,release,"primary incident / __RingingStringGroup_.incident",147,2043,7.20
+wasm,release,"secondary allocation / runtime.mallocgcSmallNoscan",132,2043,6.46
+wasm,release,"secondary exchange / __StringWaveguide_.processLoopLoss",131,2043,6.41
+wasm,release,"group dispatch and scatter / __RingingStringGroup_.processSample",64,2043,3.13
+wasm,release,"secondary allocation / runtime.mallocgc",53,2043,2.59
+wasm,release,"group dispatch and scatter / __RingingStringGroup_.fittedScatter",32,2043,1.57
+wasm,release,"sympathetic injection / __ResonanceEngine_.injectSample",30,2043,1.47
+wasm,release,"secondary exchange / wasm-function[1]",25,2043,1.22
+wasm,release,"secondary exchange / __axisBatch_.flush",17,2043,0.83
+wasm,release,"other / now",15,2043,0.73
+wasm,release,"secondary exchange / __StringWaveguide_.processDispersion",13,2043,0.64
+wasm,release,"sympathetic injection / __RingingStringGroup_.isUndamped",13,2043,0.64
+wasm,release,"remaining bank loop / __StringBank_.prepareReceivers",7,2043,0.34
+wasm,release,"other / github.com_cwbudde_algo_fft_internal_kernels.inverseDIT128Radix4Then2Complex64",5,2043,0.24
+wasm,release,"other / main.processOutputEffects",5,2043,0.24
+wasm,release,"other / outputNode.onaudioprocess",4,2043,0.20
+wasm,release,"other / decode",4,2043,0.20
+wasm,release,"other / runtime.nanotime1",4,2043,0.20
+wasm,release,"other / __Piano_.ProcessInto",3,2043,0.15
+wasm,release,"secondary exchange / wasm-to-js",3,2043,0.15
+wasm,release,"other / runtime.SetFinalizer",3,2043,0.15
+wasm,release,"other / wasm-to-js",3,2043,0.15
+wasm,release,"other / syscall_js.Value.Type",3,2043,0.15
+wasm,release,"other / runtime.stealWork",3,2043,0.15
+wasm,release,"other / runtime.casgstatus",3,2043,0.15
+wasm,release,"other / runtime.__sweepLocked_.sweep",3,2043,0.15
+wasm,release,"secondary allocation / runtime.__mspan_.refillAllocCache",2,2043,0.10
+wasm,release,"secondary allocation / runtime.__mheap_.initSpan",2,2043,0.10
+wasm,release,"group dispatch and scatter / __StringWaveguide_.processDispersion",2,2043,0.10
+wasm,release,"remaining bank loop / __StringBank_.applySparseCouplingBlockwise",2,2043,0.10
+wasm,release,"remaining bank loop / __StringBank_.InjectCouplingForce",2,2043,0.10
+wasm,release,"remaining bank loop / __HammerExciter_.ProcessSample",2,2043,0.10
+wasm,release,"other / github.com_cwbudde_algo_dsp_dsp_conv.__StreamingOverlapAddT_go.shape.float32_go.shape.complex64__.processBlockCore",2,2043,0.10
+wasm,release,"other / syscall/js.valueGet",2,2043,0.10
+wasm,release,"other / syscall/js.valueSet",2,2043,0.10
+wasm,release,"other / runtime.__gcControllerState_.releaseNextGCMarkWorker",2,2043,0.10
+wasm,release,"secondary allocation / runtime.__mcache_.refill",1,2043,0.05
+wasm,release,"secondary allocation / runtime.__mcentral_.cacheSpan",1,2043,0.05
+wasm,release,"secondary allocation / runtime.newMarkBits",1,2043,0.05
+wasm,release,"secondary allocation / internal_runtime_atomic.Xadduintptr",1,2043,0.05
+wasm,release,"secondary allocation / runtime.deductSweepCredit",1,2043,0.05
+wasm,release,"secondary allocation / internal_runtime_atomic.Load64",1,2043,0.05
+wasm,release,"secondary allocation / internal_runtime_atomic.Load",1,2043,0.05
+wasm,release,"secondary exchange / batch",1,2043,0.05
+wasm,release,"remaining bank loop / __RingingStringGroup_.injectCouplingForce",1,2043,0.05
+wasm,release,"other / github.com_cwbudde_algo_fft_internal_kernels.forwardDIT128Radix4Then2Complex64",1,2043,0.05
+wasm,release,"other / runtime.__mheap_.initSpan",1,2043,0.05
+wasm,release,"other / runtime.lock2",1,2043,0.05
+wasm,release,"other / runtime.addspecial",1,2043,0.05
+wasm,release,"other / internal_runtime_atomic.Load8",1,2043,0.05
+wasm,release,"other / runtime.unlock2",1,2043,0.05
+wasm,release,"other / runtime.findObject",1,2043,0.05
+wasm,release,"other / runtime.makeslice",1,2043,0.05
+wasm,release,"other / runtime.memclrNoHeapPointers",1,2043,0.05
+wasm,release,"other / syscall_js.Value.Set",1,2043,0.05
+wasm,release,"other / syscall_js.ValueOf",1,2043,0.05
+wasm,release,"other / loadString",1,2043,0.05
+wasm,release,"other / get exports",1,2043,0.05
+wasm,release,"other / loadValue",1,2043,0.05
+wasm,release,"other / runtime.schedule",1,2043,0.05
+wasm,release,"other / runtime.findRunnable",1,2043,0.05
+wasm,release,"other / runtime.beforeIdle",1,2043,0.05
+wasm,release,"other / main.wasmProcessBlock",1,2043,0.05
+wasm,release,"other / runtime.pollFractionalWorkerExit",1,2043,0.05
+wasm,release,"other / runtime.scanObjectsSmall",1,2043,0.05
+wasm,release,"other / runtime.typePointers.next",1,2043,0.05
+wasm,release,"other / runtime.taggedPointerPack",1,2043,0.05
+wasm,release,"other / runtime.__mheap_.freeSpanLocked",1,2043,0.05
+wasm,release,"other / runtime.__mspan_.moveInlineMarks",1,2043,0.05
+wasm,release,"other / runtime.__activeSweep_.begin",1,2043,0.05
+wasm,release,"other / runtime.__activeSweep_.end",1,2043,0.05
+wasm,release,"other / syscall/js.finalizeRef",1,2043,0.05
+native,release,"primary reflection / (*StringWaveguide).processDispersion",19,66,28.79
+native,release,"secondary exchange / finishExchange",5,66,7.58
+native,release,"secondary exchange / fastExchange",5,66,7.58
+native,release,"primary incident / (*RingingStringGroup).incident",5,66,7.58
+native,release,"primary reflection / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",5,66,7.58
+native,release,"remaining bank loop / (*StringBank).processWithBridge",4,66,6.06
+native,release,"primary reflection / (*RingingStringGroup).reflectIncident",3,66,4.55
+native,release,"primary incident / (*RingingStringGroup).stringGain (inline)",2,66,3.03
+native,release,"primary reflection / (*StringWaveguide).processLoopLoss",2,66,3.03
+native,release,"receiver / (*fittedReceiver).sample",2,66,3.03
+native,release,"secondary exchange / (*axisBatch).run",2,66,3.03
+native,release,"primary reflection / (*RingingStringGroup).stringGain (inline)",2,66,3.03
+native,release,"secondary exchange / (*axisVector).disperse (inline)",2,66,3.03
+native,release,"group dispatch and scatter / (*RingingStringGroup).fittedScatter",2,66,3.03
+native,release,"secondary exchange / github.com/cwbudde/algo-dsp/dsp/core.FlushDenormals (inline)",1,66,1.52
+native,release,"secondary exchange / (*StringWaveguide).processLoopLoss",1,66,1.52
+native,release,"secondary exchange / (*axisBatch).flush",1,66,1.52
+native,release,"primary reflection / (*StringWaveguide).processDCBlock (inline)",1,66,1.52
+native,release,"remaining bank loop / (*RingingStringGroup).isActive",1,66,1.52
+native,release,"group dispatch and scatter / (*RingingStringGroup).processSample",1,66,1.52

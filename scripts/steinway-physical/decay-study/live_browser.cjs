@@ -10,7 +10,11 @@ if (begin < 0 || end < 0 || !main.includes('SCRIPT_BUFFER_SIZE = 256')) throw Er
 const callback = main.slice(begin, end)
 const events = JSON.parse(fs.readFileSync(path.join(dir, 'events.json')))
   .filter(e => e.time < 60 && (e.type === 176 || (e.key >= 48 && e.key <= 83)))
-const batch = process.argv.includes('--batch')
+const profile = process.argv.includes('--profile')
+const stereo = process.argv.includes('--stereo')
+const exact = process.argv.includes('--exact') ? process.argv.slice(process.argv.indexOf('--exact')+1) : null
+if (exact && (!exact.length || exact.some(m=>!['batch','reuse','primary','combined'].includes(m)))) throw Error('invalid exact modes')
+const batch = !!exact || profile || process.argv.includes('--batch')
 const smoke = process.argv.includes('--smoke')
 let reference
 async function run(browser, mode) {
@@ -20,13 +24,19 @@ async function run(browser, mode) {
   await page.route('**/*', route => {
     const file = new URL(route.request().url()).pathname.slice(1)
     if (!file) return route.fulfill({ contentType: 'text/html', body: '<body></body>' })
-    if (!['keyboard.wasm','cpu.wasm','batch.wasm','wasm_exec.js','axis.wasm','bank.gz'].includes(file)) return route.abort()
+    if (file!==mode+'.wasm' && !['keyboard.wasm','cpu.wasm','batch.wasm','wasm_exec.js','axis.wasm','bank.gz'].includes(file)) return route.abort()
     return route.fulfill({contentType:file.endsWith('.js')?'text/javascript':'application/octet-stream',
       path:path.join(dir,'web',file)})
   })
   await page.goto('http://127.0.0.1/')
   await page.addScriptTag({url:'/wasm_exec.js'})
-  const result = await page.evaluate(async ({mode,events,callback,seconds,batch}) => {
+  const session = profile && await page.context().newCDPSession(page)
+  if (session) {
+    await session.send('Profiler.enable')
+    await session.send('Profiler.setSamplingInterval', {interval: 500})
+    await session.send('Profiler.start')
+  }
+  const result = await page.evaluate(async ({mode,events,callback,seconds,batch,profile,exact,stereo}) => {
     const load = async name => (await fetch('/'+name)).arrayBuffer()
     window.useVector = batch || mode === 'vector'
     window.useBatch = batch && mode !== 'vector'
@@ -34,8 +44,8 @@ async function run(browser, mode) {
     const go = new Go()
     let kernel, calls = 0
     go.importObject.piano = {available:()=>0, advance:()=>{throw Error('wrong model')},
-      disperse:(v,u)=>{calls++;kernel.disperse(v,u)}, batch:(v,n)=>{calls++;kernel.batch(v,n)}}
-    const {instance} = await WebAssembly.instantiate(await load(batch?'batch.wasm':mode==='original'?'keyboard.wasm':'cpu.wasm'),go.importObject)
+      primary:(v,n)=>{calls++;kernel.primary(v,n)}, disperse:(v,u)=>{calls++;kernel.disperse(v,u)}, batch:(v,n)=>{calls++;kernel.batch(v,n)}}
+    const {instance} = await WebAssembly.instantiate(await load(exact?mode+'.wasm':batch?'batch.wasm':mode==='original'?'keyboard.wasm':'cpu.wasm'),go.importObject)
     const memory = instance.exports.mem
     kernel = (await WebAssembly.instantiate(await load('axis.wasm'),{go:{mem:memory}})).instance.exports
     go.run(instance)
@@ -58,7 +68,13 @@ async function run(browser, mode) {
     muted.gain.value=0
     const render=new Function('outputNode','audioContext','wasmMemory','demo',
       'let wasmMemoryBuffer, audioReady=true; const RENDER_CHUNK_FRAMES=128;'+callback+';return outputNode.onaudioprocess')(node,ctx,memory,demo)
+    // Keep an explicit parent frame for each section of the CPU profile.
+    // Label by the first sample in a callback, as in the live report.
+    function profilePrelude(e) { render(e) }
+    function profileChords(e) { render(e) }
+    function profileRelease(e) { render(e) }
     const rows=[], pcm=new Float32Array(seconds*48000)
+    const right = stereo && new Float32Array(pcm.length)
     let start, prev, peak=0
     await ctx.resume()
     await new Promise((resolve,reject)=>{
@@ -67,10 +83,14 @@ async function run(browser, mode) {
         try{
           const now=performance.now()
           if(!frames) start=prev=now
-          render(e)
+          if (!profile) render(e)
+          else if (frames < 39*48000) profilePrelude(e)
+          else if (frames < 57*48000) profileChords(e)
+          else profileRelease(e)
           const elapsed=performance.now()-now
           const left=e.outputBuffer.getChannelData(0)
           pcm.set(left,frames-256)
+          if (right) right.set(e.outputBuffer.getChannelData(1),frames-256)
           for(const x of left)peak=Math.max(peak,Math.abs(x))
           rows.push([elapsed,now-prev,now-start])
           prev=now
@@ -84,16 +104,23 @@ async function run(browser, mode) {
     await ctx.close()
     if(!(peak>0 && Number.isFinite(peak))|| (mode==='vector' && !calls) ||
       (seconds===60 && cursor!==events.length))throw Error('invalid render')
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',pcm.buffer)),x=>x.toString(16).padStart(2,'0')).join('')
+    const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data.buffer)),x=>x.toString(16).padStart(2,'0')).join('')
+    const hash=await digest(pcm)
+    const rightHash=right ? await digest(right) : undefined
     // Transfer only after timing, for a per-section comparison in memory.
     const chunks=[]
-    if(batch && mode!=='batch'){
+    if(!exact && batch && mode!=='batch'){
       const bytes=new Uint8Array(pcm.buffer)
       for(let i=0;i<bytes.length;i+=32768)
         chunks.push(btoa(String.fromCharCode(...bytes.subarray(i,i+32768))))
     }
-    return {peak,hash,calls,rows,chunks}
-  },{mode,events,callback,batch,seconds:smoke?2:60})
+    return {peak,hash,rightHash,calls,rows,chunks}
+  },{mode,events,callback,batch,profile,exact,stereo,seconds:smoke?2:60})
+  if (session) {
+    const data = await session.send('Profiler.stop')
+    await session.detach()
+    fs.writeFileSync(path.join(dir, 'browser.cpuprofile'), JSON.stringify(data.profile))
+  }
   if (result.chunks.length) {
     const bytes=Buffer.concat(result.chunks.map(c=>Buffer.from(c,'base64')))
     const pcm=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
@@ -114,13 +141,14 @@ async function run(browser, mode) {
   }
   delete result.chunks
   console.log(mode,result.rows.length,result.calls,result.peak,result.hash,result.rows.at(-1))
-  if (!smoke) fs.writeFileSync(path.join(dir,mode+'.browser'),JSON.stringify(result))
+  if (exact && !smoke && result.hash !== '98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada') throw Error('PCM mismatch')
+  if (!smoke) fs.writeFileSync(path.join(dir,mode+(stereo?'.stereo':'')+'.browser'),JSON.stringify(result))
   await page.close()
 }
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME,args:['--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']})
  try {
   console.log(b.version())
-  for(const mode of (batch?['vector','batch','cheap']:smoke?['vector']:['original','vector','scalar']))await run(b,mode)
+  for(const mode of (exact || (profile?['batch']:batch?['vector','batch','cheap']:smoke?['vector']:['original','vector','scalar'])))await run(b,mode)
  } finally {await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,0 +1,33 @@
+  (func $flush (param $x v128) (result v128)
+    (v128.and (local.get $x)
+      (f32x4.ge (f32x4.abs (local.get $x)) (f32x4.splat (f32.const 1e-30)))))
+  ;; primaryState embeds axisVector. Fields after its padding begin at byte 256.
+  (func (export "primary") (param $ptr i32) (param $count i32)
+    (local $v i32) (local $z v128) (local $s v128) (local $lp v128) (local $y v128) (local $x v128)
+    (loop $notes
+      (local.set $v (i32.load (local.get $ptr)))
+      (local.set $z (v128.load offset=224 (local.get $v)))
+      (local.set $s (v128.load32_splat offset=464 (local.get $v)))
+      (v128.store offset=224 (local.get $v)
+        (f32x4.add (local.get $z) (f32x4.mul (v128.load offset=256 (local.get $v))
+          (f32x4.sub
+            (f32x4.mul (v128.load32_splat offset=468 (local.get $v)) (f32x4.sub (local.get $s) (local.get $z)))
+            (f32x4.mul (v128.load32_splat offset=472 (local.get $v)) (local.get $s))))))
+      (call $disperse (local.get $v) (i32.add (local.get $v) (i32.const 224)))
+      (local.set $lp (call $flush (f32x4.add
+        (f32x4.mul (v128.load offset=288 (local.get $v)) (v128.load offset=224 (local.get $v)))
+        (f32x4.mul (v128.load offset=272 (local.get $v)) (v128.load offset=400 (local.get $v))))))
+      (v128.store offset=400 (local.get $v) (local.get $lp))
+      (local.set $y (f32x4.add (f32x4.mul (v128.load offset=304 (local.get $v)) (local.get $lp))
+        (v128.load offset=416 (local.get $v))))
+      (v128.store offset=416 (local.get $v) (f32x4.sub
+        (f32x4.mul (v128.load offset=320 (local.get $v)) (local.get $lp))
+        (f32x4.mul (v128.load offset=336 (local.get $v)) (local.get $y))))
+      (local.set $x (call $flush (f32x4.mul (local.get $y) (v128.load offset=384 (local.get $v)))))
+      (v128.store offset=448 (local.get $v) (call $flush (f32x4.add
+        (f32x4.mul (v128.load offset=352 (local.get $v)) (f32x4.sub (local.get $x) (v128.load offset=432 (local.get $v))))
+        (f32x4.mul (v128.load offset=368 (local.get $v)) (v128.load offset=448 (local.get $v))))))
+      (v128.store offset=432 (local.get $v) (local.get $x))
+      (local.set $ptr (i32.add (local.get $ptr) (i32.const 8)))
+      (local.set $count (i32.sub (local.get $count) (i32.const 1)))
+      (br_if $notes (local.get $count))))

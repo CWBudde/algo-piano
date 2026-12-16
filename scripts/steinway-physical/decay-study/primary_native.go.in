@@ -1,0 +1,26 @@
+// float32(1e-30) rounds upward, so the first retained magnitude is 1e-30f.
+func flushPrimary(x archsimd.Float32x4) archsimd.Float32x4 {
+	return x.Masked(x.GreaterEqual(archsimd.BroadcastFloat32x4(1e-30)).Or(x.LessEqual(archsimd.BroadcastFloat32x4(-1e-30))))
+}
+
+func (g *RingingStringGroup) runPrimary(sample, cross, bridge float32) {
+	v := &g.primary
+	for i, s := range g.strings {
+		v.input[i], v.reflection[i] = g.stringOut[i], s.reflection
+	}
+	z := archsimd.LoadFloat32x4(&v.input)
+	c := archsimd.BroadcastFloat32x4(cross).Mul(archsimd.BroadcastFloat32x4(sample).Sub(z))
+	z.Add(archsimd.LoadFloat32x4(&v.gain).Mul(c.Sub(archsimd.BroadcastFloat32x4(bridge * sample)))).Store(&v.input)
+	v.disperse(&v.input)
+	lp := flushPrimary(archsimd.LoadFloat32x4(&v.feed).Mul(archsimd.LoadFloat32x4(&v.input)).Add(archsimd.LoadFloat32x4(&v.low).Mul(archsimd.LoadFloat32x4(&v.loop))))
+	lp.Store(&v.loop)
+	y := archsimd.LoadFloat32x4(&v.b0).Mul(lp).Add(archsimd.LoadFloat32x4(&v.shelf))
+	archsimd.LoadFloat32x4(&v.b1).Mul(lp).Sub(archsimd.LoadFloat32x4(&v.a1).Mul(y)).Store(&v.shelf)
+	x := flushPrimary(y.Mul(archsimd.LoadFloat32x4(&v.reflection)))
+	out := archsimd.LoadFloat32x4(&v.dc).Mul(x.Sub(archsimd.LoadFloat32x4(&v.prevX))).Add(archsimd.LoadFloat32x4(&v.pole).Mul(archsimd.LoadFloat32x4(&v.prevY)))
+	x.Store(&v.prevX)
+	flushPrimary(out).Store(&v.prevY)
+	g.finishPrimary()
+}
+
+func (q *axisBatch) flushPrimary() {}

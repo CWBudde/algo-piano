@@ -1,0 +1,39 @@
+// State is owned by the group, so fittedRetrigger copies the full filter history.
+type primaryState struct {
+	axisVector
+	_                                     [12]byte
+	gain, low, feed, b0, b1, a1, dc, pole [4]float32
+	reflection, loop, shelf, prevX, prevY [4]float32
+	sample, cross, bridge                 float32
+	checked                               bool
+}
+
+func (v *primaryState) prepare(g *RingingStringGroup) {
+	v.checked = true
+	v.init(g)
+	if !v.ready {
+		return
+	}
+	for i, s := range g.strings {
+		v.gain[i] = g.stringGain(i)
+		v.low[i], v.feed[i] = s.lowpassCoeff, 1-s.lowpassCoeff
+		v.b0[i], v.b1[i], v.a1[i] = s.shelfB0, s.shelfB1, s.shelfA1
+		if s.shelfB0 == 0 {
+			v.b0[i], v.b1[i], v.a1[i] = 1, 0, 0
+		}
+		v.dc[i], v.pole[i] = s.dcBlockGain, s.dcBlockPole
+	}
+}
+
+func (g *RingingStringGroup) finishPrimary() {
+	for i, s := range g.strings {
+		s.delayLine[s.writePos] = g.primary.prevY[i]
+		s.writePos++
+		if s.writePos == len(s.delayLine) {
+			s.writePos = 0
+		}
+	}
+	if g.secondAxis != nil {
+		fastExchange(g)
+	}
+}

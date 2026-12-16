@@ -1,0 +1,54 @@
+func TestAdaptiveResonance(t *testing.T) {
+	p := keyboard(t, 48000, "refined")
+	setCPU(p, "cheap")
+	g := p.ringing.bank.groups[65]
+	touched := func(i int) bool {
+		for _, v := range g.strings[i].delayLine {
+			if v != 0 {
+				return true
+			}
+		}
+		return false
+	}
+	g.injectResonance(1e-7)
+	if !g.proxy() || touched(0) || !touched(1) || touched(2) {
+		t.Fatal("weak excitation must stay on the middle string")
+	}
+	g.injectResonance(-3e-6)
+	if g.proxy() || !touched(0) || !touched(2) {
+		t.Fatal("strong excitation must reach all strings immediately")
+	}
+	g.setSustainAmount(1)
+	for range 40 {
+		g.endBlock(0, 128)
+	}
+	if g.proxy() {
+		t.Fatal("lost promotion with pedal down")
+	}
+	g.setSustainAmount(0)
+	for range 25 {
+		g.endBlock(0, 128)
+	}
+	if !g.proxy() || g.active {
+		t.Fatal("failed to retire")
+	}
+	p.Reset()
+	g.injectCouplingForce(2e-6)
+	if g.proxy() || !touched(0) || !touched(2) {
+		t.Fatal("coupling did not promote")
+	}
+	p.Reset()
+	if !g.proxy() {
+		t.Fatal("reset retained promotion")
+	}
+	g.strings[1].phaseX = -2e-5 / g.scale
+	g.processSample(0, 0)
+	if g.proxy() {
+		t.Fatal("accumulated motion did not promote")
+	}
+	p.Reset()
+	g.setKeyDown(true)
+	if g.proxy() {
+		t.Fatal("direct strike used proxy")
+	}
+}

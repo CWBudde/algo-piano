@@ -1,0 +1,4 @@
+mode,blocks,mean_ms,over_budget,awake_at_1s,awake_at_12s
+both,4500,2.19307,328,7,31
+fixed,4500,1.3188,6,3,17
+cheap,4500,1.93556,136,7,30

@@ -1,0 +1,22 @@
+{
+  "batch": {
+    "nativeStereo": "301becede98425f0a49e27acd3723bb45279d34908445f74178f21a172811c3e",
+    "webLeft": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada",
+    "webRight": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada"
+  },
+  "reuse": {
+    "nativeStereo": "301becede98425f0a49e27acd3723bb45279d34908445f74178f21a172811c3e",
+    "webLeft": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada",
+    "webRight": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada"
+  },
+  "primary": {
+    "nativeStereo": "301becede98425f0a49e27acd3723bb45279d34908445f74178f21a172811c3e",
+    "webLeft": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada",
+    "webRight": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada"
+  },
+  "combined": {
+    "nativeStereo": "301becede98425f0a49e27acd3723bb45279d34908445f74178f21a172811c3e",
+    "webLeft": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada",
+    "webRight": "98ebd4c883ac974d73d7eb955a1878aa0c5852f13cc3859d4ed480449aab8ada"
+  }
+}

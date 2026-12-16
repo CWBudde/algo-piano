@@ -1,0 +1,48 @@
+engine,section,phase,samples,total,percent
+wasm,prelude,"primary reflection",21424,80304,26.68
+wasm,prelude,"secondary exchange",18122,80304,22.57
+wasm,prelude,"sympathetic injection",11860,80304,14.77
+wasm,prelude,"remaining bank loop",11326,80304,14.10
+wasm,prelude,"secondary allocation",6313,80304,7.86
+wasm,prelude,"primary incident",5253,80304,6.54
+wasm,prelude,"group dispatch and scatter",3399,80304,4.23
+wasm,prelude,"other",2606,80304,3.25
+wasm,prelude,"receiver",1,80304,0.00
+native,prelude,"primary reflection",1039,2962,35.08
+native,prelude,"sympathetic injection",564,2962,19.04
+native,prelude,"secondary exchange",515,2962,17.39
+native,prelude,"primary incident",267,2962,9.01
+native,prelude,"remaining bank loop",230,2962,7.77
+native,prelude,"receiver",206,2962,6.95
+native,prelude,"group dispatch and scatter",133,2962,4.49
+native,prelude,"other",8,2962,0.27
+wasm,chords,"primary reflection",9887,37054,26.68
+wasm,chords,"secondary exchange",8197,37054,22.12
+wasm,chords,"sympathetic injection",6098,37054,16.46
+wasm,chords,"remaining bank loop",5278,37054,14.24
+wasm,chords,"secondary allocation",2698,37054,7.28
+wasm,chords,"primary incident",2321,37054,6.26
+wasm,chords,"group dispatch and scatter",1638,37054,4.42
+wasm,chords,"other",937,37054,2.53
+native,chords,"primary reflection",512,1387,36.91
+native,chords,"sympathetic injection",269,1387,19.39
+native,chords,"secondary exchange",210,1387,15.14
+native,chords,"receiver",116,1387,8.36
+native,chords,"remaining bank loop",113,1387,8.15
+native,chords,"primary incident",98,1387,7.07
+native,chords,"group dispatch and scatter",64,1387,4.61
+native,chords,"other",5,1387,0.36
+wasm,release,"primary reflection",620,2043,30.35
+wasm,release,"secondary exchange",584,2043,28.59
+wasm,release,"remaining bank loop",262,2043,12.82
+wasm,release,"secondary allocation",196,2043,9.59
+wasm,release,"primary incident",147,2043,7.20
+wasm,release,"group dispatch and scatter",98,2043,4.80
+wasm,release,"other",93,2043,4.55
+wasm,release,"sympathetic injection",43,2043,2.10
+native,release,"primary reflection",32,66,48.48
+native,release,"secondary exchange",17,66,25.76
+native,release,"primary incident",7,66,10.61
+native,release,"remaining bank loop",5,66,7.58
+native,release,"group dispatch and scatter",3,66,4.55
+native,release,"receiver",2,66,3.03
