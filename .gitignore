@@ -33,6 +33,11 @@ out/
 *.swp
 *.swo
 
+# Local tool state
+/.claude/settings.local.json
+/.trunk/
+.ruff_cache/
+
 # Go
 vendor/
 internal/cpu/cpu.go
@@ -52,6 +57,8 @@ assets/presets/*.report.json
 
 # Profiling data
 *.prof
+*.pprof
+*.cpuprofile
 cpu.prof
 mem.prof
 
