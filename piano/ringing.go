@@ -385,6 +385,8 @@ func (g *RingingStringGroup) fundamental() float32 {
 type StringBank struct {
 	fittedTails [128]*fittedRelease
 	calibrated  bool
+	board       *soundboard
+	isolated    bool
 	receivers   *[128]fittedReceiver
 	receiving   [128]int
 	offlineBridge
@@ -577,6 +579,10 @@ func NewStringBank(sampleRate int, params *Params) *StringBank {
 	}
 	if params != nil && params.fit != nil {
 		sb.calibrate(params)
+		sb.isolated = params.BridgeMode == BridgePassive || params.BridgeMode == BridgeUncoupled
+		if params.BridgeMode == BridgePassive {
+			sb.board = newSoundboard(sb, params.boardFit)
+		}
 	}
 	sb.initDistanceMap()
 	sb.rebuildCouplingGraph()
@@ -1015,6 +1021,13 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 		return out
 	}
 	sb.syncResonatingNotes()
+	if sb.board != nil && len(sb.activeNotes) > 0 {
+		for n := sb.minNote; n <= sb.maxNote; n++ {
+			if sb.activeGroup(n).isUndamped() {
+				sb.markActive(n)
+			}
+		}
+	}
 	receiving, returnGain := sb.prepareReceivers()
 	if len(sb.activeNotes) == 0 && len(receiving) == 0 {
 		for i := 0; i < numFrames; i++ {
@@ -1030,6 +1043,9 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			sb.injectResonanceSample(i, drive)
 			out[i] = 0
 			sb.prevMix = 0
+			if sb.board != nil {
+				sb.board.scatter(0, 0)
+			}
 		}
 		return out
 	}
@@ -1079,7 +1095,9 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 				continue
 			}
 			var s float32
-			if arenaBound && arena.boundNote[note] {
+			if sb.board != nil && sb.stringModel == StringModelDWG {
+				s = sb.groups[note].incident()
+			} else if arenaBound && arena.boundNote[note] {
 				// Already advanced by arena.advance; only reduce and crossfeed.
 				s = sb.modalGroups[note].reduceArenaSample(sb.unisonCrossfeed, sb.bridgeCoupling)
 			} else {
@@ -1125,6 +1143,9 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 				}
 			}
 			radiated += s
+		}
+		if sb.board != nil {
+			sb.board.exchange(sb)
 		}
 		// Exclude the receiver itself. The return never enters prevMix,
 		// the sparse coupling graph or the fitted attack envelope.
@@ -1228,6 +1249,9 @@ func (sb *StringBank) rebuildCouplingGraph() {
 }
 
 func (sb *StringBank) SetCouplingMode(mode CouplingMode) bool {
+	if sb != nil && sb.isolated && mode != CouplingModeOff {
+		return false
+	}
 	if sb == nil {
 		return false
 	}

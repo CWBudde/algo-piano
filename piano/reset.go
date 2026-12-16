@@ -27,6 +27,9 @@ func (sb *StringBank) reset() {
 	sb.activeNotes = sb.activeNotes[:0]
 	sb.resonancePending = false
 	sb.prevMix = 0
+	if sb.board != nil {
+		clear(sb.board.state[:])
+	}
 	for note := sb.minNote; note <= sb.maxNote; note++ {
 		sb.active[note] = false
 		sb.sampleOut[note] = 0

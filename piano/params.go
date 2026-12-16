@@ -19,11 +19,13 @@ const (
 
 // Params holds all preset parameters.
 type Params struct {
-	fit     map[int]*physicalfit.Note
-	IRSet   string
-	IRSets  map[string]IRPair
-	Limiter LimiterParams
-	PerNote map[int]*NoteParams
+	BridgeMode BridgeMode
+	boardFit   bridgeFit
+	fit        map[int]*physicalfit.Note
+	IRSet      string
+	IRSets     map[string]IRPair
+	Limiter    LimiterParams
+	PerNote    map[int]*NoteParams
 
 	OutputGain float32
 

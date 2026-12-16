@@ -26,12 +26,27 @@ func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound strin
 	}
 	cfg := *p
 	cfg.fit = notes
+	switch cfg.BridgeMode {
+	case "", BridgeParallel:
+	case BridgePassive, BridgeUncoupled:
+		cfg.ResonanceEnabled = false
+		cfg.CouplingEnabled = false
+		cfg.UnisonCrossfeed = 0
+		cfg.BridgeCoupling = 0
+		if cfg.BridgeMode == BridgePassive && cfg.boardFit.strength == 0 {
+			cfg.boardFit = instrumentBridge(sound, cfg.StringModel)
+		}
+	default:
+		return nil, fmt.Errorf("unknown fitted bridge %q", cfg.BridgeMode)
+	}
 	return NewPiano(rate, voices, &cfg), nil
 }
 
 func (sb *StringBank) calibrate(p *Params) {
 	sb.calibrated = true
-	sb.receivers = new([128]fittedReceiver)
+	if p.ResonanceEnabled {
+		sb.receivers = new([128]fittedReceiver)
+	}
 	sr := float64(sb.sampleRate)
 	for n, v := range p.fit {
 		if n < sb.minNote || n > sb.maxNote {
@@ -40,10 +55,15 @@ func (sb *StringBank) calibrate(p *Params) {
 		sb.upper[n].scatter = 0
 		sb.upper[n].n = 0
 		if sb.stringModel == StringModelDWG {
-			sb.receivers[n].tune(v, sb.stringModel, sr, v.Hz[0])
+			if sb.receivers != nil {
+				sb.receivers[n].tune(v, sb.stringModel, sr, v.Hz[0])
+			}
 			for i, s := range sb.groups[n].strings {
 				loop := v.Loops[i]
 				freq, loss, treble, b := loop[0], loop[1], loop[2], loop[3]
+				if p.BridgeMode == BridgePassive {
+					loss *= p.boardFit.loss(n)
+				}
 				freq += (freq - v.Hz[0]) * float64(p.UnisonDetuneScale-1)
 				treble *= float64(p.HighFreqDamping / float32(.05))
 				s.f0 = float32(freq)
@@ -66,6 +86,9 @@ func (sb *StringBank) calibrate(p *Params) {
 				// Scale the spread of each unison around its group centre.
 				offset := float64(i) - float64(len(g.gains)-1)*.5
 				a.Hz *= math.Exp2(offset * float64(p.UnisonDetuneScale-1) * 1.8 / 1200)
+				if p.BridgeMode == BridgePassive {
+					a.Rate *= p.boardFit.loss(n)
+				}
 				a.Rate *= float64(p.ModalUndampedLoss)
 				scale := float64(p.ModalExcitation) * math.Pow(max(1., a.Hz/float64(g.f0)), .5-float64(p.ModalGainExponent))
 				for l := range a.X {
@@ -80,7 +103,9 @@ func (sb *StringBank) calibrate(p *Params) {
 				g.order[j] = max(1, int32(math.Round(a.Hz/float64(g.f0))))
 			}
 		}
-		sb.receivers[n].tune(v, sb.stringModel, sr, float64(g.f0))
+		if sb.receivers != nil {
+			sb.receivers[n].tune(v, sb.stringModel, sr, float64(g.f0))
+		}
 		g.fillShapeVector(g.shapeRes, modalResonanceStrikePos)
 		g.fillShapeVector(g.shapeCoup, modalCouplingStrikePos)
 		if len(g.order)%len(g.gains) == 0 && vectorAvailable(len(g.order)/len(g.gains)) {
@@ -89,7 +114,12 @@ func (sb *StringBank) calibrate(p *Params) {
 			sb.modalArena = nil
 			g.vectorFit = true
 			for i, order := range g.order {
-				g.acc[i] = g.shapeRes[i] / float32(order)
+				if p.BridgeMode == BridgePassive {
+					// Undo the vector kernel's legacy 0.55 force scale.
+					g.acc[i] = g.gain[i] / .55
+				} else {
+					g.acc[i] = g.shapeRes[i] / float32(order)
+				}
 			}
 		}
 		g.updateDamperState()
@@ -459,6 +489,11 @@ func projectStrike(kernel []float32, hz, phases []float64, weights []float32, sr
 // their delay lines. InjectForceNext incurs a full sample plus fractional
 // delay, which can turn either dissipation term into positive feedback.
 func (g *RingingStringGroup) fittedScatter(cross, bridge float32) float32 {
+	sample := g.incident()
+	g.reflectIncident(cross, bridge, sample, 0)
+	return sample
+}
+func (g *RingingStringGroup) incident() float32 {
 	var sample float32
 	for i, s := range g.strings {
 		x := s.delayLine[(s.writePos+delayHeadroom)%len(s.delayLine)]
@@ -467,15 +502,17 @@ func (g *RingingStringGroup) fittedScatter(cross, bridge float32) float32 {
 		g.stringOut[i] = y
 		sample += y * g.stringGain(i)
 	}
+	return sample
+}
+func (g *RingingStringGroup) reflectIncident(cross, bridge, sample, change float32) {
 	for i, s := range g.strings {
-		y := g.stringOut[i]
+		y := g.stringOut[i] - change*g.stringGain(i)
 		if len(g.strings) > 1 {
 			y += g.stringGain(i) * (cross*(sample-y) - bridge*sample)
 		}
 		s.delayLine[s.writePos] = s.processDCBlock(s.processLoopLoss(s.processDispersion(y)))
 		s.writePos = (s.writePos + 1) % len(s.delayLine)
 	}
-	return sample
 }
 
 // A retrigger adds a fresh excitation to an already ringing group.
