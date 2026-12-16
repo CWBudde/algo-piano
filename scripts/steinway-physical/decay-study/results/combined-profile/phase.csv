@@ -1,0 +1,45 @@
+engine,section,phase,samples,total,percent
+wasm,prelude,"secondary exchange",16275,56140,28.99
+wasm,prelude,"sympathetic injection",11378,56140,20.27
+wasm,prelude,"remaining bank loop",10635,56140,18.94
+wasm,prelude,"primary reflection",6916,56140,12.32
+wasm,prelude,"primary incident",4761,56140,8.48
+wasm,prelude,"group dispatch and scatter",4198,56140,7.48
+wasm,prelude,"other",1977,56140,3.52
+native,prelude,"primary reflection",657,2595,25.32
+native,prelude,"sympathetic injection",584,2595,22.50
+native,prelude,"secondary exchange",446,2595,17.19
+native,prelude,"primary incident",282,2595,10.87
+native,prelude,"remaining bank loop",263,2595,10.13
+native,prelude,"receiver",224,2595,8.63
+native,prelude,"group dispatch and scatter",134,2595,5.16
+native,prelude,"other",5,2595,0.19
+wasm,chords,"secondary exchange",7694,26853,28.65
+wasm,chords,"sympathetic injection",5856,26853,21.81
+wasm,chords,"remaining bank loop",5118,26853,19.06
+wasm,chords,"primary reflection",3249,26853,12.10
+wasm,chords,"primary incident",2242,26853,8.35
+wasm,chords,"group dispatch and scatter",1890,26853,7.04
+wasm,chords,"other",804,26853,2.99
+native,chords,"primary reflection",295,1226,24.06
+native,chords,"sympathetic injection",290,1226,23.65
+native,chords,"secondary exchange",211,1226,17.21
+native,chords,"receiver",127,1226,10.36
+native,chords,"primary incident",125,1226,10.20
+native,chords,"remaining bank loop",109,1226,8.89
+native,chords,"group dispatch and scatter",64,1226,5.22
+native,chords,"other",5,1226,0.41
+wasm,release,"secondary exchange",673,1817,37.04
+wasm,release,"remaining bank loop",318,1817,17.50
+wasm,release,"primary reflection",272,1817,14.97
+wasm,release,"primary incident",174,1817,9.58
+wasm,release,"group dispatch and scatter",166,1817,9.14
+wasm,release,"other",137,1817,7.54
+wasm,release,"sympathetic injection",77,1817,4.24
+native,release,"primary reflection",24,58,41.38
+native,release,"secondary exchange",17,58,29.31
+native,release,"primary incident",8,58,13.79
+native,release,"remaining bank loop",5,58,8.62
+native,release,"group dispatch and scatter",2,58,3.45
+native,release,"sympathetic injection",1,58,1.72
+native,release,"receiver",1,58,1.72
