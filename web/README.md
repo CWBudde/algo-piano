@@ -29,12 +29,12 @@ Then open: http://localhost:8080
 
 ## Playing the piano
 
-The demo starts with **Model** set to **Compact** and **Sound** set to
-**Steinway B**. Choose Compact, DWG or Modal for any of the five acoustic pianos.
+The demo starts with **Model** set to **Modal** and **Sound** set to
+**Steinway B**. Choose Modal, DWG or Compact for any of the five acoustic pianos.
 
 Choose **Sound → Rhodes Mark I** to play the electric piano or press **Demo**
 with that sound selected. All three Rhodes models are fitted from Jeff Learman’s [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)
-([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Choose **Compact**, **DWG** or **Modal** under Model.
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Choose **Modal**, **DWG** or **Compact** under Model.
 Selecting an acoustic piano restores
 the previous acoustic model.
 

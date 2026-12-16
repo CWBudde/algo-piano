@@ -29,9 +29,10 @@ let reverbAmount = 20;
 let reverbRoomSize = 72;
 const physicalVoices = {};
 let bridgeMode = "parallel";
-let stringModel = 'compact';
+let stringModel = 'modal';
 let pianoSound = 'steinway';
 let acousticModel = stringModel;
+let shownVoice; // The voice whose parameter sliders are on the page.
 const rhodesVoices = {};
 const velocityCurve = {
     mode: 'power',
@@ -292,7 +293,6 @@ function setStringModel(next, sound = pianoSound) {
     const rhodes = sound === 'rhodes';
     if (!rhodes && pianoSound === 'rhodes') next = acousticModel;
     const voice = rhodes ? rhodesVoices[next] : physicalVoices[next];
-    const changed = next !== stringModel || rhodes !== (pianoSound === 'rhodes');
     if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridgeMode)) {
         select.value = stringModel;
         soundSelect.value = pianoSound;
@@ -314,7 +314,7 @@ function setStringModel(next, sound = pianoSound) {
     document.querySelector('#physical-parameters summary').textContent =
         rhodes ? 'Rhodes settings' : 'String and hammer settings';
     document.getElementById('voice-controls').hidden = compact;
-    if (voice && changed) showPhysicalParameters(voice);
+    if (voice && voice !== shownVoice) showPhysicalParameters(voice);
     if (voice && !rhodes) {
         const parallel = bridgeMode === 'parallel';
         if (parallel) setCouplingMode(voice.coupling);
@@ -506,6 +506,7 @@ function releaseAll() {
 // Read the fitted values from the embedded preset. Formatting affects the
 // output label only. Untouched fields never pass through a slider on rebuild.
 function showPhysicalParameters(voice) {
+    shownVoice = voice;
     document.getElementById('voice-controls').replaceChildren();
     function live(name, label, min, max, step, format) {
         slider('voice-controls', name, label, min, max, step, voice.live[name], format, value => {
