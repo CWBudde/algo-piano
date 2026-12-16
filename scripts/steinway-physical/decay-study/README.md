@@ -2,6 +2,20 @@
 
 The measurements below predate the [approved joint fit](results/README.md), now the Yamaha C3 DWG default. See the [F4 and E5 follow-up](results/focus.md) for subsequent experiments.
 
+## Current Yamaha C3 performance baseline
+
+Use [secondary SIMD](results/secondary/README.md) for comparisons with the experimental two-axis DWG. This includes primary SIMD and buffer reuse. The [cached sympathetic tap](results/injection/README.md) remains a separate experiment because native deadline misses increased despite a small average gain. The [combined CPU profile](results/combined-profile/README.md) explains why the secondary filters were targeted.
+
+Run the one-minute native and muted browser checks sequentially from the repository root with the following command.
+
+```sh
+bash scripts/steinway-physical/decay-study/baseline.sh
+```
+
+Use amd64 Go with experimental SIMD support, wat2wasm, Node, Playwright and Chromium. Set NODE_PATH and CHROME as needed. The script needs local Git history through 19b74d9 to reproduce the original strike settings. It checks both channels against the recorded hashes, prints deadline counts and removes its scratch directory. The approved bank and current playback defaults are unchanged.
+
+## Original decay study
+
 **Original assessment.** The Yamaha C3 needs a much slower late decay in C4–B5 while retaining the first two seconds. Kawai needs more selective work. Several notes already last too long, and some recordings dip and swell again. A global increase in sustain would make those errors worse.
 
 ## What the recordings tell us
