@@ -26,10 +26,10 @@ is shared by native and web playback. It updates MIDI 60–83 while preserving
 the other 64 keys. The [F4 and E5 follow-up](../decay-study/results/focus.md)
 uses experimental overlays only.
 
-All five DWG banks use **24 spatial excitation orders on A0–B2** and
-up to 12 above B2. The additional 12 complex forces per string and layer
-are applied at note-on. All three waveguides and their tuning remain
-unchanged. Modal retains 144 modes by default.
+The [extended Kawai Grand DWG fit](../../kawai-dwg/README.md) uses 48
+spatial excitation orders on 16 bass keys and 24 on the other 11.
+The other four DWG banks use 24 throughout A0–B2. All five use up to
+12 above B2. Modal retains 144 modes by default.
 
 Meta Upright uses the [measured level curves](../globalfit/README.md)
 with 75% of each key's local deviation in both physical engines. Its
@@ -41,7 +41,7 @@ keep the common 0.26, 0.55 and 1 level anchors. Only Meta had a full
 velocity test. The browser uses C3–B5, so it gets the Meta level change.
 The extra bass orders apply to native playback below its range.
 
-### Bass measurements
+### Bass measurements before the extended Kawai fit
 
 Means over 27 keys and three training strikes per piano. Spectrum and
 attack are relative linear magnitude distances below 12 kHz over two
@@ -81,7 +81,10 @@ subdirectories or symlinks named `steinway`, `salamander`, `kawai-grand`,
 48 kHz PCM16 bass strikes `I21-0.wav` through `I47-2.wav`. The script
 combines the current fitter with archived 12-order banks from `7075db1`
 in scratch. It recalibrates both rates and saves six files and a CSV
-in the printed directory without installing them.
+in the printed directory without installing them. For the current Kawai
+DWG bank, use the [selected coefficients](../../kawai-dwg/results/dwg-kawai-grand.json.gz)
+instead of the 24-order output. For Yamaha C3 DWG, use the
+[approved joint bank](../decay-study/results/dwg-yamaha-c3.json.gz).
 
 The sections below document the original 12-order measurements.
 

@@ -57,8 +57,8 @@ func TestMixedBinaryDimensions(t *testing.T) {
 	if len(row[0].Modes) != 24 || len(row[1].Modes) != 4 || len(row[0].Noise[0]) != 17 || len(row[1].Noise[0]) != 67 || len(row[0].Modes[1].Controls) != 3 {
 		t.Fatal("wrong dimensions")
 	}
-	var b FullBank
-	b[60-21] = row
+	b := NativeBank{first: 21, rows: make([][3]voice, 88)}
+	b.rows[60-21] = row
 	e := b.New(48000)
 	var buf [512]float32
 	for vel, want := range map[int]float64{32: .065, 80: .1375} {

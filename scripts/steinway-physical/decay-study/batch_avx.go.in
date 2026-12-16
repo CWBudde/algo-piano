@@ -1,0 +1,26 @@
+func pair(x, y *[4]float32) archsimd.Float32x8 {
+	var z archsimd.Float32x8
+	return z.SetLo(archsimd.LoadFloat32x4(x)).SetHi(archsimd.LoadFloat32x4(y))
+}
+func split(z archsimd.Float32x8, x, y *[4]float32) {
+	z.GetLo().Store(x)
+	z.GetHi().Store(y)
+}
+func (q *axisBatch) run() {
+	j := 0
+	for ; j+1 < q.n; j += 2 {
+		v, w := q.vectors[j], q.vectors[j+1]
+		a, b, z := pair(&v.a, &w.a), pair(&v.b, &w.b), pair(&v.input, &w.input)
+		for i := range v.x {
+			y := b.Mul(z).Add(pair(&v.x[i], &w.x[i]))
+			split(pair(&v.y[i], &w.y[i]).Add(a.Mul(z.Sub(y))), &v.x[i], &w.x[i])
+			split(z.Sub(b.Mul(y)), &v.y[i], &w.y[i])
+			z = y
+		}
+		split(z, &v.input, &w.input)
+	}
+	if j < q.n {
+		v := q.vectors[j]
+		v.disperse(&v.input)
+	}
+}

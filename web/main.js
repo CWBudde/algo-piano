@@ -1,9 +1,12 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
+import { createBanks } from './banks.js?v=1';
+import { createDynamics } from './dynamics.js?v=1';
 import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=4';
 import { renderModel } from './model-diagram.js?v=1';
 
+const banks = createBanks((model, sound, bytes) => wasmLoadBank(model, sound, bytes));
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;
 let outputNode = null;
@@ -17,6 +20,7 @@ const pressedInputs = new Map();
 const computerKeys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J', 'K'];
 let keyboardRoot = 60;
 let audioReady = false;
+let dynamics;
 let sustainPedalDown = false;
 let demoPedalDown = false;
 let demo;
@@ -130,10 +134,10 @@ async function init() {
             available: () => kernel ? 1 : 0,
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
-        const result = await WebAssembly.instantiateStreaming(
-            fetch('dist/piano.wasm?v=compact-7'),
-            go.importObject
-        );
+        const [result] = await Promise.all([
+            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=dynamics-1'), go.importObject),
+            banks.download(stringModel, pianoSound)
+        ]);
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
         if (!wasmMemory) {
             throw new Error('WASM memory export not found');
@@ -148,13 +152,12 @@ async function init() {
         window.__algoPianoWasmMemory = wasmMemory;
         go.run(result.instance);
 
-        // Wait a bit for WASM exports to be set
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        if (typeof wasmInit === 'undefined') {
+        // Go registers its exports synchronously before parking main.
+        if (typeof wasmInit === 'undefined' || typeof wasmLoadBank === 'undefined') {
             throw new Error('WASM exports not found');
         }
 
+        await banks.load(stringModel, pianoSound);
         window.loadPianoIR = (kind, buffer) => wasmLoadIR(kind, buffer);
         for (const model of ['dwg', 'modal']) {
             const defaults = JSON.parse(wasmGetVoiceDefaults(model));
@@ -180,6 +183,9 @@ async function init() {
 
         // Generate piano keyboard
         generateKeyboard();
+        const choices = id => Array.from(document.getElementById(id).options, o => o.value);
+        setTimeout(() => banks.warm(choices('string-model'), choices('piano-sound'),
+            () => !audioReady), 0);
 
     } catch (error) {
         console.error('Failed to load WASM:', error);
@@ -291,7 +297,7 @@ function setStringModel(next, sound = pianoSound) {
     const select = document.getElementById('string-model');
     const soundSelect = document.getElementById('piano-sound');
     const rhodes = sound === 'rhodes';
-    if (!rhodes && pianoSound === 'rhodes') next = acousticModel;
+
     const voice = rhodes ? rhodesVoices[next] : physicalVoices[next];
     if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridgeMode)) {
         select.value = stringModel;
@@ -323,6 +329,7 @@ function setStringModel(next, sound = pianoSound) {
         }
     }
     updateModelView();
+    dynamics.sync();
     if (!audioReady) return true;
     if (compact) {
         for (const [name, value] of Object.entries(compactValues)) {
@@ -663,13 +670,17 @@ function attachKeyboardListeners() {
     bindReverbSlider(reverbAmountSlider, value => { reverbAmount = value; });
     bindReverbSlider(reverbRoomSizeSlider, value => { reverbRoomSize = value; });
     setupParameters();
+    dynamics = createDynamics(slider, () => audioReady, () => pianoSound,
+        (...args) => wasmSetDynamics(...args), note => wasmDynamicsCurve(note));
     syncPedalUI();
     syncOutputUI();
-    setStringModel(stringModelSelect.value, soundSelect.value);
+    setStringModel(stringModel, pianoSound);
+    stringModelSelect.disabled = soundSelect.disabled = false;
 
-    function press(input, note, velocity) {
+    function press(input, note, velocity, preview = true) {
         pressedInputs.set(input, note);
         handleNoteOn(note, velocity);
+        if (preview && velocity > 0) dynamics.preview(note, velocity);
         syncKeyVisual(note);
     }
 
@@ -686,7 +697,8 @@ function attachKeyboardListeners() {
     demo = createDemo({
         button: document.getElementById('demo'),
         startAudio: initAudio,
-        press, release, status: updateStatus,
+        press: (input, note, velocity) => press(input, note, velocity, false),
+        release, status: updateStatus,
         pedal(down) {
             demoPedalDown = down;
             syncPedalUI();
@@ -765,9 +777,27 @@ function attachKeyboardListeners() {
         }
     });
     couplingModeSelect.addEventListener('change', () => setCouplingMode(couplingModeSelect.value));
-    function changeVoice() {
-        releaseAll();
-        setStringModel(stringModelSelect.value, soundSelect.value);
+    let selection = 0;
+    async function changeVoice(event) {
+        const version = ++selection;
+        const sound = soundSelect.value;
+        const restore = event.target === soundSelect && pianoSound === 'rhodes' && sound !== 'rhodes';
+        const model = restore ? acousticModel : stringModelSelect.value;
+        stringModelSelect.value = model;
+        const title = soundSelect.selectedOptions[0].textContent;
+        updateStatus('Loading ' + title + '…');
+        try {
+            await banks.load(model, sound);
+            if (version !== selection) return;
+            releaseAll();
+            if (setStringModel(model, sound)) updateStatus('Ready to play');
+        } catch (error) {
+            if (version !== selection) return;
+            stringModelSelect.value = stringModel;
+            soundSelect.value = pianoSound;
+            updateStatus('Error: Could not load ' + title + '. Select it again to retry.');
+            console.error(error);
+        }
     }
     stringModelSelect.addEventListener('change', changeVoice);
     soundSelect.addEventListener('change', changeVoice);

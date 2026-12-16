@@ -10,14 +10,18 @@ Browser-based piano demo using WebAssembly and a main-thread audio callback.
 ./scripts/build-wasm.sh
 ```
 
-Or manually:
+The script builds the player with the `pianoweb` tag and stages the 18
+gzip-compressed sound banks as `web/dist/banks/*.bank`. Serve these files
+as binary data. The player decodes gzip itself. Deploy the entire `web`
+directory together, as the Pages workflow does.
 
-```bash
-mkdir -p web/dist/assets/ir
-GOOS=js GOARCH=wasm go build -tags pianoweb -o web/dist/piano.wasm ./cmd/piano-wasm
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/
-cp -r assets/ir/* web/dist/assets/ir/ 2>/dev/null || true
-```
+The browser requests Modal Steinway B alongside the WASM module. Once the
+keyboard is ready it fetches the other combinations one at a time at low
+priority. A selection starts its own request immediately or joins one in
+progress. Before audio starts, the player also decodes the background banks.
+During audio rendering it keeps newly downloaded banks compressed until
+selected to avoid interrupting playback. Each decoded bank stays available
+for the page session. Native instruments still embed their banks.
 
 ### Serve Locally
 
@@ -107,6 +111,37 @@ from 100 Hz to 20 kHz on a logarithmic axis. Teal traces show recent frames
 receding upward. Read the dB scale against the gold trace. Reduced motion
 disables the trails. The graph sleeps after the
 signal falls below −96 dB and wakes on the next strike.
+
+## Dynamics
+
+Open **Dynamics** and play a note to see its dry attack level across MIDI
+velocities 1–127. The graph shows the target RMS over the first 200 ms
+relative to 3000/32768 (about −20.8 dBFS). Tone edits, effects and master
+gain can change the audible result. The preview sliders only move the
+graph. The response applies to new strikes from all inputs, including Demo,
+and stays selected when switching instruments.
+
+| Response | Behaviour |
+|---|---|
+| Original (default) | Keeps each model’s existing response, including measured Meta Modal/DWG and the Rhodes Modal power curve. |
+| Normalized | Gives every key 26%, 55% and 100% amplitude at MIDI velocities 32, 80 and 127. |
+| Measured | Preserves acoustic key and layer differences. Rhodes retains each model’s original curve because raw sample levels fall with velocity. |
+| Custom | Starts from Measured and enables the five controls below. |
+
+**Dynamic range** scales the dB difference from the hardest strike on each
+key. **Key individuality** blends the keyboard mean in dB with the per-key
+anchors. **Velocity sensitivity** and **Timbre sensitivity** independently
+raise input velocity divided by 127 to the selected power. Higher exponents
+give a softer response at intermediate velocities. **Keyboard balance**
+tilts the level around middle C in dB per octave.
+
+The [calibration data](../dynamics/attacks.csv) describe library recordings.
+The three velocity assignments are approximate. Sparse keys use linear
+interpolation in dB between recorded pitches. Velocity interpolation uses
+a monotone cubic curve in dB and linear amplitude below velocity 32.
+Each instrument’s strongest measured attack sets its reference, so changing
+response can change overall loudness. See the [generator](../dynamics/generate.go)
+for layer choices and source gain assumptions.
 
 ## MIDI demo
 
@@ -231,6 +266,8 @@ settings with separate banks for Iowa Steinway B, Salamander Yamaha C5,
 Headroom Piano (Yamaha C3), Kawai Grand and Meta Upright. Each offers 36 keys, C3–B5, with three strike
 layers per key. Yamaha C3, Kawai and Meta use the middle keys from the
 [88-key fits](../scripts/steinway-physical/full-range/README.md).
+The Yamaha C3 DWG uses the [approved joint fit](../scripts/steinway-physical/decay-study/results/README.md)
+for C4–B5. C3–B3 retains its earlier calibration.
 For Yamaha, the physical solvers fit each intervening key to a recording
 resampled by one semitone. That shifts the timing and noise spectrum too.
 Both integrate hammer contact and advance
@@ -238,7 +275,7 @@ the vibrating strings in real time. There is no sample or demo audio
 playback. The embedded banks in internal/physicalfit contain the selected
 waveguide loop and spatial force parameters and aligned modal coefficients.
 
-Meta Upright preserves measured differences in strike level between keys
+In Original mode, Meta Upright preserves measured differences in strike level between keys
 in both physical models. The other four sounds use common level targets.
 The native DWG bass extension covers A0–B2, below the browser range.
 

@@ -1,0 +1,98 @@
+package piano
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"testing"
+	"time"
+)
+
+type liveEvent struct {
+	Time             float64
+	Type, Key, Value int
+}
+
+func TestLive(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	d := os.Getenv("D")
+	raw, e := os.ReadFile(filepath.Join(d, "events.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	var events []liveEvent
+	if err := json.Unmarshal(raw, &events); err != nil {
+		t.Fatal(err)
+	}
+	p := keyboard(t, 48000, "refined")
+	const blocks = 120 * 375
+	type stat struct {
+		ns, late int64
+		active   int
+		peak     float64
+	}
+	data := make([]stat, blocks)
+	var buf [256]float32
+	runtime.GC()
+	start := time.Now()
+	for i := range blocks {
+		due := start.Add(time.Duration(i) * time.Second / 375)
+		if pause := time.Until(due); pause > 0 {
+			time.Sleep(pause)
+		}
+		then := time.Now()
+		for len(events) > 0 && events[0].Time < float64(i+1)/375 {
+			event := events[0]
+			events = events[1:]
+			switch event.Type {
+			case 144:
+				p.NoteOn(event.Key, event.Value)
+			case 128:
+				p.NoteOff(event.Key)
+			case 176:
+				p.SetSustainPedal(event.Value >= 64)
+			default:
+				t.Fatal(event)
+			}
+		}
+		p.ProcessInto(buf[:])
+		now := time.Now()
+		r := &data[i]
+		r.ns = now.Sub(then).Nanoseconds()
+		r.late = now.Sub(due).Nanoseconds()
+		r.active = len(p.ringing.bank.activeNotes)
+		for _, x := range buf {
+			r.peak = max(r.peak, math.Abs(float64(x)))
+		}
+		if !(r.peak < 1) {
+			t.Fatalf("invalid peak %d %f", i, r.peak)
+		}
+	}
+	if len(events) > 0 {
+		t.Fatal("unplayed events")
+	}
+	fmt.Println("second,mean_ms,p95_ms,p99_ms,max_ms,over_budget,late_finish,max_groups,peak")
+	for sec := range 120 {
+		group := data[sec*375 : (sec+1)*375]
+		var sum, peak float64
+		var over, late, active int
+		for _, r := range group {
+			sum += float64(r.ns)
+			if r.ns > 2666666 {
+				over++
+			}
+			if r.late > 2666666 {
+				late++
+			}
+			active = max(active, r.active)
+			peak = max(peak, r.peak)
+		}
+		sort.Slice(group, func(i, j int) bool { return group[i].ns < group[j].ns })
+		fmt.Printf("%d,%.5f,%.5f,%.5f,%.5f,%d,%d,%d,%.6f\n", sec, sum/375e6, float64(group[356].ns)/1e6, float64(group[371].ns)/1e6, float64(group[374].ns)/1e6, over, late, active, peak)
+	}
+}

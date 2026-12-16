@@ -5,12 +5,14 @@ import (
 	"math/cmplx"
 	"slices"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/rhodes"
 )
 
 // Live plays a measured bank in bounded stereo blocks. A strike owns its
 // modes until it decays, even when the same key is struck under the pedal.
 type Live struct {
+	dynamics.Response
 	bank    *Bank
 	rate    int
 	attack  float64
@@ -39,6 +41,14 @@ func NewRhodes(bank *Bank, rate int, raw string) (*Live, error) {
 	if err != nil {
 		return nil, err
 	}
+	return NewConfiguredRhodes(bank, rate, s)
+}
+
+// NewConfiguredRhodes accepts the native controls without a JSON round trip.
+func NewConfiguredRhodes(bank *Bank, rate int, s rhodes.Modal) (*Live, error) {
+	if err := s.Validate(); err != nil {
+		return nil, err
+	}
 	b := *bank
 	b.Bark = s.Curve
 	b.Zones = slices.Clone(bank.Zones)
@@ -65,7 +75,7 @@ func NewRhodes(bank *Bank, rate int, raw string) (*Live, error) {
 }
 
 func newLive(bank *Bank, rate int, attack float64) *Live {
-	l := &Live{bank: bank, rate: rate, attack: attack}
+	l := &Live{Response: dynamics.New("rhodes", "modal"), bank: bank, rate: rate, attack: attack}
 	count := 0
 	for _, z := range bank.Zones {
 		count = max(count, len(z.Poles))
@@ -101,6 +111,7 @@ func (l *Live) NoteOn(key, velocity int) {
 		}
 	}
 	*n = liveNote{key: key, held: true, modes: n.modes[:0], release: z.Release, damping: 1}
+	velocity, gain := l.Strike(key, velocity)
 	v := float64(min(127, velocity))
 	// Estimate the study's first-200-ms normalization on a 4 kHz grid.
 	// This avoids synthesizing 9600 extra frames in the note-on callback.
@@ -122,7 +133,7 @@ func (l *Live) NoteOn(key, velocity int) {
 		}
 		power += x * x
 	}
-	n.gain = .08 * math.Pow(v/127, 1.5) / math.Sqrt(max(power/800, 1e-12))
+	n.gain = gain * .08 * math.Pow(v/127, 1.5) / math.Sqrt(max(power/800, 1e-12))
 }
 
 // NoteOff releases every held strike on this key.
@@ -190,4 +201,12 @@ func (l *Live) Render(out []float32) {
 		}
 		out = out[size*2:]
 	}
+}
+
+// Reset stops held and sustained notes without discarding oscillator storage.
+func (l *Live) Reset() {
+	for i := range l.voices {
+		l.voices[i].key = 0
+	}
+	l.pedal = 0
 }

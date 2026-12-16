@@ -1,7 +1,10 @@
 package piano
 
+import "github.com/cwbudde/algo-piano/dynamics"
+
 // Piano is the global engine managing note control, excitation, and ringing state.
 type Piano struct {
+	dynamics.Response
 	sampleRate    int
 	params        *Params
 	keys          *keyStateTracker
@@ -181,7 +184,8 @@ func (p *Piano) SetHammerStiffnessScale(scale float32) {
 func (p *Piano) NoteOn(note int, velocity int) {
 	p.keys.NoteOn(note, velocity)
 	p.ringing.SetKeyDown(note, true)
-	p.hammerExciter.Trigger(note, velocity)
+	v, gain := p.Strike(note, velocity)
+	p.hammerExciter.trigger(note, v, gain)
 }
 
 // KeyDown presses a key without hammer excitation (damper lift only).

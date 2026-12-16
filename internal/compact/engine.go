@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/modalnoise"
 )
 
@@ -88,6 +89,7 @@ type strike struct {
 }
 
 type Engine struct {
+	dynamics.Response
 	seedOverride                                bool
 	first                                       int
 	v                                           *voice
@@ -145,10 +147,11 @@ func (e *Engine) NoteOn(note, velocity int) {
 		e.start(i, note, e.v, float64(velocity)/127, 1)
 		return
 	}
+	velocity, gain := e.Strike(note, velocity)
 	row := &e.bank[note-e.first]
 	k, a, b := layers(row, velocity)
-	e.start(i, note, &row[k], a, row[k].Scale)
-	e.start(i+1, note, &row[k+1], b, row[k+1].Scale)
+	e.start(i, note, &row[k], a, gain*row[k].Scale)
+	e.start(i+1, note, &row[k+1], b, gain*row[k+1].Scale)
 }
 
 func (e *Engine) start(i, note int, v *voice, level, scale float64) {

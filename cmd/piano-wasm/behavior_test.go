@@ -330,3 +330,24 @@ func TestRhodesSwitch(t *testing.T) {
 		}
 	}
 }
+
+func TestWebDynamics(t *testing.T) {
+	registerExports()
+	host := js.Global()
+	host.Call("wasmInit", 48000)
+	for _, model := range []string{"modal", "dwg", "compact"} {
+		if !host.Call("wasmSetStringModel", model, "{}", "steinway").Bool() {
+			t.Fatal(model)
+		}
+		if !host.Call("wasmSetDynamics", "measured", 1, 1, 1, 1, 0).Bool() {
+			t.Fatal("settings", model)
+		}
+		curve := host.Call("wasmDynamicsCurve", 60)
+		if curve.Length() != 127 || math.Abs(curve.Index(55).Float()+25.97) > .01 {
+			t.Fatal("curve", model)
+		}
+		if host.Call("wasmSetDynamics", "custom", 1, 1, 1, "bad", 0).Bool() {
+			t.Fatal("accepted invalid settings")
+		}
+	}
+}

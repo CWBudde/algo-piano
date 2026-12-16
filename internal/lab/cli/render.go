@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/lab/export"
 	"github.com/cwbudde/algo-piano/internal/lab/performance"
 	"github.com/cwbudde/algo-piano/scripts"
@@ -21,6 +22,7 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 		midiPath, args = args[0], args[1:]
 	}
 	model := fs.String("model", "", "measured for struck banks, modal/dwg/compact for acoustic pianos")
+	response := fs.String("dynamics", "original", "fitted piano velocity response: original, normalized or measured")
 	path := fs.String("out", "", "new WAV, MP3 or FLAC file under out/ by default")
 	room := fs.Bool("room", !note, "apply the stereo comparison room")
 	normalize := fs.Bool("normalize", !note, "target -17.6 LUFS with true peak protection")
@@ -51,6 +53,15 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 			*model = "measured"
 		}
 	}
+	switch *response {
+	case "original":
+	case "normalized", "measured":
+		if !performance.IsPiano(sound) {
+			return fmt.Errorf("--dynamics %s requires a fitted acoustic piano", *response)
+		}
+	default:
+		return fmt.Errorf("unknown dynamics mode %q", *response)
+	}
 	var data []byte
 	var err error
 	if *model == "measured" {
@@ -65,6 +76,10 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 		label = "modal"
 	}
 	stem := fmt.Sprintf("algo-piano-%s-%s", slug, label)
+	if *response != "original" {
+		stem += "-" + *response
+		label += ", " + *response + " dynamics"
+	}
 	var k int
 	if note {
 		k, err = key(pitch)
@@ -97,6 +112,13 @@ func render(fs *flag.FlagSet, sound string, args []string, kind string) error {
 	inst, err := performance.New(sound, *model, data)
 	if err != nil {
 		return err
+	}
+	if *response != "original" {
+		s := dynamics.Defaults()
+		s.Mode = *response
+		if err := inst.SetDynamics(s); err != nil {
+			return err
+		}
 	}
 	opts := export.Options{Report: fs.Output(), Room: *room, Normalize: *normalize, Title: inst.Name, Credit: inst.Credit}
 	var audio []float32

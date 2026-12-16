@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"sync"
 )
 
 // CPB1 is written by internal/study/compactbank. A key references three measured
@@ -241,20 +240,18 @@ func rollOffMetaNoise(v *voice) {
 	}
 }
 
-func binaryWebBank(sound string, data []byte) func() *bank {
-	return sync.OnceValue(func() *bank {
-		rows, err := decodeForPlayback(data, sound)
-		if err != nil {
-			panic(err)
+func decodeWebBank(sound string, data []byte) (*bank, error) {
+	rows, err := decodeForPlayback(data, sound)
+	if err != nil {
+		return nil, err
+	}
+	var b bank
+	for i := range b {
+		row, ok := rows[MinNote+i]
+		if !ok {
+			return nil, fmt.Errorf("missing Compact key %d", MinNote+i)
 		}
-		var b bank
-		for i := range b {
-			row, ok := rows[MinNote+i]
-			if !ok {
-				panic(fmt.Errorf("missing Compact key %d", MinNote+i))
-			}
-			b[i] = row
-		}
-		return &b
-	})
+		b[i] = row
+	}
+	return &b, nil
 }

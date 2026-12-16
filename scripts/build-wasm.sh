@@ -22,6 +22,24 @@ else
 	exit 1
 fi
 
+# Keep the original gzip bytes under an opaque extension. The player decodes
+# gzip itself, even on hosts that transparently decompress .gz responses.
+mkdir -p web/dist/banks
+for sound in steinway yamaha-c3 salamander kawai-grand meta-upright rhodes; do
+    cp "internal/compact/$sound.bin.gz" "web/dist/banks/compact-$sound.bank"
+    for model in modal dwg; do
+        case "$sound" in
+            steinway) src="internal/physicalfit/$model.json.gz" ;;
+            salamander|rhodes) src="internal/physicalfit/$model-$sound.json.gz" ;;
+            *) src="scripts/steinway-physical/full-range/banks/$model-$sound.json.gz" ;;
+        esac
+        if [ "$model-$sound" = modal-rhodes ]; then
+            src=scripts/struck-study/rhodes.json.gz
+        fi
+        cp "$src" "web/dist/banks/$model-$sound.bank"
+    done
+done
+
 # Copy assets
 echo "Copying assets..."
 if [ -d "assets/ir" ]; then

@@ -26,22 +26,8 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build WASM
-        run: |
-          mkdir -p web/dist/assets/ir
-          GOOS=js GOARCH=wasm go build -tags pianoweb -o web/dist/piano.wasm ./cmd/piano-wasm
-          GOROOT=$(go env GOROOT)
-          if [ -f "$GOROOT/lib/wasm/wasm_exec.js" ]; then
-            cp "$GOROOT/lib/wasm/wasm_exec.js" web/
-          elif [ -f "$GOROOT/misc/wasm/wasm_exec.js" ]; then
-            cp "$GOROOT/misc/wasm/wasm_exec.js" web/
-          fi
-
-      - name: Copy assets
-        run: |
-          if [ -d "assets/ir" ]; then
-            cp -r assets/ir/* web/dist/assets/ir/ 2>/dev/null || true
-          fi
+      - name: Build WASM and stage sound banks
+        run: bash scripts/build-wasm.sh
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

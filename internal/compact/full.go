@@ -1,36 +1,52 @@
 package compact
 
-// FullBank stores the oscillator and diffuse fits once per recorded strike.
-// A transposed note needs its own gain and polarity for each layer.
-type FullBank [88][3]voice
+import "fmt"
 
-// DecodeFull combines the 52 native outer keys with the same shared
-// middle octaves used by the web player.
-func DecodeFull(data []byte, sound string) *FullBank {
-	outer, err := decodeForPlayback(data, sound)
-	if err != nil {
-		panic(err)
-	}
-	middle := webBanks[sound]()
-	var b FullBank
-	for i := range b {
-		note := 21 + i
-		if note >= MinNote && note <= MaxNote {
-			b[i] = middle[note-MinNote]
-			continue
-		}
-		row, ok := outer[note]
-		if !ok {
-			panic("incomplete native Compact bank: " + sound)
-		}
-		b[i] = row
-	}
-	return &b
+// NativeBank shares the measured layers while keeping per-instance state private.
+type NativeBank struct {
+	sound string
+	first int
+	rows  [][3]voice
 }
 
-// New gives each instance its own oscillator, pedal and noise state.
-func (b *FullBank) New(rate int) *Engine {
-	e := newEngine(rate, 21, 108)
-	e.useBank(b[:])
+// DecodeNative combines web keys with the outer 52 keys for acoustic pianos.
+// A nil middle uses the already cached embedded web fit.
+func DecodeNative(sound string, middleData, outerData []byte) (*NativeBank, error) {
+	var middle *bank
+	if load := webBanks[sound]; middleData == nil && load != nil {
+		middle = load()
+	} else {
+		var err error
+		middle, err = decodeWebBank(sound, middleData)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if sound == "rhodes" {
+		return &NativeBank{sound, MinNote, middle[:]}, nil
+	}
+	outer, err := decodeForPlayback(outerData, sound)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([][3]voice, 88)
+	for i := range rows {
+		n := 21 + i
+		if n >= MinNote && n <= MaxNote {
+			rows[i] = middle[n-MinNote]
+			continue
+		}
+		row, ok := outer[n]
+		if !ok {
+			return nil, fmt.Errorf("missing native Compact key %d for %s", n, sound)
+		}
+		rows[i] = row
+	}
+	return &NativeBank{sound, 21, rows}, nil
+}
+
+func (b *NativeBank) New(rate int) *Engine {
+	e := newEngine(rate, b.first, b.first+len(b.rows)-1)
+	e.useBank(b.sound, b.rows)
 	return e
 }

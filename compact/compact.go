@@ -2,27 +2,31 @@
 package compact
 
 import (
-	"embed"
 	"fmt"
 	"sync"
 
 	"github.com/cwbudde/algo-piano/internal/compact"
 )
 
-//go:embed banks/*.bin.gz
-var files embed.FS
-
-func loader(name string) func() *compact.FullBank {
-	return sync.OnceValue(func() *compact.FullBank {
-		data, err := files.ReadFile("banks/" + name + ".bin.gz")
+func loader(name string) func() (*compact.NativeBank, error) {
+	return sync.OnceValues(func() (*compact.NativeBank, error) {
+		middle, err := readBank(name, false)
 		if err != nil {
-			panic(err)
+			return nil, err
 		}
-		return compact.DecodeFull(data, name)
+		var outer []byte
+		if name != "rhodes" {
+			outer, err = readBank(name, true)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return compact.DecodeNative(name, middle, outer)
 	})
 }
 
-var banks = map[string]func() *compact.FullBank{
+var banks = map[string]func() (*compact.NativeBank, error){
+	"rhodes":       loader("rhodes"),
 	"steinway":     loader("steinway"),
 	"salamander":   loader("salamander"),
 	"kawai-grand":  loader("kawai-grand"),
@@ -30,7 +34,7 @@ var banks = map[string]func() *compact.FullBank{
 	"yamaha-c3":    loader("yamaha-c3"),
 }
 
-// Engine renders interleaved stereo from MIDI notes 21–108.
+// Engine renders interleaved stereo from MIDI notes 21–108, or 48–83 for Rhodes.
 type Engine = compact.Engine
 
 // New loads one instrument. Call it outside the audio thread.
@@ -39,5 +43,9 @@ func New(rate int, sound string) (*Engine, error) {
 	if !ok || rate < 32000 {
 		return nil, fmt.Errorf("invalid Compact sound %q or rate %d", sound, rate)
 	}
-	return load().New(rate), nil
+	bank, err := load()
+	if err != nil {
+		return nil, err
+	}
+	return bank.New(rate), nil
 }

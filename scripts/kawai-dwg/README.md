@@ -1,9 +1,9 @@
 # Kawai Grand DWG extended fit
 
-The [alternate 88-key bank](results/dwg-kawai-grand.json.gz) uses three
-waveguides per note. The [native bank](../steinway-physical/full-range/README.md#current-calibration)
-now uses 24 orders in the bass. The broader alternate remains experimental.
-Both fits use the same [VCSL player sustains and transpositions](../steinway-physical/full-range/README.md#kawai-grand-and-meta-upright)
+The [extended 88-key bank](results/dwg-kawai-grand.json.gz) is the
+[default Kawai Grand DWG fit](../steinway-physical/full-range/banks/dwg-kawai-grand.json.gz)
+for native and web playback. The web instrument uses its C3–B5 keys.
+The extended and original fits use the same [VCSL player sustains and transpositions](../steinway-physical/full-range/README.md#kawai-grand-and-meta-upright)
 at velocities 32, 80 and 127. The source recordings are CC0. The bank
 contains only synthesis coefficients.
 
@@ -92,8 +92,8 @@ load do not guarantee a callback deadline.
 The three 40-second recordings use the same Rachmaninoff performance,
 pedal events, 1.8 s post-render stereo room and −17.6 LUFS target.
 The comparison harness reproduced both existing MP3s byte for byte.
-The alternate decoded at −17.6 LUFS and −2.3 dBTP. Verification was
-numerical. No listening judgement was made.
+The alternate decoded at −17.6 LUFS and −2.3 dBTP. The listener preferred the
+alternate despite remaining imperfections, so we adopted it unchanged.
 
 ## Reproduce
 
@@ -121,7 +121,9 @@ STAGE=balance "$D/fit" "$SRC" "$D/balance" {78..83}
 VERIFY_BANK="$D/results/dwg-kawai-grand.json.gz" "$D/fit" "$SRC" "$D/verify" {21..108}
 ```
 
-For just the comparison, use the supplied bank. The harness requires
+For the original listening comparison and fitting baseline, use revision
+`8f7b69f`. In the current checkout, `dwg` and `alternate` load identical
+coefficients when using the supplied bank. The harness requires
 a sibling vst3go-piano checkout using this module, a C compiler and
 FFmpeg. VST3GO_PIANO can specify a different plugin checkout.
 The script refuses to replace a previous output directory.

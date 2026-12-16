@@ -6,7 +6,7 @@ package main
 // be compiled - let alone executed - on the host that runs `go test`. There is
 // also a js/wasm test that exercises real exported callbacks. What can be
 // checked, and what actually breaks in practice, is the *name contract* between
-// the two sides: main.go registers a set of globals with js.Global().Set, and
+// the two sides: main.go and download.go register a set of globals with js.Global().Set, and
 // web/main.js plus web/piano-worklet.js call those globals by name. A rename on
 // either side is silent - the browser only reports `wasmFoo is not defined` at
 // runtime, and only on the code path that happens to use it.
@@ -51,6 +51,8 @@ import (
 // happily agree on.
 var wasmExportContract = []string{
 	"wasmInit",
+	"wasmSetDynamics",
+	"wasmDynamicsCurve",
 	"wasmNoteOn",
 	"wasmKeyDown",
 	"wasmNoteOff",
@@ -61,6 +63,7 @@ var wasmExportContract = []string{
 	"wasmGetVoiceDefaults",
 	"wasmSetCompactParameter",
 	"wasmSetPhysicalParameter",
+	"wasmLoadBank",
 	"wasmLoadIR",
 	"wasmSetIRMix",
 	"wasmSetMasterGain",
@@ -235,6 +238,7 @@ func jsCalledWASMNames(t *testing.T) map[string]string {
 // client's call sites, and the pinned contract above ever disagree.
 func TestWASMExportContractMatchesWebClient(t *testing.T) {
 	exported := goExportedWASMNames(t, "main.go")
+	exported = append(exported, goExportedWASMNames(t, "download.go")...)
 	if len(exported) == 0 {
 		t.Fatalf("no js.Global().Set exports found in main.go; the extraction is broken, not the contract")
 	}

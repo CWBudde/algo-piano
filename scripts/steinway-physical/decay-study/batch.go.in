@@ -1,0 +1,53 @@
+// One entry per live group and possibly its independent retrigger tail.
+// All entries finish before the next sample can read a delay line.
+type axisBatch struct {
+	jobs    [176]*RingingStringGroup
+	vectors [176]*axisVector
+	n       int
+}
+
+func (q *axisBatch) flush() {
+	if q.n == 0 {
+		return
+	}
+	q.run()
+	for _, g := range q.jobs[:q.n] {
+		finishExchange(g, g.vec.input, true)
+	}
+	q.n = 0
+}
+
+// Use one representative string only until the first strike. Preserve
+// the sum of input times output weights for coherent unison motion.
+func (g *RingingStringGroup) enableProxy(age *int) {
+	if len(g.strings) != 3 || !g.strings[1].thiran || g.stringGain(1) == 0 {
+		return
+	}
+	g.age = age
+	for i := range g.strings {
+		w := g.stringGain(i)
+		g.scale += w * w
+	}
+	g.scale /= g.stringGain(1)
+}
+func (g *RingingStringGroup) proxy() bool { return g.age != nil && *g.age == 0 && !g.keyDown }
+func (g *RingingStringGroup) sympathetic(bridge float32) float32 {
+	s := g.strings[1]
+	pos := s.writePos + delayHeadroom
+	if pos >= len(s.delayLine) {
+		pos -= len(s.delayLine)
+	}
+	x := s.delayLine[pos]
+	y := s.phaseX + s.phaseA*(x-s.phaseY)
+	s.phaseX, s.phaseY = x, y
+	z := s.processDCBlock(s.processLoopLoss(s.processDispersion(y - g.stringGain(1)*bridge*y)))
+	if g.secondAxis != nil {
+		z -= g.exchangeFraction[1] * z
+	}
+	s.delayLine[s.writePos] = z
+	s.writePos++
+	if s.writePos == len(s.delayLine) {
+		s.writePos = 0
+	}
+	return g.scale * y
+}

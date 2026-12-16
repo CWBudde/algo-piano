@@ -66,7 +66,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=views-1" />
+    <link rel="stylesheet" href="styles.css?v=dynamics-1" />
   </head>
   <body>
     <main class="stage">
@@ -80,7 +80,7 @@
 
       <div class="play-strip">
         <label class="voice-choice" for="piano-sound">Sound
-          <select id="piano-sound" class="coupling-select">
+          <select disabled id="piano-sound" class="coupling-select">
             <option value="steinway" selected>Steinway B</option>
             <option value="yamaha-c3">Yamaha C3</option>
             <option value="salamander">Yamaha C5</option>
@@ -90,7 +90,7 @@
           </select>
         </label>
         <label class="voice-choice" for="string-model">Model
-          <select id="string-model" class="coupling-select">
+          <select disabled id="string-model" class="coupling-select">
             <option value="modal" selected>Modal</option>
             <option value="dwg">DWG</option>
             <option value="compact">Compact</option>
@@ -326,6 +326,37 @@
         </article>
       </section>
 
+      <details class="control-card" id="dynamics">
+        <summary>Dynamics</summary>
+        <div class="dynamics-layout">
+          <div class="control-stack">
+            <label for="dynamics-mode">Response for new strikes</label>
+            <select id="dynamics-mode" class="coupling-select" disabled>
+              <option value="original">Original</option>
+              <option value="normalized">Normalized</option>
+              <option value="measured">Measured</option>
+              <option value="custom">Custom</option>
+            </select>
+            <p class="control-caption" id="dynamics-description"></p>
+            <div class="control-stack" id="dynamics-controls" hidden></div>
+          </div>
+          <div class="control-stack">
+            <p class="control-hint" id="dynamics-prompt">Play a note to preview its velocity curve.</p>
+            <div class="control-stack" id="dynamics-preview" hidden>
+              <svg viewBox="0 0 360 142" role="img" aria-label="Strike level in dB relative to the standard maximum by MIDI velocity">
+                <path d="M40 12H348M40 72H348M40 132H348" stroke="var(--panel-border)" />
+                <text x="34" y="16"></text>
+                <text x="34" y="76"></text>
+                <text x="34" y="136"></text>
+                <polyline fill="none" stroke="var(--gold)" stroke-width="2" />
+                <circle r="4" fill="var(--gold-bright)" />
+              </svg>
+              <p class="control-caption">Level relative to the standard maximum (0 dB). Preview controls do not change playback.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
       <details class="control-card" id="compact-partial-panel" hidden>
         <summary>Partial levels</summary>
         <div class="partial-grid" id="partial-controls"></div>
@@ -361,6 +392,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=views-2" type="module"></script>
+    <script src="main.js?v=dynamics-1" type="module"></script>
   </body>
 </html>

@@ -41,8 +41,12 @@ func ParseModal(raw string, curve float64) (Modal, error) {
 			return s, err
 		}
 	}
-	if s.Modes < 24 || s.Modes > 144 || s.Curve < 0 || s.Curve > 1 || s.Treble < .25 || s.Treble > 3 {
-		return s, fmt.Errorf("invalid Rhodes modal settings")
-	}
 	return s, s.Validate()
+}
+
+func (s Modal) Validate() error {
+	if !(s.Modes >= 24 && s.Modes <= 144 && s.Curve >= 0 && s.Curve <= 1 && s.Treble >= .25 && s.Treble <= 3) {
+		return fmt.Errorf("invalid Rhodes modal settings")
+	}
+	return s.Settings.Validate()
 }

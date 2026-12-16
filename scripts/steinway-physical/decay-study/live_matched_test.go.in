@@ -1,0 +1,96 @@
+package piano
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+)
+
+// Compare processing modes on identical musical blocks, rotating the order
+// to distribute scheduling and cache effects. This is a throughput check.
+func TestMatchedLive(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	d := os.Getenv("D")
+	raw, e := os.ReadFile(filepath.Join(d, "events.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	var events []liveEvent
+	if err := json.Unmarshal(raw, &events); err != nil {
+		t.Fatal(err)
+	}
+	modes := []string{"indexed", "fused", "simd", "gate", "both"}
+	pp := make([]*Piano, len(modes))
+	for i, mode := range modes {
+		pp[i] = keyboard(t, 48000, "refined")
+		setCPU(pp[i], mode)
+	}
+	var buf [5][256]float32
+	var ns [5]int64
+	var over [5]int
+	var signal, diff float64
+	runtime.GC()
+	fmt.Println("second,mode,mean_ms,over_budget,groups,awake")
+	for b := range 12 * 375 {
+		k := 0
+		for k < len(events) && events[k].Time < float64(b+1)/375 {
+			k++
+		}
+		for j := range pp {
+			i := (j + b) % len(pp)
+			p := pp[i]
+			start := time.Now()
+			for _, ev := range events[:k] {
+				switch ev.Type {
+				case 144:
+					p.NoteOn(ev.Key, ev.Value)
+				case 128:
+					p.NoteOff(ev.Key)
+				case 176:
+					p.SetSustainPedal(ev.Value >= 64)
+				}
+			}
+			p.ProcessInto(buf[i][:])
+			elapsed := time.Since(start).Nanoseconds()
+			ns[i] += elapsed
+			if elapsed > 2666666 {
+				over[i]++
+			}
+		}
+		for j, v := range buf[0] {
+			if v != buf[1][j] || v != buf[2][j] || buf[3][j] != buf[4][j] {
+				t.Fatalf("divergent kernel %d", b)
+			}
+			x := float64(v)
+			y := x - float64(buf[4][j])
+			signal += x * x
+			diff += y * y
+		}
+		events = events[k:]
+		if (b+1)%375 == 0 {
+			for i, p := range pp {
+				sb := p.ringing.bank
+				awake := 0
+				for _, n := range sb.activeNotes {
+					g := sb.groups[n]
+					if g.secondAxis != nil && (!g.cpuGate || g.axisLive) {
+						awake++
+					}
+				}
+				fmt.Printf("%d,%s,%.5f,%d,%d,%d\n", b/375, modes[i], float64(ns[i])/375e6, over[i], len(sb.activeNotes), awake)
+				ns[i] = 0
+				over[i] = 0
+			}
+		}
+	}
+	if !(signal > 0 && diff < signal*1e-8) {
+		t.Errorf("difference exceeds -80 dB")
+	}
+	t.Logf("relative RMS %.3f dB", 10*math.Log10(diff/signal))
+}

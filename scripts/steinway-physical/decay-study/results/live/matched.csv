@@ -1,0 +1,6 @@
+mode,blocks,mean_ms,over_budget,awake_at_1s,awake_at_12s
+indexed,4500,3.27508,4180,45,45
+fused,4500,3.13086,3743,45,45
+simd,4500,3.0616,3469,45,45
+gate,4500,2.92347,2968,7,31
+both,4500,2.81307,2414,7,31

@@ -68,6 +68,10 @@ func (h *HammerExciter) SetSoftPedal(down bool) {
 }
 
 func (h *HammerExciter) Trigger(note int, velocity int) {
+	h.trigger(note, velocity, 1)
+}
+
+func (h *HammerExciter) trigger(note, velocity int, gain float64) {
 	if note < 0 || note > 127 {
 		return
 	}
@@ -114,7 +118,7 @@ func (h *HammerExciter) Trigger(note int, velocity int) {
 	}
 
 	if h.params != nil && h.params.fit != nil && h.params.fit[note] != nil {
-		strike.prepareFit(h, velocity)
+		strike.prepareFit(h, velocity, gain)
 	}
 	// Initialize attack noise burst if enabled.
 	if h.params != nil && h.params.AttackNoiseLevel > 0 && h.params.AttackNoiseDurationMs > 0 {
@@ -128,7 +132,7 @@ func (h *HammerExciter) Trigger(note int, velocity int) {
 		}
 		// Exponential decay: reach -60 dB at end of burst.
 		strike.noiseRemaining = noiseSamples
-		strike.noiseLevel = h.params.AttackNoiseLevel * (float32(velocity) / 127.0)
+		strike.noiseLevel = h.params.AttackNoiseLevel * (float32(velocity) / 127.0) * float32(gain)
 		strike.noiseDecay = expDecayPerSample(60.0, noiseSamples)
 
 		// One-pole lowpass for spectral coloring.

@@ -11,6 +11,7 @@ working directory. Use `out/pianolab --help` or append `--help` to a command.
 out/pianolab render midi rhodes web/prelude.mid --out out/performance.mp3
 out/pianolab render note rhodes --note A3 --velocity 100 --out out/a3.wav
 out/pianolab render demo vibraphone-hard --out out/vibes.mp3
+out/pianolab render demo steinway --model modal --dynamics measured
 out/pianolab render demo steinway --model dwg --out out/steinway-dwg.flac
 out/pianolab render demo meta-upright --model compact --normalize=false --out out/meta.wav
 ```
@@ -19,6 +20,11 @@ out/pianolab render demo meta-upright --model compact --normalize=false --out ou
 |---|---|
 | `rhodes`, `glockenspiel`, `vibraphone-hard`, `vibraphone-soft`, measured `.json.gz` file | Measured Modal |
 | `steinway`, `salamander`, `yamaha-c3`, `kawai-grand`, `meta-upright` | `modal` (default), `dwg`, `compact` |
+
+Acoustic piano renders accept `--dynamics original` (default), `normalized`
+or `measured`. This changes the [response to each strike](../../web/README.md#dynamics).
+The separate `--normalize` flag adjusts the gain of the finished recording.
+Non-default dynamics get distinct output names for comparison and reuse.
 
 A note is a dry held strike for six seconds by default. Change its length with
 `--duration`. Pitches accept MIDI 21–108 or A0–C8 (middle C is C4).

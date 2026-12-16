@@ -8,6 +8,7 @@ import (
 	"math"
 
 	"github.com/cwbudde/algo-piano/compact"
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 	"github.com/cwbudde/algo-piano/piano"
 )
@@ -23,11 +24,20 @@ type Instrument struct {
 }
 
 type player interface {
+	SetDynamics(dynamics.Settings) error
 	NoteOn(int, int)
 	NoteOff(int)
 	Reset()
 	SetSustainPedal(bool)
 	ProcessInto([]float32)
+}
+
+// SetDynamics applies a velocity response to future fitted piano strikes.
+func (inst *Instrument) SetDynamics(s dynamics.Settings) error {
+	if inst.native == nil {
+		return fmt.Errorf("dynamics settings require a fitted acoustic piano")
+	}
+	return inst.native.SetDynamics(s)
 }
 
 type compactPlayer struct{ *compact.Engine }

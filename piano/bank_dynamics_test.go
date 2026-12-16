@@ -20,6 +20,10 @@ func TestBassOrderCoverage(t *testing.T) {
 			want := 0
 			if n < 48 {
 				want = 12
+				// The listening-selected Kawai fit uses 48 orders on these keys.
+				if sound == "kawai-grand" && (n <= 31 || (n >= 38 && n <= 40) || n == 43 || n == 46) {
+					want = 36
+				}
 			}
 			if len(v.ExtraHz) != want {
 				t.Fatalf("%s key %d: extra orders %d, want %d", sound, n, len(v.ExtraHz), want)

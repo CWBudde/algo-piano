@@ -1,47 +1,14 @@
 package compact
 
 import (
-	_ "embed"
 	"math"
 	"math/rand/v2"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/modalnoise"
 )
 
 type bank [MaxNote - MinNote + 1][3]voice
-
-// Web banks cover MIDI 48–83. Native builds share these same rows.
-// See web/README.md for recording credits.
-var (
-	//go:embed steinway.bin.gz
-	steinwayData []byte
-	//go:embed salamander.bin.gz
-	salamanderData []byte
-	//go:embed kawai-grand.bin.gz
-	kawaiData []byte
-	//go:embed meta-upright.bin.gz
-	metaData []byte
-	//go:embed yamaha-c3.bin.gz
-	headroomData []byte
-	//go:embed rhodes.bin.gz
-	rhodesData []byte
-
-	steinway   = binaryWebBank("steinway", steinwayData)
-	salamander = binaryWebBank("salamander", salamanderData)
-	rhodes     = binaryWebBank("rhodes", rhodesData)
-)
-
-var webBanks = map[string]func() *bank{
-	"steinway":     steinway,
-	"salamander":   salamander,
-	"rhodes":       rhodes,
-	"kawai-grand":  binaryWebBank("kawai-grand", kawaiData),
-	"meta-upright": binaryWebBank("meta-upright", metaData),
-	"yamaha-c3":    binaryWebBank("yamaha-c3", headroomData),
-}
-
-// Preload decodes the fitted banks before the first user gesture.
-func Preload() { steinway(); salamander(); fitted() }
 
 // Select switches fitted voices and returns false for other model names.
 func (e *Engine) Select(name string) bool {
@@ -59,11 +26,12 @@ func (e *Engine) Select(name string) bool {
 	if (e.bank == nil && next == nil) || (next != nil && e.bank != nil && &e.bank[0] == &next[0]) {
 		return true
 	}
-	e.useBank(next)
+	e.useBank(name, next)
 	return true
 }
 
-func (e *Engine) useBank(next [][3]voice) {
+func (e *Engine) useBank(name string, next [][3]voice) {
+	e.Response = dynamics.New(name, "compact")
 	e.Reset()
 	e.bank = next
 	widest := count

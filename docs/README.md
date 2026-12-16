@@ -47,8 +47,9 @@ pitch substitutions, fitting methods and results. Their scores use different
 measurements and cannot be ranked against one another.
 
 [Current calibration](../scripts/steinway-physical/full-range/README.md#current-calibration)
-uses measured key balance for Meta Upright in Modal and DWG. All five
-native DWG pianos use 24 excitation orders on A0–B2.
+uses measured key balance for Meta Upright in Modal and DWG. On A0–B2,
+the [extended Kawai Grand DWG fit](../scripts/kawai-dwg/README.md) uses
+24 or 48 excitation orders per key. The other four pianos use 24.
 
 The [chord experiments](chords.md) tested whether fits made from single
 notes also work together. Restoring the recorded loudness balance helped

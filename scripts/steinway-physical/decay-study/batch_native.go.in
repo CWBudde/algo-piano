@@ -1,0 +1,24 @@
+// Interleave two independent four-lane chains without packing their state.
+func (q *axisBatch) run() {
+	j := 0
+	for ; j+1 < q.n; j += 2 {
+		v, w := q.vectors[j], q.vectors[j+1]
+		a, b, z := archsimd.LoadFloat32x4(&v.a), archsimd.LoadFloat32x4(&v.b), archsimd.LoadFloat32x4(&v.input)
+		c, d, u := archsimd.LoadFloat32x4(&w.a), archsimd.LoadFloat32x4(&w.b), archsimd.LoadFloat32x4(&w.input)
+		for i := range v.x {
+			y := b.Mul(z).Add(archsimd.LoadFloat32x4(&v.x[i]))
+			t := d.Mul(u).Add(archsimd.LoadFloat32x4(&w.x[i]))
+			archsimd.LoadFloat32x4(&v.y[i]).Add(a.Mul(z.Sub(y))).Store(&v.x[i])
+			archsimd.LoadFloat32x4(&w.y[i]).Add(c.Mul(u.Sub(t))).Store(&w.x[i])
+			z.Sub(b.Mul(y)).Store(&v.y[i])
+			u.Sub(d.Mul(t)).Store(&w.y[i])
+			z, u = y, t
+		}
+		z.Store(&v.input)
+		u.Store(&w.input)
+	}
+	if j < q.n {
+		v := q.vectors[j]
+		v.disperse(&v.input)
+	}
+}

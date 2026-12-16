@@ -4,18 +4,13 @@ package physicalfit
 
 import (
 	"compress/gzip"
-	"embed"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"slices"
 	"sync"
-
-	"github.com/cwbudde/algo-piano/scripts/steinway-physical/full-range"
 )
-
-//go:embed dwg-rhodes.json.gz dwg.json.gz modal.json.gz dwg-salamander.json.gz modal-salamander.json.gz
-var files embed.FS
 
 type Pole struct {
 	Hz, Rate float64
@@ -54,16 +49,6 @@ type instrument struct{ model, sound string }
 type bankSet map[instrument]func() (notes, error)
 type opener func(string) (fs.File, error)
 
-var banks = newBanks(openWeb, 48, 83)
-
-func openWeb(name string) (fs.File, error) {
-	f, err := files.Open(name)
-	if err != nil {
-		return fullrange.OpenShared(name)
-	}
-	return f, nil
-}
-
 func newBanks(open opener, first, last int) bankSet {
 	loader := func(model, name string) func() (notes, error) {
 		return sync.OnceValues(func() (notes, error) { return read(open, model, name, first, last) })
@@ -92,14 +77,23 @@ func read(open opener, model, name string, first, last int) (notes, error) {
 		return nil, err
 	}
 	defer func() { _ = file.Close() }()
+	return decode(file, model, name, first, last)
+}
+
+func decode(file io.Reader, model, name string, first, last int) (notes, error) {
 	z, err := gzip.NewReader(file)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = z.Close() }()
 	var b notes
-	if err = json.NewDecoder(z).Decode(&b); err != nil {
+	decoder := json.NewDecoder(z)
+	if err = decoder.Decode(&b); err != nil {
 		return nil, err
+	}
+	// Read through the gzip trailer before caching a downloaded fit.
+	if err = decoder.Decode(new(any)); err != io.EOF {
+		return nil, fmt.Errorf("invalid end of %s fit: %v", name, err)
 	}
 	for n := range b {
 		if n < first || n > last {

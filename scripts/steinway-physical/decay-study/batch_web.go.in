@@ -1,0 +1,9 @@
+//go:wasmimport piano batch
+func batchWASM(list unsafe.Pointer, count uint32)
+
+func (q *axisBatch) run() {
+	// Go wasm pointers occupy eight bytes, the kernel reads their low word.
+	var _ [8]byte = [unsafe.Sizeof(q.vectors[0])]byte{}
+	var _ [224]byte = [unsafe.Offsetof(axisVector{}.input)]byte{}
+	batchWASM(unsafe.Pointer(&q.vectors[0]), uint32(q.n))
+}

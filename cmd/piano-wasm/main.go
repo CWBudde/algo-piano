@@ -5,17 +5,16 @@ package main
 import (
 	"math"
 	"strings"
-	"sync"
 	"syscall/js"
 	"unsafe"
 
 	"github.com/cwbudde/algo-dsp/dsp/effects/dynamics"
 	"github.com/cwbudde/algo-dsp/dsp/effects/reverb"
+	strike "github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/compact"
 	"github.com/cwbudde/algo-piano/internal/measured"
 	"github.com/cwbudde/algo-piano/internal/webvoice"
 	"github.com/cwbudde/algo-piano/piano"
-	"github.com/cwbudde/algo-piano/scripts"
 )
 
 var (
@@ -23,7 +22,6 @@ var (
 	tone          physicalTone
 	globalPiano   *piano.Piano
 	rhodes        *measured.Live
-	loadRhodes    = sync.OnceValues(func() (*measured.Bank, error) { return measured.DecodeBank(scripts.Rhodes) })
 	compactPiano  *compact.Engine
 	compactActive bool
 	outputBuffer  []float32
@@ -42,13 +40,15 @@ const (
 )
 
 func main() {
-	compact.Preload()
+	registerBankLoader()
 	registerExports()
 	println("WASM piano module loaded")
 	select {}
 }
 
 func registerExports() {
+	js.Global().Set("wasmSetDynamics", js.FuncOf(wasmSetDynamics))
+	js.Global().Set("wasmDynamicsCurve", js.FuncOf(wasmDynamicsCurve))
 	js.Global().Set("wasmInit", js.FuncOf(wasmInit))
 	js.Global().Set("wasmNoteOn", js.FuncOf(wasmNoteOn))
 	js.Global().Set("wasmKeyDown", js.FuncOf(wasmKeyDown))
@@ -525,4 +525,46 @@ func wasmGetMemoryBuffer(this js.Value, args []js.Value) interface{} {
 		return js.Null()
 	}
 	return mem.Get("buffer")
+}
+
+func activeResponse() *strike.Response {
+	switch {
+	case compactActive && compactPiano != nil:
+		return &compactPiano.Response
+	case rhodes != nil:
+		return &rhodes.Response
+	case globalPiano != nil:
+		return &globalPiano.Response
+	default:
+		return nil
+	}
+}
+
+func wasmSetDynamics(_ js.Value, args []js.Value) any {
+	r := activeResponse()
+	if r == nil || len(args) != 6 || args[0].Type() != js.TypeString {
+		return false
+	}
+	for _, a := range args[1:] {
+		if a.Type() != js.TypeNumber {
+			return false
+		}
+	}
+	return r.SetDynamics(strike.Settings{Mode: args[0].String(), Range: args[1].Float(), Individuality: args[2].Float(), Sensitivity: args[3].Float(), Timbre: args[4].Float(), Tilt: args[5].Float()}) == nil
+}
+
+func wasmDynamicsCurve(_ js.Value, args []js.Value) any {
+	r := activeResponse()
+	if r == nil || len(args) != 1 || args[0].Type() != js.TypeNumber {
+		return nil
+	}
+	n := args[0].Int()
+	if n < 21 || n > 108 {
+		return nil
+	}
+	values := make([]any, 127)
+	for i := range values {
+		values[i] = r.DynamicsDB(n, i+1)
+	}
+	return values
 }

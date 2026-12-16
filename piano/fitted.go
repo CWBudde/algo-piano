@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/cmplx"
 
+	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 )
 
@@ -62,7 +63,9 @@ func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound strin
 	default:
 		return nil, fmt.Errorf("unknown fitted bridge %q", cfg.BridgeMode)
 	}
-	return NewPiano(rate, voices, &cfg), nil
+	engine := NewPiano(rate, voices, &cfg)
+	engine.Response = dynamics.New(sound, string(cfg.StringModel))
+	return engine, nil
 }
 
 func (sb *StringBank) calibrate(p *Params) {
@@ -165,7 +168,7 @@ func strikeAdjustment(v *physicalfit.Note, vel int, sr float64) float64 {
 	return 1
 }
 
-func (ev *hammerStrike) prepareFit(h *HammerExciter, vel int) {
+func (ev *hammerStrike) prepareFit(h *HammerExciter, vel int, gain float64) {
 	v := h.params.fit[ev.note]
 	sr := float64(h.sampleRate)
 	hammer := ev.hammer
@@ -194,6 +197,12 @@ func (ev *hammerStrike) prepareFit(h *HammerExciter, vel int) {
 		return pulse
 	}
 	pulse := makePulse(hammer, duration*float64(h.params.HammerContactTimeScale))
+	// Apply dynamics after hammer normalization, leaving the reference pulse intact.
+	if gain != 1 {
+		for i := range pulse {
+			pulse[i] *= float32(gain)
+		}
+	}
 	if len(pulse) == 0 {
 		return
 	}
