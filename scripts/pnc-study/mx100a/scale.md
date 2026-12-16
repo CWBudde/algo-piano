@@ -73,11 +73,11 @@ limited resolution of short decays add uncertainty in the treble. These
 are exploratory comparisons against the same estimators on held-out
 recordings, without independent ground truth for B.
 
-Use Python with NumPy and SciPy and the prepared source tree D described
+Use the prepared source tree D described
 in [the reproduction notes](README.md#playback-checks-and-reproduction).
 The script reads the adjacent source manifest and prints measurements
 and fold errors. It requires no synth build or bank output.
 
 ```bash
-python3 scripts/pnc-study/mx100a/scale_study.py "$D"
+go run ./cmd/studies mx100a scale "$D"
 ```

@@ -35,16 +35,17 @@ All [54 release tests](release.csv) passed for the original, SIMD and combined b
 
 ## Reproduction
 
-Run from the repository root on amd64 with Go 1.26 SIMD support, Python with NumPy and SciPy, and a fresh scratch directory. The study uses only the saved fit parameters.
+Run from the repository root on amd64 with Go 1.26 SIMD support and a fresh scratch directory. The study uses only the saved fit parameters.
 
 ```sh
 set -e
 export S=scripts/steinway-physical/decay-study
 export D=$(mktemp -d "$HOME/.cache/dwg-cpu.XXXXXXXX")
-export GOTMPDIR="$D" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=3
+export GOTMPDIR="$D" GOMAXPROCS=3
 export GOFLAGS=-ldflags=-s GOEXPERIMENT=simd
-PYTHONPATH="$S:${PYTHONPATH:-}" python3 -c 'from pathlib import Path; import os,axis; axis.build(Path(os.environ["D"]),variable=True)'
-python3 "$S/cpu_overlay.py"
+. scripts/studies.sh "$D"
+"$STUDIES" decay axis "$D" variable
+"$STUDIES" decay cpu-overlay "$D"
 for mode in keyboard cpu; do
   go test -c -tags asm -overlay="$D/$mode.json" -o "$D/$mode.test" ./piano
   "$D/$mode.test" -test.run '^TestCPUHeld$' -test.parallel 3 -test.v > "$D/$mode-held.log"
@@ -56,7 +57,7 @@ for mode in simd both; do
   ONLY=refined CPU_MODE="$mode" "$D/cpu.test" -test.run '^TestKeyboardRelease$' -test.parallel 2 -test.v > "$D/$mode.pedal"
 done
 bash "$S/cpu_bench.sh"
-python3 "$S/cpu_report.py"
+"$STUDIES" decay cpu-report "$D"
 ```
 
-The report script compares the original and optimized hashes and writes the CSVs under the scratch metrics directory.
+The report step compares the original and optimized hashes and writes the CSVs under the scratch metrics directory.

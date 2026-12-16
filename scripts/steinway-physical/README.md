@@ -103,12 +103,13 @@ Extract the snapshot into a separate directory so the current checkout
 stays untouched.
 
 ```sh
+export S="$PWD/scripts/steinway-physical"
 snapshot="$(mktemp -d "$HOME/.cache/steinway-source.XXXXXXXX")"
 git archive e3c02ff | tar -x -C "$snapshot"
 cd "$snapshot"
 ```
 
-Run from that source root with Python 3 and the module's Go toolchain.
+Run from that source root with the module's Go toolchain.
 Use a fresh directory under the home cache. The staging script expects
 the web study's mono PCM16 48 kHz WAVs with 44-byte headers under
 ~/.cache/pianojudge, with octave/ for the low 12 keys, and corresponding
@@ -119,9 +120,9 @@ temporary remote files were removed after copying results back.
 
 ```sh
 export D="$(mktemp -d "$HOME/.cache/steinway-study.XXXXXXXX")"
-S=scripts/steinway-physical
+. "$S/../studies.sh" "$D"
 bash "$S/build.sh"
-python3 "$S/data.py"
+"$STUDIES" physical steinway-input "$D"
 ln -s ../src "$D/modal/src"
 
 "$D/seed/study" seed
@@ -145,8 +146,8 @@ NEWONLY=1 "$D/study" demo
 )
 "$D/study" eval raw modal/eval > "$D/modal144.csv"
 "$D/modal/study" tail modal modal/aligned > "$D/modal-tail.csv"
-python3 "$S/tests.py"
-(cd "$D/modal" && python3 "$OLDPWD/$S/modal/verify.py")
+"$STUDIES" physical test "$D"
+"$STUDIES" physical verify-modal "$D/modal"
 ```
 
 The two engine builds must use separate overlays. The seed build keeps
@@ -175,7 +176,7 @@ resampling back to 48 kHz. The staged names start with I because the
 original binaries use fixed filenames. Use a fresh D for Yamaha.
 
 For replay, build the three binaries from the e3c02ff snapshot as above.
-Use the current yamaha.py in place of data.py, then run seed, loops and
+Use the yamaha-input step in place of steinway-input, then run seed, loops and
 spatial as above. These preparation steps were done locally. The remaining
 fits and velocity sweeps ran on the 80-CPU server. Run the following in
 the study directory with D set to its absolute path and the two binaries
@@ -211,7 +212,7 @@ done
 
 Omit the five-second tail analysis because the C6 source lasts four
 seconds. From the current checkout with D pointing to the parent study
-directory, run `python3 scripts/steinway-physical/pack-yamaha.py`.
+directory, run `go run ./cmd/studies physical pack-yamaha "$D"`.
 It selects a complete key including all three layers, requiring strictly
 increasing attack RMS at 44.1 and 48 kHz. It minimizes the DWG loss
 objective on all 4096-sample evaluation frames, averaged over the three

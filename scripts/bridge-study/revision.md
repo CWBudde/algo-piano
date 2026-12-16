@@ -96,6 +96,7 @@ Keep raw files for the two revisions in separate directories.
 
 ```sh
 d=$(mktemp -d)
+. scripts/studies.sh "$d"
 mkdir "$d/audio" "$d/fresh" "$d/original" "$d/src"
 git archive 96ff263 | tar -x -C "$d/src"
 cp piano/board_audit_test.go "$d/src/piano/"
@@ -103,8 +104,8 @@ cp piano/board_audit_test.go "$d/src/piano/"
 PIANO_BOARD_LISTEN="$d/audio" PIANO_BOARD_AUDIT="$d/fresh" \
 PIANO_BOARD_OCTAVES=1 PIANO_BOARD_STRESS=1 \
   go test ./piano -parallel 3 -run '^TestBoard(Examples|OctaveClips|Audit|Octaves|Pedal)$' -v
-python3 scripts/bridge-study/score.py "$d/fresh" "$steinway" "$c5" "$kawai" "$meta" "$c3"
-python3 scripts/bridge-study/listen.py "$d/audio" out/bridge-study/revised "$d/original"
+"$STUDIES" bridge score "$d/fresh" "$steinway" "$c5" "$kawai" "$meta" "$c3"
+"$STUDIES" bridge listen "$d/audio" out/bridge-study/revised "$d/original"
 ```
 
 To measure the baseline, run the audit and octave sweep in the extracted

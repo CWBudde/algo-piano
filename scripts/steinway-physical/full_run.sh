@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Run from the scratch root containing study, modal/study and seed/study.
+# Run from the scratch root containing study, modal/study and seed/study, with
+# the study tool in STUDIES. LOCAL=1 fits all keys of prepared recordings.
 set -eu
+: "${STUDIES:?path of the study tool}"
+if [[ ${LOCAL:-0} == 1 ]]; then scope=(-local); else scope=(); fi
 root=$PWD
 bank=${1:?expected I or S}
 model=${2:?expected fitting stage}
@@ -11,7 +14,7 @@ export GOMAXPROCS=${GOMAXPROCS:-36}
 case "$model" in
  prepare)
     mkdir -p "$D"
-    python3 full_input.py "$bank" --workers 8 > "$D/sources.log"
+    if ((${#scope[@]} == 0)); then "$STUDIES" physical input "$bank" 8 > "$D/sources.log"; fi
     ./seed/study seed > "$D/seed.log"
     ./study loops > "$D/loops.log"
     ./study spatial loops dwg > "$D/spatial.log"
@@ -45,7 +48,7 @@ case "$model" in
     run="$D/polish"
     mkdir "$run"
     ln -s ../src "$run/src"
-    python3 "$(dirname "$0")/full_pack.py" "$bank" polish
+    "$STUDIES" physical pack "${scope[@]}" "$bank" polish
     D="$run" ./polish/modal/study polish > "$run/polish.log"
     D="$run" ALIGNED=1 ./modal/study render
     ./study eval raw polish/eval > "$run/metrics.csv"
@@ -56,10 +59,10 @@ case "$model" in
     run="$D/$model"
     mkdir "$run"
     ln -s ../src "$run/src"
-    python3 "$(dirname "$0")/full_pack.py" "$bank" "$model"
+    "$STUDIES" physical pack "${scope[@]}" "$bank" "$model"
     export FIRST=84
     if [[ $model == resonance ]]; then
-        python3 "$(dirname "$0")/full_seed.py" "$bank"
+        "$STUDIES" physical resonance-seed "$bank"
         D="$run" ./force/study spatial seed dwg > "$run/spatial.log"
     fi
     D="$run" ./attack/study loss > "$run/loss.log"
@@ -71,7 +74,7 @@ case "$model" in
     run="$D/force"
     mkdir "$run"
     ln -s ../src "$run/src"
-    python3 "$(dirname "$0")/full_pack.py" "$bank"
+    "$STUDIES" physical pack "${scope[@]}" "$bank"
     D="$run" ./force/study spatial start final > "$run/spatial.log"
     D="$run" ./study eval dwg final > "$run/metrics.csv"
     D="$run" ./study sweep > "$run/sweep.log"

@@ -35,28 +35,27 @@ repeatability analysis compares different isolated recordings on the same key.
 
 ## Run
 
-Use Bash, Go 1.26, Python 3.12 with NumPy 2.3.5 and SciPy 1.18.1, a little-endian
-machine and an empty cache on the system drive. Run from this directory.
+Use Bash, Go 1.26, a little-endian machine and an empty cache on the system drive. Run from this directory.
 The archive is about 898 MB. The published checksum is checked before decoding
 the array data through restricted stand-ins. Only use the named release.
 
 ```bash
 export D=$(mktemp -d "$HOME/.cache/pnc.XXXXXXXX")
-export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+. ../studies.sh "$D"
 curl -fsSL 'https://zenodo.org/records/7620389/files/PianoNotesCollections.zip?download=1' -o "$D/collection.zip"
-python3 extract.py "$D"
-python3 prepare.py "$D"
-python3 -m unittest test_alignment
-python3 triads.py "$D"
-python3 windows.py "$D"
-python3 repeats.py "$D"
+"$STUDIES" pnc extract "$D"
+"$STUDIES" pnc prepare "$D"
+go test ../../internal/study/pnc
+"$STUDIES" pnc triads "$D"
+"$STUDIES" pnc windows "$D"
+"$STUDIES" pnc repeats "$D"
 bash bootstrap.sh
 nice bash fit.sh
 bash playback.sh
-python3 evaluate.py "$D"
-python3 verify.py "$D"
-python3 summarize.py "$D"
-python3 listen.py "$D"
+"$STUDIES" pnc evaluate "$D"
+"$STUDIES" pnc verify "$D"
+"$STUDIES" pnc summarize "$D"
+"$STUDIES" pnc listen "$D"
 ```
 
 The bootstrap reconstructs the [full-range study](../steinway-physical/full-range/README.md)

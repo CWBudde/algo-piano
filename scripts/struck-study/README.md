@@ -22,7 +22,7 @@ just prelude path/to/instrument.json.gz out/instrument-listening.mp3
 
 The shortcut builds [PianoLab](../../cmd/pianolab/README.md) with Go.
 The MP3 export needs FFmpeg with libmp3lame and the fd protocol.
-No fitting, network, NumPy, sample library or study cache is required.
+No fitting, network, sample library or study cache is required.
 The renderer uses the [full-keyboard score](../kawai-dwg/listen/prelude.txt)
 (302 attacks on 43 pitches, MIDI 25–83), pedal events, and the same
 [stereo room](../../internal/lab/export/room.go) as the piano comparisons.
@@ -132,31 +132,30 @@ at 119.5. Both default to zero. The test compares curve 0 and 1 with gain
 zero. This is a note-on approximation of velocity-dependent timbre.
 It cannot generate new pickup distortion products during a note.
 
-With D set to the study cache and NumPy available, render a strike to stdout.
+With D set to the study cache, render a strike to stdout.
 The keys are 45, 55 and 65. The output is level matched for timbre comparison.
 
 ```sh
-python3 scripts/struck-study/rhodes.py 55 110 --modes 64 --bark 1 --bark-db 3 | ffplay -nodisp -autoexit -i -
+go run ./cmd/studies struck rhodes -modes 64 -bark 1 -bark-db 3 "$D" 55 110 | ffplay -nodisp -autoexit -i -
 ```
 
 ## Reproduction
 
-Run from the repo root with Go, Python 3, NumPy, curl and FFmpeg.
-The Python matrix driver now calls PianoLab for each joint fit. It retains
+Run from the repo root with Go, curl and FFmpeg.
+The matrix driver calls PianoLab for each joint fit. It retains
 the original study file layout for the plots and listening comparisons.
 
 ```sh
 export D="$(mktemp -d "$HOME/.cache/struck-study.XXXXXXXX")"
-export PYTHONDONTWRITEBYTECODE=1
-S=scripts/struck-study
+. scripts/studies.sh "$D"
 curl -fsSL https://codeload.github.com/sfzinstruments/jlearman.jRhodes3d/tar.gz/refs/heads/master |
   tar -xz -C "$D" --wildcards '*/jRhodes3d-mono/*' '*/jRhodes3d-mono-no-xfade.sfz' '*/LICENSE'
-python3 "$S/fit.py"
-python3 "$S/metals.py" --fetch
-python3 "$S/metals.py"
-python3 "$S/evaluate.py"
-python3 "$S/report.py"
-python3 "$S/verify.py"
+"$STUDIES" struck fit "$D"
+"$STUDIES" struck metals "$D" fetch
+"$STUDIES" struck metals "$D"
+"$STUDIES" struck evaluate "$D"
+"$STUDIES" struck report "$D"
+"$STUDIES" struck verify "$D"
 ```
 
 Open `$D/listen/index.html` locally. Banks, recordings and WAVs live in
@@ -176,11 +175,11 @@ DWG uses velocity anchors 32, 80 and 127 and the standard DWG level curve.
 Changes in brightness come from the fitted layers. The Modal bark curve
 is specific to Modal.
 
-Run from the repository root with Go, Python with NumPy, and FFmpeg.
+Run from the repository root with Go and FFmpeg.
 Supply the directory containing the mono FLAC files and an unused output path.
 
 ```sh
-python3 scripts/struck-study/dwg.py /path/to/jRhodes3d-mono ~/.cache/dwg-rhodes.json.gz
+go run ./cmd/studies struck dwg /path/to/jRhodes3d-mono ~/.cache/dwg-rhodes.json.gz
 ```
 
 On the 108 training strikes at 48 kHz, mean relative magnitude error

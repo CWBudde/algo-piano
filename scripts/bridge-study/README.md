@@ -109,12 +109,13 @@ pure Go. Measurements are hardware and load dependent.
 
 ## Reproduce from the repository root
 
-Use fresh temporary directories and NumPy. Pass prepared recording
+Use fresh temporary directories. Pass prepared recording
 directories in Steinway, Salamander, Kawai, Meta, Yamaha C3 order. Each
 uses I followed by MIDI key, dash, layer 0–2 and .wav.
 
 ```sh
 d=$(mktemp -d)
+. scripts/studies.sh "$d"
 mkdir "$d/fit" "$d/validation" "$d/audio"
 go test ./piano -run TestPassive -v
 go test -tags purego ./piano -run TestPassive
@@ -123,9 +124,9 @@ PIANO_BOARD_DIR="$d/fit" PIANO_BOARD_VALIDATE="$d/validation" \
 PIANO_BOARD_STRESS=1 PIANO_BOARD_LISTEN="$d/audio" \
   go test ./piano -run '^TestBoard(Study|Validation|Pedal|Examples)$' -parallel 4 -v
 for set in fit validation; do
-  python3 scripts/bridge-study/score.py "$d/$set" "$steinway" "$c5" "$kawai" "$meta" "$c3"
+  "$STUDIES" bridge score "$d/$set" "$steinway" "$c5" "$kawai" "$meta" "$c3"
 done
-python3 scripts/bridge-study/listen.py "$d/audio" out/bridge-study
+"$STUDIES" bridge listen "$d/audio" out/bridge-study
 ```
 
 Open out/bridge-study/index.html for dry mono comparisons. Matching

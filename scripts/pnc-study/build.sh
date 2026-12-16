@@ -2,6 +2,7 @@
 # Reuse the frozen full-range solver overlays, never the active engine checkout.
 set -eu
 : "${D:?set cache directory}" "${SOLVERS:?set full-range solver overlay directory}"
+. "$(dirname "$0")/../studies.sh" "$D"
 cd "${SOURCE:?set frozen solver source directory}"
 for path in . polish/modal seed extended force modal; do
   dir="$D/tools/$path"
@@ -12,12 +13,6 @@ for path in . polish/modal seed extended force modal; do
       -e 's/const audioLen = sr \* 7 \/ 2/const audioLen = 79200/' \
       -e '/for n := first; n <= last; n++ {/a\        if _, err := os.Stat(fmt.Sprintf("%ssrc/I%d-0.wav", d, n)); os.IsNotExist(err) { continue }' \
       "$SOLVERS/$path/main.go" > "$dir/main.go"
-  python3 - "$SOLVERS/$path/overlay.json" "$dir/main.go" <<'PY' > "$dir/overlay.json"
-import sys,json
-v=json.load(open(sys.argv[1]))
-for k in v["Replace"]:
-    if k.endswith("/runstudy.go"): v["Replace"][k]=sys.argv[2]
-print(json.dumps(v))
-PY
+  "$STUDIES" overlay swap "$SOLVERS/$path/overlay.json" "runstudy.go=$dir/main.go" > "$dir/overlay.json"
   CGO_ENABLED=0 go build -tags asm -overlay="$dir/overlay.json" -o "$dir/study" ./runstudy.go
 done

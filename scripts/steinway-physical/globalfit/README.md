@@ -9,7 +9,7 @@ asks which trends actually improve predictions and sound.
 is a CC0 upright with four recorded layers at every pitch A0–C8. Using it
 avoids counting a resampled neighbor as a separate observation. I used
 the original WAVs before per-strike normalization, preserving each key's
-relative level. The [preparation](recordings.py) converts to 48 kHz mono,
+relative level. The [preparation](../../../internal/study/globalfit/study.go) converts to 48 kHz mono,
 filters rumble and keeps 8 ms before the detected onset where available.
 
 Layers 1, 3 and 4 map to velocities 32, 80 and 127. Starting at C7 the
@@ -22,9 +22,9 @@ are not an independent blind evaluation of the final method.
 ## What happens when an entire pitch is missing?
 
 I withheld each interior pitch from A0–B6 in turn, including all its
-layers. This leaves 73 predictions per feature per layer. The [test](heldout.py)
+layers. This leaves 73 predictions per feature per layer. The [test](../../../internal/study/globalfit/evaluate.go)
 compares the median of the remaining keys, the mean of the two neighboring
-keys and a [robust keyboard curve](curves.py). Each number is the median
+keys and a [robust keyboard curve](../../../internal/study/globalfit/curves.go). Each number is the median
 absolute prediction error. These are measurements of actual recordings.
 The test predicts acoustic features, not an entire missing waveform.
 
@@ -80,7 +80,7 @@ from the trend.
 | Shared tuning and B | 0.27009 | 0.12141 |
 | Limited local correction | 0.25103 | 0.10308 |
 
-[Evaluation](evaluate.py) matches each strike over the first 200 ms,
+[Evaluation](../../../internal/study/globalfit/evaluate.go) matches each strike over the first 200 ms,
 then averages relative linear magnitude error below 12 kHz over the first
 second using 4096-sample Hann frames at 50% overlap. The denominator
 has a floor of 1 in unnormalized FFT units. This differs from the longer
@@ -124,13 +124,13 @@ tests this distinction in actual chords, including timbre corrections.
 I exported the shared + local level law with the existing tuning, plus
 refreshed DWG interpolation. A temporary Go overlay applies one scale at
 note-on from rate-specific velocity tables. The scale comes from measuring
-the engine at every velocity. The [test](levels.py) then renders again.
+the engine at every velocity. The [test](../../../internal/study/globalfit/levels.go) then renders again.
 All **44,704** final strikes rose monotonically at 44.1 and 48 kHz.
 The largest level errors were 0.00019 dB for DWG and 0.00044 dB for Modal
 or less. The smallest adjacent increase was only about 0.0006 dB, so some
 velocities are effectively identical in level.
 
-[Replaying the exported banks](verify.py) improved 70 of 75 withheld
+[Replaying the exported banks](../../../internal/study/globalfit/evaluate.go) improved 70 of 75 withheld
 levels in each engine. MIDI 71 remained 8.62 dB off. Mean level-matched
 spectral errors were 0.25091 for DWG and 0.10276 for Modal. The gain
 improvement concerns dynamics. It does not establish a more accurate
@@ -147,8 +147,8 @@ include these level targets and native DWG has a separate bass refinement.
 
 ## Reproduce
 
-Use the working tree with the Kawai DWG extension, Go, FFmpeg and Python
-with NumPy and SciPy. For this historical comparison, run in a disposable
+Use the working tree with the Kawai DWG extension, Go and
+FFmpeg. For this historical comparison, run in a disposable
 copy of the current source with the original 12-order inputs. Before
 running the study, extract `git archive 7075db1 scripts/steinway-physical/full-range/banks`
 into that copy. Run from its repository root.
@@ -166,7 +166,7 @@ would ignore it. No installed instruments are replaced.
 
 The [passage](../midi.json) uses the web demo's Rachmaninoff sequence
 with sustain. Four dry mono renders use the same event times and 48 kHz
-rate. The [level matcher](listen.py) applies one constant gain to each
+rate. The [level matcher](../../../internal/study/globalfit/study.go) applies one constant gain to each
 38.2-second render, preserving the balance between individual notes.
 The original uses the shipped Meta profile. The study changes strike
 levels and refreshes DWG phase alignment. Listen particularly to the

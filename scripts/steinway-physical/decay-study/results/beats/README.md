@@ -36,13 +36,14 @@ From the repository root with the focus study dependencies, FFmpeg and a fresh o
 ```sh
 S=scripts/steinway-physical/decay-study
 D=$(mktemp -d "$HOME/.cache/dwg-beats.XXXXXXXX")
-export GOTMPDIR="$D" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=3
+export GOTMPDIR="$D" GOMAXPROCS=3
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-PYTHONPATH="$S:${PYTHONPATH:-}" python3 -c 'from pathlib import Path; import sys, axis; axis.build(Path(sys.argv[1]),folder="0.45")' "$D"
+"$STUDIES" decay focus "$D"
 cp "$S/results/beats"/yamaha-c3-*.json "$D/0.45/"
-python3 "$S/beat_listen.py" notes "$D" "$D/listen"
-python3 "$S/beat_play.py" "$D"
-python3 "$S/beat_listen.py" passage "$D" "$D/listen"
+"$STUDIES" decay beat-listen notes "$D" "$D/listen"
+"$STUDIES" decay beat-play "$D"
+"$STUDIES" decay beat-listen passage "$D" "$D/listen"
 ```
 
 To repeat the fitting, replace the copy step above with the following commands. YAMAHA points to the prepared src directory with its sibling raw recordings as in the focus study.
@@ -51,11 +52,11 @@ To repeat the fitting, replace the copy step above with the following commands. 
 ln -s "$YAMAHA" "$D/yamaha-c3"
 mkdir "$D/seed"
 for k in 65 76; do
-  python3 "$S/focus.py" "$D" "$k" 0.45
+  "$STUDIES" decay focus "$D" "$k" 0.45
   mv "$D/0.45/yamaha-c3-$k.json" "$D/seed/"
-  python3 "$S/beat_fit.py" "$D" "$k" 14
-  python3 "$S/beat_fit.py" "$D" "$k" 11 phase
+  "$STUDIES" decay beat-fit "$D" "$k" 14
+  "$STUDIES" decay beat-fit "$D" "$k" 11 phase
 done
-python3 "$S/beat_verify.py" "$D"
-python3 "$S/beat_events.py" "$D" > "$D/events.csv"
+"$STUDIES" decay beat-verify "$D"
+"$STUDIES" decay beat-events "$D" > "$D/events.csv"
 ```

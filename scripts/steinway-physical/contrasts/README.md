@@ -4,9 +4,9 @@ The [parameter audit](../../../docs/parameterization.md) found three
 gain directions invisible to the anchor objective in the linear regime
 and one redundant tuning direction in the treble search. To enable the
 reduced coordinates, set `DWG_CONTRASTS=1` when applying
-[full_refine.py](../full_refine.py) in the
+[`physical patch refine`](../../../internal/study/physical/patch.go) in the
 [existing isolated build sequence](../full-range/README.md#reproduce-the-fits).
-[full_attack.py](../full_attack.py) detects that choice in its input.
+[`physical patch attack`](../../../internal/study/physical/patch.go) detects that choice in its input.
 With the variable unset the scripts reproduce the historical solver.
 No playback code or coefficient format changes.
 
@@ -61,7 +61,7 @@ named `I<key>-<layer>.wav`, with three layers numbered 0–2 per key,
 export WORK=$(mktemp -d "$HOME/.cache/piano-contrasts.XXXXXXXX")
 export TAKES=/absolute/path/to/Meta/src
 bash scripts/steinway-physical/contrasts/compare.sh
-python3 scripts/steinway-physical/contrasts/check.py "$WORK"
+go run ./cmd/studies physical contrast-check "$WORK"
 ```
 
 The paired run uses the production Meta coefficients as a common starting

@@ -23,7 +23,7 @@ are no dependable held Disklavier recordings for the long decay. These
 numbers measure agreement with the five reference pianos used for fitting.
 They cannot establish authenticity or listener preference.
 
-[The fitter](long_decay.py) reads up to five seconds from each of 1,320
+[The fitter](../../../internal/study/mx100a/decay.go) reads up to five seconds from each of 1,320
 prepared strikes. It measures up to 24 stretched partials below 11.5 kHz
 in 17 overlapping or spaced 200 ms Hann windows through 4.9 seconds.
 It subtracts energy estimated on either side of each partial and requires
@@ -48,7 +48,7 @@ release and pedal behavior remains in use.
 
 ## Checks
 
-[The validation script](decay_check.py) renders each key at velocities
+[The validation script](../../../internal/study/mx100a/decay.go) renders each key at velocities
 32, 80 and 127 and measures RMS in 100 ms windows **centered** at the
 listed times relative to the first 100 ms. Its target for each key and
 velocity is the median of at least three supported recordings. Blank
@@ -89,14 +89,15 @@ The full keyboard, Prelude and all six key-release and pedal tests passed.
 
 Use the [previous source layout](README.md#playback-checks-and-reproduction)
 with a fresh scratch directory D and a new output directory DEST.
-Run from the repository root with Python, NumPy, SciPy, Go and FFmpeg.
+Run from the repository root with Go and FFmpeg.
 
 ```bash
 s=scripts/pnc-study/mx100a
-export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 GOTMPDIR="$D"
+export GOTMPDIR="$D"
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-python3 "$s/long_decay.py" "$D"
-python3 "$s/decay_check.py" "$D" "$D/long-decay.json.gz"
+"$STUDIES" mx100a long-decay "$D"
+"$STUDIES" mx100a decay-check "$D" "$D/long-decay.json.gz"
 printf '{"Replace":{"%s/piano/mxrelease_test.go":"%s/%s/release_test.go.in","%s/piano/mxlisten_test.go":"%s/%s/listen_test.go.in"}}' \
   "$PWD" "$PWD" "$s" "$PWD" "$PWD" "$s" > "$D/tests.json"
 go test -overlay="$D/tests.json" -c -o "$D/tests" ./piano
@@ -104,7 +105,7 @@ export MX_BANK="$D/long-decay.json.gz"
 old="$PWD/$s/continuous.json.gz"
 (cd piano && MX_AUDIO="$D/old.f32" MX_BANK="$old" "$D/tests" -test.run '^TestMX100A$')
 (cd piano && MX_AUDIO="$D/new.f32" "$D/tests" -test.run '^TestMX(Release|100A)$')
-python3 "$s/compare.py" "$D" "$DEST" --decay
+"$STUDIES" mx100a compare "$D" "$DEST" --decay
 ```
 
 Adapted from Riccardo Simionato's [PianoNotesCollection v1](https://doi.org/10.5281/zenodo.7620389)

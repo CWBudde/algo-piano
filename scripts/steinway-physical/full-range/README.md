@@ -74,7 +74,7 @@ sustain also passed with all 88 keys loaded.
 ### Rebuild this revision
 
 Use [adopt.sh](../globalfit/adopt.sh) from the repository root with Go,
-Bash, FFmpeg and a Python interpreter with NumPy and SciPy. Set `META`
+Bash and FFmpeg. Set `META`
 to the original Meta WAV directory and `TAKES` to a directory with five
 subdirectories or symlinks named `steinway`, `salamander`, `kawai-grand`,
 `meta-upright` and `yamaha-c3`. Each needs the original prepared mono
@@ -225,14 +225,14 @@ limit the highest keys have too few delay samples to solve the projection.
 * Each run renders all 127 nonzero velocities at 44.1 and 48 kHz.
   Selection requires strictly rising first-200-ms RMS at both rates and
   anchor levels within 0.25 dB at 48 kHz. A key keeps all three layers
-  from one run. [full_pack.py](../full_pack.py) scores compressed and
+  from one run. [The selection](../../../internal/study/physical/pack.go) scores compressed and
   linear spectral distance, attack distance and level errors. The 1–2 s
   error is capped at 15 dB **only for selection** to limit the influence
   of the background after a high note has faded.
 
 ## Verify the prepared files
 
-From the repository root with the module’s Go toolchain and Python 3,
+From the repository root with the module’s Go toolchain,
 build the isolated reader and run it from this directory. The checker
 loads all 88 keys at once and prints piano, model, sample rate, note,
 velocity, attack level error in dB and peak over two seconds.
@@ -240,7 +240,7 @@ velocity, attack level error in dB and peak over two seconds.
 ```sh
 S="$PWD/scripts/steinway-physical"
 check=$(mktemp -d "$HOME/.cache/piano-check.XXXXXXXX")
-python3 "$S/full_check.py" "$check"
+go run ./cmd/studies physical check-tool "$check"
 (cd "$S/full-range" && "$check/check88" > "$check/results.txt")
 ```
 
@@ -259,26 +259,26 @@ work=$(mktemp -d "$HOME/.cache/piano88.XXXXXXXX")
 mkdir -p "$work/source" "$work/internal/physicalfit"
 git archive e3c02ff | tar -xf - -C "$work/source"
 cp internal/physicalfit/*.json.gz "$work/internal/physicalfit/"
-cp "$S"/full_{input.py,run.sh,pack.py,seed.py} "$work/"
-python3 "$S/full_check.py" "$work/verify"
+. scripts/studies.sh "$work"
+"$STUDIES" physical check-tool "$work/verify"
 cd "$work/source"
-python3 "$S/full_dwg.py"
-python3 "$S/full_modal.py"
-D="$work" bash scripts/steinway-physical/build.sh
-python3 "$S/full_refine.py"
-D="$work/extended" bash scripts/steinway-physical/build.sh
-python3 "$S/full_balance.py"
-D="$work/balanced" bash scripts/steinway-physical/build.sh
-python3 "$S/full_force.py"
-D="$work/force" bash scripts/steinway-physical/build.sh
-python3 "$S/full_polish.py"
-D="$work/polish" bash scripts/steinway-physical/build.sh
-python3 "$S/full_attack.py"
-D="$work/attack" bash scripts/steinway-physical/build.sh
+"$STUDIES" physical patch dwg
+"$STUDIES" physical patch modal
+D="$work" bash "$S/build.sh"
+"$STUDIES" physical patch refine
+D="$work/extended" bash "$S/build.sh"
+"$STUDIES" physical patch balance
+D="$work/balanced" bash "$S/build.sh"
+"$STUDIES" physical patch force
+D="$work/force" bash "$S/build.sh"
+"$STUDIES" physical patch polish
+D="$work/polish" bash "$S/build.sh"
+"$STUDIES" physical patch attack
+D="$work/attack" bash "$S/build.sh"
 ```
 
-Use FFmpeg, curl, Bash and Python 3 on a little-endian machine.
-The input script checks Salamander blob hashes. It downloads only the
+Use FFmpeg, curl and Bash on a little-endian machine.
+The input step checks Salamander blob hashes. It downloads only the
 opening portion of each Iowa file and closes the partial AIFF at a
 complete stereo frame before decoding.
 
@@ -287,17 +287,17 @@ cd "$work"
 curl -fsSL https://theremin.music.uiowa.edu/MISpiano.html -o index
 curl -fsSL 'https://api.github.com/repos/sfzinstruments/SalamanderGrandPiano/git/trees/3382bf9496bba2486f5ab0de55a264d1dfc38404?recursive=1' -o tree
 for bank in I S; do
-    bash full_run.sh "$bank" prepare
-    bash full_run.sh "$bank" modal 36 240
-    bash full_run.sh "$bank" treble 144
-    bash full_run.sh "$bank" balance 144
-    bash full_run.sh "$bank" polish
-    bash full_run.sh "$bank" dwg 1 2 3 4
-    bash full_run.sh "$bank" joint 1
-    bash full_run.sh "$bank" force
-    bash full_run.sh "$bank" attack
-    bash full_run.sh "$bank" resonance
+    bash "$S/full_run.sh" "$bank" prepare
+    bash "$S/full_run.sh" "$bank" modal 36 240
+    bash "$S/full_run.sh" "$bank" treble 144
+    bash "$S/full_run.sh" "$bank" balance 144
+    bash "$S/full_run.sh" "$bank" polish
+    bash "$S/full_run.sh" "$bank" dwg 1 2 3 4
+    bash "$S/full_run.sh" "$bank" joint 1
+    bash "$S/full_run.sh" "$bank" force
+    bash "$S/full_run.sh" "$bank" attack
+    bash "$S/full_run.sh" "$bank" resonance
 done
-python3 full_pack.py
+"$STUDIES" physical pack
 ./verify/check88 > results.txt
 ```

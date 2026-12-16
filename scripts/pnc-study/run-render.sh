@@ -5,12 +5,9 @@ set -euo pipefail
 export D
 D=$(cd "${1:-${D:?expected study directory}}" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../studies.sh" "$D"
 cd "${ENGINE:-$here/../..}"
 overlay=$(mktemp /tmp/pnc-render.XXXXXXXX)
 trap 'rm -f -- "$overlay"' EXIT
-python3 - "$PWD" "$here" > "$overlay" <<'PY'
-import json, sys
-root, here = sys.argv[1:]
-print(json.dumps({"Replace": {root+"/piano/pnc_render_test.go": here+"/render_test.go.txt"}}))
-PY
+"$STUDIES" overlay make . "piano/pnc_render_test.go=$here/render_test.go.txt" > "$overlay"
 go test -mod=readonly -overlay="$overlay" -count=1 -run '^TestPNCRender$' -v -timeout=2h -parallel=4 ./piano

@@ -54,14 +54,14 @@ Evaluation uses alternating centers 2.3–7.9 s. These share recordings with tra
 From the repository root with the [joint fit prerequisites](../README.md), set YAMAHA to the prepared src directory alongside raw containing all 90 CLOSE FLACs. Keep scratch builds off the project drive.
 
 ```sh
-export S=scripts/steinway-physical/decay-study
 export D=$(mktemp -d "$HOME/.cache/dwg-all.XXXXXXXX")
-export GOTMPDIR="$D" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=3
+export GOTMPDIR="$D" GOMAXPROCS=3
 ln -s "$YAMAHA" "$D/yamaha-c3"
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-PYTHONPATH="$S:${PYTHONPATH:-}" python3 -c 'from pathlib import Path; import os,axis; axis.build(Path(os.environ["D"]),variable=True)'
+"$STUDIES" decay axis "$D" variable
 for stage in survey sweep select verify report; do
-  python3 "$S/${stage}88.py" || break
+  "$STUDIES" decay "keyboard-$stage" "$D" || break
 done
 ```
 

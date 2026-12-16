@@ -45,7 +45,7 @@ on MIDI 102 and 108 where there is no held-out check. Extra poles alone
 do not resolve this decay mismatch. Four withheld strikes per register
 are too few to settle a mode budget for an entire piano.
 
-The [scorer](score.py) matches the [original metric](../dwg/main.go.in).
+The [scorer](../../../internal/study/physical/compare.go) matches the [original metric](../dwg/main.go.in).
 It normalizes each strike to unit first-200-ms RMS, then averages relative
 linear FFT magnitude errors below 12 kHz over two seconds at 48 kHz. It
 uses 4096-sample Hann frames, 50% overlap and a 0.003 reference energy
@@ -90,7 +90,7 @@ The DWG data lack independent withheld strikes and paired CPU timings.
 
 ## Reproduce
 
-Use Linux with Go, GNU tools, FFmpeg and Python 3.10+ with NumPy. Set
+Use Linux with Go, GNU tools and FFmpeg. Set
 `META` to the directory containing the extracted
 [Meta Piano v1.0.0](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-piano-v1.0.0)
 CC0 files named like `INSPiano_Vel01_A0_01.wav`. From the repository root run
@@ -100,7 +100,7 @@ META=/path/to/meta/wavs bash scripts/steinway-physical/capacity/run.sh
 ```
 
 [run.sh](run.sh) uses disposable archives of `e3c02ff` for the fitter and
-`7075db1` for native playback. Set `PYTHON` for the NumPy interpreter.
+`7075db1` for native playback.
 The printed scratch directory under the home cache contains fits, render
 logs and per-strike `errors.csv`. No production files are written. The
 recorded run reused the prepared training WAVs and fitter from the original

@@ -62,7 +62,7 @@ and note-on. Small differences may reflect timing noise.
 
 ## CPB1 layout
 
-[pack.py](pack.py) and the [Go decoder](../../internal/compact/binary.go)
+[The encoder](../../internal/study/compactbank/encode.go) and the [Go decoder](../../internal/compact/binary.go)
 use gzip around little-endian fields. The CPB1 header counts strikes and
 key rows. Each MIDI row has three strike indices with independent signed
 scales and correlations. Each strike stores root, sample rate, duration in
@@ -81,13 +81,13 @@ Use a fresh work directory outside the checkout for each piano. Supply
 and one `ROOT-LAYER.json` original fitted voice and matching `.wav` per
 distinct root and layer (0–2). WAVs are prepared mono PCM16 at 48 kHz
 matching the strike length. These inputs are external to the checkout.
-From the repository root with Go and NumPy installed, run
+From the repository root with Go installed, run
 
 ```sh
-export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-python3 scripts/compact/refit.py --workers 2 "$WORK"
-python3 scripts/compact/banks.py "$WORK"
-python3 scripts/compact/select_bands.py --benchmark "$WORK"
+. scripts/studies.sh "$WORK"
+"$STUDIES" compact refit -workers 2 "$WORK"
+"$STUDIES" compact banks "$WORK"
+"$STUDIES" compact select -benchmark "$WORK"
 ```
 
 The Go test overlays run the player for calibration and measurement.

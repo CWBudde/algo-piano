@@ -62,7 +62,7 @@ and its 1–2 s level error increased from 1.4751 to 1.5381 dB.
 C6–C8 has little spectral change and still has large attack errors.
 
 The fitter recomputes both baselines with the current engine. It uses
-the [original spectral and level score](../steinway-physical/full_pack.py)
+the [original spectral and level score](../../internal/study/physical/pack.go)
 plus 0.014 times the absolute extended level error capped at 18 dB.
 The original two-second window includes the existing silence padding on
 ten soft treble notes. Beyond two seconds, each additional half-second
@@ -108,6 +108,7 @@ Use a fresh scratch directory for each experiment.
 set -eu
 S=scripts/kawai-dwg
 D=$(mktemp -d "$HOME/.cache/kawai-long.XXXXXXXX")
+. scripts/studies.sh "$D"
 bash "$S/build.sh" "$D"
 export GOMAXPROCS=8
 STAGE=screen "$D/fit" "$SRC" "$D/screen" {21..108}
@@ -116,7 +117,7 @@ STAGE=full "$D/fit" "$SRC" "$D/full" {21..108}
 STAGE=polish "$D/fit" "$SRC" "$D/polish" {21..108}
 STAGE=unison "$D/fit" "$SRC" "$D/unison" {78..83}
 STAGE=balance "$D/fit" "$SRC" "$D/balance" {78..83}
-python3 "$S/pack.py" "$D" "$D/results"
+"$STUDIES" physical pack-kawai "$D" "$D/results"
 VERIFY_BANK="$D/results/dwg-kawai-grand.json.gz" "$D/fit" "$SRC" "$D/verify" {21..108}
 ```
 

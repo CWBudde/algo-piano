@@ -87,14 +87,13 @@ fall, and check each velocity separately.
 
 ## Reproduction
 
-Run from the repository root with NumPy and the same extracted reference
+Run from the repository root with the same extracted reference
 folders used by the survey. Use an empty scratch directory outside the
-repository for `$D`. The two Python commands write measurements to stdout.
+repository for `$D`. The two study steps write measurements to stdout.
 
 ```sh
-S=scripts/steinway-physical/decay-study
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-python3 "$S/loss.py" "$D/render" "$YAMAHA" "$KAWAI" 60 69 76 48 58 65 70 80 81
-python3 "$S/loss_grid.py" "$D/render" "$YAMAHA" "$KAWAI"
+"$STUDIES" decay loss "$D/render" "$YAMAHA" "$KAWAI" 60 69 76 48 58 65 70 80 81
+"$STUDIES" decay loss-grid "$D/render" "$YAMAHA" "$KAWAI"
 ```

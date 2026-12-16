@@ -42,11 +42,12 @@ The strongest spectral peak within ±4% of nominal fundamental, measured over on
 
 ## Reproduction
 
-Run from the repository root with Go, Python and NumPy. Keep the sparse Disk2 dynamics bank under out as for fit.py. The optional `--demo` portion needs Linux, FFmpeg and both existing MP3s. It pipes the existing Go test's raw samples into memory via /dev/stdout. No audio files are created.
+Run from the repository root with Go. Keep the sparse Disk2 dynamics bank under out as for the [fit](README.md#playback-checks-and-reproduction). The optional `--demo` portion needs Linux, FFmpeg and both existing MP3s. It pipes the existing Go test's raw samples into memory via /dev/stdout. No audio files are created.
 
 ```bash
 d=$(mktemp -d /tmp/mx-playback.XXXXXXXX)
 trap 'rm -rf -- "$d"' EXIT
+. scripts/studies.sh "$d"
 bash scripts/steinway-physical/globalfit/build.sh "$d"
-python3 -B scripts/pnc-study/mx100a/playback_study.py "$d" --demo
+"$STUDIES" mx100a playback "$d" --demo
 ```

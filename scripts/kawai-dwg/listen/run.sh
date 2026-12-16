@@ -14,14 +14,9 @@ if (($# == 0)); then set -- dwg modal alternate; fi
 work=$(mktemp -d "$HOME/.cache/kawai-compare.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export KAWAI_EVENTS="$here/prelude.txt" KAWAI_RAW="$work/render.f32"
-python3 - "$root" "$plugin" "$here" > "$work/overlay.json" <<'PY'
-import json, sys
-root, plugin, here = sys.argv[1:]
-print(json.dumps({"Replace": {
-    root+"/internal/physicalfit/native.go": here+"/bank.go.in",
-    plugin+"/piano/kawai_compare_test.go": here+"/compare_test.go.in",
-}}))
-PY
+. "$root/scripts/studies.sh" "$work"
+"$STUDIES" overlay make / "$root/internal/physicalfit/native.go=$here/bank.go.in" \
+  "$plugin/piano/kawai_compare_test.go=$here/compare_test.go.in" > "$work/overlay.json"
 (cd "$plugin" && go test -mod=readonly -overlay="$work/overlay.json" -c -o "$work/compare" ./piano)
 cc -O2 "$here/room.c" -lm -o "$work/room"
 for name in "$@"; do

@@ -134,11 +134,10 @@ Run from the repository root. DISK2 holds the extracted NPZ files. Omit
 that argument to skip only the intermediate-velocity check.
 
 ```bash
-s=scripts/pnc-study/mx100a
-export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-python3 "$s/score_study.py" "$D"
-python3 "$s/attack_study.py" "$D" "$DISK2"
+"$STUDIES" mx100a score "$D"
+"$STUDIES" mx100a attack "$D" "$DISK2"
 ```
 
 [Scale](scale.md), [resonance](resonance.md) and [playback](playback.md)

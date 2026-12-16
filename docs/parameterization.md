@@ -35,7 +35,7 @@ bank changes were part of the audit.
 
 The [DWG solver](../scripts/steinway-physical/dwg/main.go.in) and
 [Modal solver](../scripts/steinway-physical/modal/main.go.in) each work on
-one key at a time. The [selection pass](../scripts/steinway-physical/full_pack.py)
+one key at a time. The [selection pass](../internal/study/physical/pack.go)
 keeps all three layers of a key together. No cost connects adjacent keys
 or tests the voicing of a chord during selection.
 
@@ -57,7 +57,7 @@ velocities. Adding velocity-specific poles needs separate evidence.
 ## DWG
 
 * **Three wasted gain directions in the joint search.** The
-  [18-variable pass](../scripts/steinway-physical/full_refine.py) uses nine
+  [18-variable pass](../internal/study/physical/patch.go) uses nine
   log gains, three strings per layer. Its spectral frames divide by attack
   RMS and its tail cost uses a ratio. In the linear regime, adding the same
   log gain to all three strings in any one layer cannot improve that
@@ -65,7 +65,7 @@ velocities. Adding velocity-specific poles needs separate evidence.
   at most 15 effective coordinates. Relative scale between layers can still
   affect blends. Fix the scale by convention before interpolation or learn
   it against intermediate velocities.
-* The [28-variable attack pass](../scripts/steinway-physical/full_attack.py)
+* The [28-variable attack pass](../internal/study/physical/patch.go)
   adds nine phases and a common pitch shift on top of three individual
   shifts. Four shifts reach only three loop frequencies. Locally this
   leaves at most 24 effective coordinates including the gain issue.
@@ -219,7 +219,7 @@ where measured. Look for persistent changes in several partial tracks,
 beating and decay across velocities. Separate these from recording
 changes and estimator failures. Meta's median loop B at MIDI 95, 96, 97
 is 0.00649, 0.0000356, 0.00618. The soft recording layer changes at
-96 and the [seed search](../scripts/steinway-physical/full_dwg.py) hits
+96 and the [seed search](../internal/study/physical/patch.go) hits
 opposite limits at 96 and 97. That isolated dip is poor evidence of a
 physical break. Keep one-key exceptions possible.
 
@@ -285,9 +285,8 @@ number of active oscillators is a separate CPU decision.
 
 ## Reproduce
 
-From the repository root with Go, Python 3 and NumPy installed, run
-`bash scripts/steinway-physical/dimensions/run.sh`. Set `PYTHON` to choose
-the interpreter. The [audit](../scripts/steinway-physical/dimensions/audit.py)
+From the repository root with Go installed, run
+`bash scripts/steinway-physical/dimensions/run.sh`. The [audit](../internal/study/physical/compare.go)
 uses a temporary archive of the pinned commit, widens the web profile to
 A0–C8 for native playback and streams the left channel in memory.
 The dispersion test checks live loop state at both sample rates.

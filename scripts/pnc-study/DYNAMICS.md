@@ -75,13 +75,13 @@ conclusions to the two tested voicings.
 ## Reproduction
 
 From this directory, after running the original study with the same cache
-directory and Python environment, run the following commands. The script
+directory, run the following commands. The script
 writes to a separate dynamics directory inside the cache. It reuses the
 pinned engine, targets and original renders. The overlay and its test
 renderer are built in the cache.
 
 ```bash
-python3 -m unittest test_alignment test_dynamics
+go test ../../internal/study/pnc
 bash dynamics.sh
 ```
 

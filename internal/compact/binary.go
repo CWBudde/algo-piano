@@ -11,7 +11,7 @@ import (
 	"sync"
 )
 
-// CPB1 is written by scripts/compact/pack.py. A key references three measured
+// CPB1 is written by internal/study/compactbank. A key references three measured
 // strikes, which can be shared across keys. Each strike has its own grid.
 type keyBank map[int][3]voice
 type bankReader struct {

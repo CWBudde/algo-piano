@@ -10,7 +10,7 @@ soundboard response.
 ## Check the recording envelope first
 
 I measured broadband RMS in 50 ms windows relative to 50–100 ms, using
-the [study alignment](../prepare.py) including 8 ms of lead-in. All 42
+the [study alignment](../../../internal/study/pnc/prepare.go) including 8 ms of lead-in. All 42
 Disk2 solos crossed 15 dB of loss by the 300–350 ms window. Median
 start time of the first qualifying window was 175 ms (range 100–300).
 Per-pitch medians in A3, C4, E4, A4, C5, E5 order were 250, 250, 150,
@@ -95,7 +95,7 @@ release times with enough audible signal before release.
 
 ## Reproduce
 
-Run from this directory with NumPy and SciPy. Use the
+Run from the repository root. Use the
 [prepared libraries](README.md) and [Disk2 archive inputs](../README.md).
 OUTER contains Steinway I/src and Salamander S/src. The next two
 arguments contain the corresponding middle keys. C3, KAWAI and META
@@ -103,6 +103,6 @@ each contain all 88 prepared keys. DISK2 contains extracted NPZs and
 I/src. The script reads inputs and prints measurements only.
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 python3 resonance_study.py \
+go run ./cmd/studies mx100a resonance \
   "$OUTER" "$STEINWAY_MIDDLE" "$C5_MIDDLE" "$C3" "$KAWAI" "$META" "$DISK2/I/src"
 ```

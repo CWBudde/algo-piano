@@ -1,6 +1,6 @@
 # What needs to beat on the Yamaha C3?
 
-Both note targets are pitch-shifted Headroom recordings. The [uncropped source reader](focus_long.py) reproduces the original transposition and verifies the first five seconds against the prepared recordings. The velocities below mean 32, 80 and 127 in that order. References share the same preparation and sample mapping used to fit the instrument.
+Both note targets are pitch-shifted Headroom recordings. The [uncropped source reader](../../../internal/study/decay/focus.go) reproduces the original transposition and verifies the first five seconds against the prepared recordings. The velocities below mean 32, 80 and 127 in that order. References share the same preparation and sample mapping used to fit the instrument.
 
 ## F4
 
@@ -31,6 +31,6 @@ The fundamental's two strongest late peaks are separated by about 0.28–0.30 Hz
 
 ## Method and limitations
 
-[Measurements](beat_source.csv) use complex demodulation with 250 ms Hann windows stepped every 50 ms. Levels are partial RMS relative to the recording's first 100 ms broadband RMS. The [script](beat_source.py) finds extrema in fixed windows chosen after inspecting the signals. These landmarks describe the source and exclude some intervening oscillations. Treat levels below −55 dB and phase changes at deep minima cautiously because of background noise. Residual phase uses the shortest signed angular difference across samples 150 ms either side of the event. The three peaks in descending level order come from a Hann-windowed spectrum of the demodulated signal from 2.05 through 10.70 s. Padding gives a 0.005 Hz frequency grid. The underlying resolution is about 0.12 Hz before window broadening. Peaks can also reflect modulation or drift.
+[Measurements](beat_source.csv) use complex demodulation with 250 ms Hann windows stepped every 50 ms. Levels are partial RMS relative to the recording's first 100 ms broadband RMS. The [script](../../../internal/study/decay/beats.go) finds extrema in fixed windows chosen after inspecting the signals. These landmarks describe the source and exclude some intervening oscillations. Treat levels below −55 dB and phase changes at deep minima cautiously because of background noise. Residual phase uses the shortest signed angular difference across samples 150 ms either side of the event. The three peaks in descending level order come from a Hann-windowed spectrum of the demodulated signal from 2.05 through 10.70 s. Padding gives a 0.005 Hz frequency grid. The underlying resolution is about 0.12 Hz before window broadening. Peaks can also reflect modulation or drift.
 
-From this directory run `python3 beat_source.py "$D"` with the same prepared and raw inputs used by the [focus study](results/focus.md). The script prints the CSV to standard output.
+From the repository root run `go run ./cmd/studies decay beat-source "$D"` with the same prepared and raw inputs used by the [focus study](results/focus.md). It prints the CSV to standard output.

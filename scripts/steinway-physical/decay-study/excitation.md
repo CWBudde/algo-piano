@@ -17,10 +17,10 @@ On Yamaha the 5% fit helped C4 substantially, but E5 still missed the held-out l
 
 The search minimized mean squared dB error from 0.2 to 3.5 s using per-block Gram matrices from unit-force Go renders. Seven of 36 local solves reached the iteration cap. These are achieved values, with no global optimality claim. Fresh Go renders supplied all scores. Their valid block levels agreed with the projection within 0.004 dB and attack allowances within 0.006 percentage points.
 
-Run with Python 3.12, NumPy and SciPy, single-threaded BLAS, a scratch globalfit renderer and the two extracted source directories. The measurement writes temporary matrices next to the renderer. Output columns give piano, note, velocity, allowance, measured difference, maximum projection error, the three table metrics and held-out block count.
+Run from the repository root with the scratch directory of a globalfit renderer in D and the two extracted source directories. The measurement writes temporary matrices next to the renderer. Output columns give piano, note, velocity, allowance, measured difference, maximum projection error, the three table metrics and held-out block count.
 
 ```sh
-export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-python3 excitation.py measure "$D/render" "$D/yamaha-c3" "$D/kawai-grand" 60 69 76
-python3 excitation.py fit "$D/render" "$D/yamaha-c3" "$D/kawai-grand" 60 69 76
+. scripts/studies.sh "$D"
+"$STUDIES" decay excitation measure "$D/render" "$D/yamaha-c3" "$D/kawai-grand" 60 69 76
+"$STUDIES" decay excitation fit "$D/render" "$D/yamaha-c3" "$D/kawai-grand" 60 69 76
 ```

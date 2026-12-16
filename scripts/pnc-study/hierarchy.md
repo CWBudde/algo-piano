@@ -83,7 +83,7 @@ coupling, resonance and dry renderer.
   penalty of 0.25 times the squared offset. The penalty was fixed before
   evaluation.
 
-[The fit](hierarchy.py) uses six iteratively reweighted least-squares
+[The fit](../../internal/study/pnc/hierarchy.go) uses six iteratively reweighted least-squares
 steps with a Huber threshold of 0.35 natural log amplitude (about 3 dB).
 A single line per anchor makes sense for the two sparse triads. Six keys
 cannot identify full keyboard scale breaks. For human takes we start from
@@ -101,7 +101,7 @@ difference from the original render at each velocity, bounded to
 normalization are identical to the per-key experiment. Local shrinkage
 acts separately on the fitted anchor residuals.
 
-The [evaluation](hierarchy_report.py) uses the same held-out recordings
+The [evaluation](../../internal/study/pnc/hierarchy.go) uses the same held-out recordings
 as the earlier study. None of their audio enters the fit. This is an
 exploratory comparison on a previously examined set. It tests unseen
 chords and velocities on measured keys. It cannot establish performance
@@ -113,7 +113,7 @@ layer.
 ## Reproduction
 
 From this directory, after [the dynamics run](DYNAMICS.md#reproduction),
-keep the same cache directory in `D` and Python environment. The script
+keep the same cache directory in `D`. The script
 creates a fresh directory under `~/.cache` and prints its path. It reads
 the earlier unmodified renders, calibrated comparison, first attack
 sweeps and compiled Go overlay. It writes the two new sets of sparse
@@ -121,7 +121,7 @@ banks, their rendered measurements, sweeps and per-example CSV scores
 only in the fresh directory.
 
 ```bash
-python3 -m unittest hierarchy_test
+go test ../../internal/study/pnc
 bash hierarchy.sh
 ```
 

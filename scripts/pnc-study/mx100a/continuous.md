@@ -98,10 +98,11 @@ without rerunning the fit.
 
 ```bash
 s=scripts/pnc-study/mx100a
-export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 GOTMPDIR="$D"
+export GOTMPDIR="$D"
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-python3 "$s/continuous.py" "$D"
-python3 "$s/check_continuous.py" "$D" "$DISK2" "$D/continuous.json.gz"
+"$STUDIES" mx100a continuous "$D"
+"$STUDIES" mx100a check-continuous "$D" "$DISK2" "$D/continuous.json.gz"
 printf '{"Replace":{"%s/piano/mxrelease_test.go":"%s/%s/release_test.go.in","%s/piano/mx100a_test.go":"%s/%s/listen_test.go.in"}}' \
   "$PWD" "$PWD" "$s" "$PWD" "$PWD" "$s" > "$D/check.json"
 go test -overlay="$D/check.json" -c -o "$D/check" ./piano
@@ -110,7 +111,7 @@ export MX_BANK="$D/continuous.json.gz"
 old="$PWD/$s/modal.json.gz"
 (cd piano && MX_AUDIO="$D/old.f32" MX_BANK="$old" "$D/check" -test.run '^TestMX100A$')
 (cd piano && MX_AUDIO="$D/new.f32" "$D/check" -test.run '^TestMX100A$')
-python3 "$s/compare.py" "$D" "$DEST"
+"$STUDIES" mx100a compare "$D" "$DEST"
 ```
 
 Adapted from Riccardo Simionato's [PianoNotesCollection v1](https://doi.org/10.5281/zenodo.7620389)

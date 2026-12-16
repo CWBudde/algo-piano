@@ -4,7 +4,7 @@
 
 ## Equal-budget comparison
 
-[The experiment](../focus.py) starts each run from the approved coefficients. Each gets ten further iterations with the same three velocities, harmonic targets, early quality limits and training frames. The control spends those iterations on the existing three strings. The other runs add a second, initially silent polarization to each string with one tenth of the scalar loss, exchanging energy with the radiating direction. Only this exchange rate changes between those runs. See the [mixing rule](../coupling.md).
+[The experiment](../../../../internal/study/decay/axis.go) starts each run from the approved coefficients. Each gets ten further iterations with the same three velocities, harmonic targets, early quality limits and training frames. The control spends those iterations on the existing three strings. The other runs add a second, initially silent polarization to each string with one tenth of the scalar loss, exchanging energy with the radiating direction. Only this exchange rate changes between those runs. See the [mixing rule](../coupling.md).
 
 | Configuration | F4 test level | E5 test level | F4 test partials | E5 test partials | F4 after 5 s | E5 after 5 s |
 |---|---:|---:|---:|---:|---:|---:|
@@ -38,21 +38,21 @@ With both notes held at 48 kHz, median processing time on the local Ryzen 5 4600
 From the repository root, use the [joint fit prerequisites](README.md) and set YAMAHA to the absolute path of the prepared Headroom src directory. Its sibling raw directory should contain the original URL-encoded FLAC filenames for keys 66 and 75. Start with a new scratch directory.
 
 ```sh
-export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 GOMAXPROCS=3
-S=scripts/steinway-physical/decay-study
+export GOMAXPROCS=3
 D=$(mktemp -d "$HOME/.cache/dwg-f4e5.XXXXXXXX")
 export GOTMPDIR="$D" FOCUS_DIR="$D"
 ln -s "$YAMAHA" "$D/yamaha-c3"
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-python3 "$S/focus.py" "$D"
+"$STUDIES" decay focus "$D"
 for r in 0 0.2 0.45 0.9; do
-  for k in 65 76; do python3 "$S/focus.py" "$D" "$k" "$r"; done
+  for k in 65 76; do "$STUDIES" decay focus "$D" "$k" "$r"; done
 done
-python3 "$S/focus_score.py" "$D" > "$D/focus.csv"
-python3 "$S/focus_long.py" "$D" > "$D/long.csv"
-python3 "$S/focus_bands.py" "$D" > "$D/bands.csv"
-python3 "$S/focus_pedal.py" "$D"
-go test -tags asm -overlay="$D/pedal.json" ./piano -run '^$' -bench '^BenchmarkFocus$' -benchtime 600x -count 5
+"$STUDIES" decay focus-score "$D" > "$D/focus.csv"
+"$STUDIES" decay focus-long "$D" > "$D/long.csv"
+"$STUDIES" decay focus-bands "$D" > "$D/bands.csv"
+"$STUDIES" decay focus-pedal "$D"
+go test -tags asm -overlay="$D/pedal/overlay.json" ./piano -run '^$' -bench '^BenchmarkFocus$' -benchtime 600x -count 5
 ```
 
 All overlay builds and trial parameters stay in the temporary directory. Remove it after reviewing the measurements.

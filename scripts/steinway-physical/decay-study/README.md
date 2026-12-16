@@ -6,7 +6,7 @@ The measurements below predate the [approved joint fit](results/README.md), now 
 
 ## What the recordings tell us
 
-[The survey](survey.py) rendered isolated held keys through the Go DWG at 48 kHz, velocities 32, 80 and 127. We compared each 100 ms RMS level to the first 100 ms of the same signal. At three seconds, only the reference determines eligibility. [The tonal gate](../../pnc-study/mx100a/long_decay.py) checks for energy around stretched partials above neighboring bands, rejects weak or truncated frames and stops tracking a partial after two consecutive misses. Synthetic notes remain in the score even if they fade into silence.
+[The survey](../../../internal/study/decay/survey.go) rendered isolated held keys through the Go DWG at 48 kHz, velocities 32, 80 and 127. We compared each 100 ms RMS level to the first 100 ms of the same signal. At three seconds, only the reference determines eligibility. [The tonal gate](../../../internal/study/mx100a/decay.go) checks for energy around stretched partials above neighboring bands, rejects weak or truncated frames and stops tracking a partial after two consecutive misses. Synthetic notes remain in the score even if they fade into silence.
 
 | Piano, C4–B5 | Usable at 3 s | Mean absolute error, dB | Over 3 dB too quiet / too loud | Early recording / DWG, dB/s | Late recording / DWG, dB/s |
 |---|---:|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ Values are mean absolute dB error with usable counts in parentheses. The top reg
 
 ## What a longer fitting window buys
 
-[Capacity analysis](capacity.py) fits simple corrections to **measured dB errors**, without rendering a modified piano. It asks which shapes describe the missing decay. The corrections can add energy and have no guarantee of physical realizability. Least squares uses the remaining observation times through 2 or 5 seconds. Each cell reports early / late mean absolute error on withheld frames at 0.35, 0.75, 1.5 s / 2.4, 3, 4, 4.9 s. These are interpolations and short extrapolations on known recordings. The same key shares its correction across velocities except in the last row.
+[Capacity analysis](../../../internal/study/decay/survey.go) fits simple corrections to **measured dB errors**, without rendering a modified piano. It asks which shapes describe the missing decay. The corrections can add energy and have no guarantee of physical realizability. Least squares uses the remaining observation times through 2 or 5 seconds. Each cell reports early / late mean absolute error on withheld frames at 0.35, 0.75, 1.5 s / 2.4, 3, 4, 4.9 s. These are interpolations and short extrapolations on known recordings. The same key shares its correction across velocities except in the last row.
 
 | C4–B5 envelope correction | Yamaha C3 | Kawai |
 |---|---:|---:|
@@ -68,7 +68,7 @@ Each test below uses its own notes, reference gate and normalization. Compare ch
 
 ### Can a slower string work if we also change its excitation?
 
-[Joint probe](joint.py) tested one string at a time at velocity 80. For each scalar loss above 0.30/s we tried 0.15/s, then jointly redistributed energy and phase across all 72 strike coefficients. We limited waveform error relative to stock to 5% over 200 ms. The objective used squared quarter-second dB errors through 3.5 s with six times the weight before 2 s. All six references passed the tonal gate throughout. Fresh Go renders supplied the scores below.
+[Joint probe](../../../internal/study/decay/excitation.go) tested one string at a time at velocity 80. For each scalar loss above 0.30/s we tried 0.15/s, then jointly redistributed energy and phase across all 72 strike coefficients. We limited waveform error relative to stock to 5% over 200 ms. The objective used squared quarter-second dB errors through 3.5 s with six times the weight before 2 s. All six references passed the tonal gate throughout. Fresh Go renders supplied the scores below.
 
 For each key the table shows the tried string with lowest 2–3.5 s level error after strike adjustment, excluding stock from selection. The last column uses later frames excluded from this optimization. The examples were selected to investigate failures and controls. They do not estimate average improvement.
 
@@ -89,19 +89,18 @@ Start with Yamaha C3. Jointly fit strike, string rates, frequency-dependent loss
 
 ## Reproduction
 
-Use Python 3.12 with NumPy and SciPy, the repository Go toolchain and Git history containing the original Kawai bank at 8f7b69f. From the repository root, set YAMAHA and KAWAI to the prepared [full-range source directories](../full-range/README.md) with I21-0.wav through I108-2.wav. The survey uses the pitch and reliability functions in [the MX100A study](../../pnc-study/mx100a/). All generated data stay in scratch.
+Use the repository Go toolchain and Git history containing the original Kawai bank at 8f7b69f. From the repository root, set YAMAHA and KAWAI to the prepared [full-range source directories](../full-range/README.md) with I21-0.wav through I108-2.wav. The survey uses the pitch and reliability functions in [the MX100A study](../../pnc-study/mx100a/). All generated data stay in scratch.
 
 ```sh
-export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
-S=scripts/steinway-physical/decay-study
 D=$(mktemp -d "$HOME/.cache/dwg-impact.XXXXXXXX")
 export GOTMPDIR="$D"
 ln -s "$YAMAHA" "$D/yamaha-c3"
 ln -s "$KAWAI" "$D/kawai-grand"
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-python3 "$S/survey.py" "$D"
-python3 "$S/capacity.py" "$D"
-python3 "$S/joint.py" "$D"
+"$STUDIES" decay survey "$D"
+"$STUDIES" decay capacity "$D"
+"$STUDIES" decay joint "$D"
 ```
 
 For the other three instruments, supply matching files I60-0.wav through I83-2.wav under steinway, salamander and meta-upright inside the scratch directory. Append those three directory names to the capacity command. The linked experiment notes contain their separate invocations. Remove the temporary directory after reviewing results.

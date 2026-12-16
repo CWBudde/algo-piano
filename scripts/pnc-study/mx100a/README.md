@@ -88,7 +88,7 @@ s=scripts/pnc-study/mx100a
 bash "$s/listen.sh" "$s/modal.json.gz" out/mx100a-modal.mp3
 ```
 
-For offline fitting, use Python with NumPy and SciPy, the earlier
+For offline fitting, use the earlier
 [Disk2 inputs](../README.md) under out/pnc-study and out/pnc-dynamics,
 and the [five prepared libraries](../../steinway-physical/full-range/README.md).
 In an empty system scratch directory D, copy sources.json and link each
@@ -98,9 +98,10 @@ the original MIDI recording for each layer. Only six middle keys are
 needed for mx100a. Outputs stay in D.
 
 ```bash
+. scripts/studies.sh "$D"
 bash scripts/steinway-physical/globalfit/build.sh "$D"
-python3 "$s/fit.py" "$D" validate
-python3 "$s/fit.py" "$D" build
+"$STUDIES" mx100a fit "$D" validate
+"$STUDIES" mx100a fit "$D" build
 ```
 
 Adapted from Riccardo Simionato's [PianoNotesCollection v1](https://doi.org/10.5281/zenodo.7620389),
