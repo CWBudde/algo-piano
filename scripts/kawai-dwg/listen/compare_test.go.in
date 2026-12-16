@@ -1,0 +1,248 @@
+// Overlay for vst3go-piano/piano. Use the plugin's current physical voice
+// and MIDI handling, including sample offsets and continuous sustain.
+package piano
+
+import (
+	"encoding/binary"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"runtime"
+	"slices"
+	"sync"
+	"testing"
+
+	"github.com/cwbudde/vst3go/pkg/midi"
+)
+
+func kawai(t testing.TB) (int, int) {
+	t.Helper()
+	model := dwgModel
+	switch os.Getenv("KAWAI_CASE") {
+	case "modal":
+		model = modalModel
+	case "alternate", "dwg":
+	default:
+		t.Fatal("unknown comparison case")
+	}
+	sound := slices.Index(soundBanks[:], "kawai-grand")
+	if sound < 0 {
+		t.Fatal("missing Kawai Grand")
+	}
+	return model, sound
+}
+
+func kawaiSettings(t testing.TB) settings {
+	m, s := kawai(t)
+	p := newProcessor()
+	p.controls[modelID].SetPlain(float64(m))
+	p.controls[soundID].SetPlain(float64(s))
+	return p.settings()
+}
+
+// Measure the unattenuated voice before the plugin's output gain. Each
+// worker reuses a full 88-key engine and resets it between isolated notes.
+func TestKawaiSweep(t *testing.T) {
+	cfg := kawaiSettings(t)
+	type result struct{ rise, anchor, peak float64 }
+	var results [2][88]result
+	rates := []int{44100, 48000}
+	for i, rate := range rates {
+		jobs := make(chan int, 88)
+		for key := 21; key <= 108; key++ {
+			jobs <- key
+		}
+		close(jobs)
+		var wg sync.WaitGroup
+		for range min(88, runtime.GOMAXPROCS(0)) {
+			wg.Go(func() {
+				v, err := buildVoice(rate, cfg)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				var buf [256]float32
+				for key := range jobs {
+					r := &results[i][key-21]
+					r.rise = math.Inf(1)
+					prev := 0.
+					for vel := 1; vel <= 127; vel++ {
+						v.Reset()
+						v.NoteOn(key, vel)
+						length := rate / 5
+						want := 0.
+						switch vel {
+						case 32:
+							want = .26
+						case 80:
+							want = .55
+						case 127:
+							want = 1
+						}
+						if want > 0 {
+							length = 2 * rate
+						}
+						var power, peak float64
+						for off := 0; off < length; off += 128 {
+							count := min(128, length-off)
+							v.ProcessInto(buf[:2*count])
+							for j := range count {
+								x := float64(buf[2*j])
+								if off+j < rate/5 {
+									power += x * x
+								}
+								peak = math.Max(peak, math.Max(math.Abs(x), math.Abs(float64(buf[2*j+1]))))
+							}
+						}
+						rms := math.Sqrt(power / float64(rate/5))
+						if !(rms > prev && peak < 1) {
+							t.Errorf("%d Hz key %d vel %d: RMS %g after %g, peak %g", rate, key, vel, rms, prev, peak)
+						}
+						if vel > 1 {
+							r.rise = math.Min(r.rise, 20*math.Log10(rms/prev))
+						}
+						prev = rms
+						r.peak = math.Max(r.peak, peak)
+						if want > 0 {
+							delta := math.Abs(20 * math.Log10(rms/(want*3000/32768)))
+							if !(delta < .25) {
+								t.Errorf("%d Hz key %d vel %d: anchor error %g dB", rate, key, vel, delta)
+							}
+							r.anchor = math.Max(r.anchor, delta)
+						}
+					}
+				}
+			})
+		}
+		wg.Wait()
+	}
+	f, err := os.Create(os.Getenv("KAWAI_CSV"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(f, "rate,key,min_step_db,max_abs_anchor_error_db,peak")
+	for i, rate := range rates {
+		low, errMax, peak := math.Inf(1), 0., 0.
+		for k, r := range results[i] {
+			low, errMax, peak = math.Min(low, r.rise), math.Max(errMax, r.anchor), math.Max(peak, r.peak)
+			if _, err = fmt.Fprintf(f, "%d,%d,%.8f,%.8f,%.8f\n", rate, k+21, r.rise, r.anchor, r.peak); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Logf("%d Hz: minimum step %.5f dB, max anchor error %.5f dB, peak %.5f", rate, low, errMax, peak)
+	}
+	if err = f.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Match BenchmarkFittedModalSustain's 256-frame callback at 48 kHz.
+func BenchmarkKawaiSustain(b *testing.B) {
+	v, err := buildVoice(48000, kawaiSettings(b))
+	if err != nil {
+		b.Fatal(err)
+	}
+	var buf [256]float32
+	keys := []int{48, 55, 60, 64, 67, 72}
+	v.SetSustainPedalAmount(1)
+	for _, key := range keys {
+		v.NoteOn(key, 92)
+	}
+	for range 24 {
+		v.ProcessInto(buf[:])
+	}
+	for _, key := range keys {
+		v.NoteOff(key)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		v.SetSustainPedalAmount(1)
+		v.ProcessInto(buf[:])
+		v.ProcessInto(buf[:])
+	}
+}
+
+func TestKawaiPrelude(t *testing.T) {
+	m, s := kawai(t)
+	p, c := start(t, 48000, m, s)
+	p.controls[gainID].SetPlain(-12)
+	f, err := os.Open(os.Getenv("KAWAI_EVENTS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	var frame, key, vel int
+	next := func() {
+		n, err := fmt.Fscan(f, &frame, &key, &vel)
+		if err == io.EOF && n == 0 {
+			frame = math.MaxInt
+			return
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	next()
+	var peak float64
+	data := make([]float32, 0, 2*39*48000)
+	for start := 0; start < 39*48000; start += 256 {
+		c.SetNumSamples(256)
+		c.ClearInputEvents()
+		for frame < start+256 {
+			off := int32(frame - start)
+			if off < 0 {
+				t.Fatal("unordered events")
+			}
+			switch {
+			case key < 0:
+				c.AddInputEvent(midi.NewControlChange(0, 64, uint8(vel), off))
+			case vel == 0:
+				c.AddInputEvent(midi.NewNoteOff(0, uint8(key), 0, off))
+			default:
+				c.AddInputEvent(midi.NewNoteOn(0, uint8(key), uint8(vel), off))
+			}
+			next()
+		}
+		p.ProcessAudio(c)
+		for i := range 256 {
+			for j := range 2 {
+				x := c.Output[j][i]
+				peak = math.Max(peak, math.Abs(float64(x)))
+				data = append(data, x)
+			}
+		}
+	}
+	if frame != math.MaxInt || !(peak > 0 && peak < 1) {
+		t.Fatalf("unconsumed event or invalid peak %g", peak)
+	}
+	t.Log("pre-room peak", peak)
+	out, err := os.Create(os.Getenv("KAWAI_RAW"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = binary.Write(out, binary.LittleEndian, data); err != nil {
+		t.Fatal(err)
+	}
+	if err = out.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Include the spatial projection and first 128 frames on the lowest key.
+// Reset is included identically in both measurements.
+func BenchmarkKawaiBassStrike(b *testing.B) {
+	v, err := buildVoice(48000, kawaiSettings(b))
+	if err != nil {
+		b.Fatal(err)
+	}
+	var buf [256]float32
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		v.Reset()
+		v.NoteOn(21, 127)
+		v.ProcessInto(buf[:])
+	}
+}

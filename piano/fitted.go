@@ -52,7 +52,8 @@ func (sb *StringBank) calibrate(p *Params) {
 				z := treble * (ratio * ratio)
 				a := 2 * z / (1 + 2*z + math.Sqrt(1+4*z))
 				s.SetLoopLoss(float32(math.Exp(-loss/freq)), float32(a))
-				s.fitDispersion(freq, sr, b)
+				s.fitShelf(freq, sr, v.Spread[i]*float64(p.HighFreqDamping/.05))
+				s.fitDispersion(freq, sr, b, v.Dispersive)
 			}
 			continue
 		}
@@ -92,6 +93,17 @@ func (sb *StringBank) calibrate(p *Params) {
 	}
 }
 func math32sqrt(x float32) float32 { return float32(math.Sqrt(float64(x))) }
+
+// Both engines use the 48 kHz calibration as the default at other rates.
+func strikeAdjustment(v *physicalfit.Note, vel int, sr float64) float64 {
+	if sr == 44100 && v.Adjust44[vel] > 0 {
+		return v.Adjust44[vel]
+	}
+	if v.Adjust[vel] > 0 {
+		return v.Adjust[vel]
+	}
+	return 1
+}
 
 func (ev *hammerStrike) prepareFit(h *HammerExciter, vel int) {
 	v := h.params.fit[ev.note]
@@ -139,7 +151,7 @@ func (ev *hammerStrike) prepareFit(h *HammerExciter, vel int) {
 		j = 1
 		t = float64(vel-80) / 47
 	}
-	level := min(1., float64(vel)/32)
+	level := min(1., float64(vel)/32) * strikeAdjustment(v, vel, sr)
 	levels := [3]float64{.26, .55, 1}
 	a, b := (1-t)*levels[j], t*levels[j+1]
 	level *= (a + b) / math.Sqrt(a*a+b*b+2*a*b*v.Corr[j])
@@ -167,32 +179,66 @@ func (ev *hammerStrike) prepareSpatial(v *physicalfit.Note, vel int, sr float64,
 		j = 1
 		t = float64(vel-80) / 47
 	}
-	level := min(1., float64(vel)/32)
+	level := min(1., float64(vel)/32) * strikeAdjustment(v, vel, sr)
+	if v.Attack[j] > 0 || v.Attack[j+1] > 0 {
+		seconds := func(a float64) float64 {
+			if a > 0 {
+				return a
+			}
+			return .021
+		}
+		ev.attackSamples = max(1, int(sr*((1-t)*seconds(v.Attack[j])+t*seconds(v.Attack[j+1]))))
+	}
 	// Spatial force distribution over one round trip. Zero mean rejects the
 	// non-radiating rigid translation of the string.
 	m := int(sr/f + .5)
 
-	if sr == 44100 && v.Adjust44[vel] > 0 {
-		level *= v.Adjust44[vel]
-	} else if v.Adjust[vel] > 0 {
-		level *= v.Adjust[vel]
+	n := min(len(v.ExtraHz), physicalfit.MaxExtraOrders)
+	var hz, rotation [12 + physicalfit.MaxExtraOrders]float64
+	copy(hz[:], v.Hz[:])
+	copy(rotation[:], v.Rotate[j][:])
+	copy(hz[12:], v.ExtraHz[:n])
+	// Align phases of additional orders using the same complex inner
+	// product across strings as the offline solver uses for orders 1–12.
+	stride := 2 * len(v.ExtraHz)
+	pair := func(layer, q int) complex128 {
+		a := v.ExtraForce[layer]
+		if q+1 >= len(a) {
+			return 0
+		}
+		return complex(a[q], a[q+1])
+	}
+	for k := range n {
+		var z complex128
+		for str := range 3 {
+			q := str*stride + 2*k
+			z += cmplx.Conj(pair(j, q)) * pair(j+1, q)
+		}
+		rotation[12+k] = cmplx.Phase(z)
 	}
 	for str := range 3 {
-		var phases [12]float64
-		var weights [12]float32
-		for k := range 12 {
+		var phases [12 + physicalfit.MaxExtraOrders]float64
+		var weights [12 + physicalfit.MaxExtraOrders]float32
+		for k := range 12 + n {
 			q := str*24 + 2*k
-			r := v.Rotate[j][k]
+			r := rotation[k]
 			si, co := math.Sincos(t * r)
 			sj, cj := math.Sincos((t - 1) * r)
-			u, z := &v.Force[j], &v.Force[j+1]
-			a := level * ((1-t)*(co*u[q]-si*u[q+1]) + t*(cj*z[q]-sj*z[q+1]))
-			b := level * ((1-t)*(co*u[q+1]+si*u[q]) + t*(cj*z[q+1]+sj*z[q]))
+			var u, z complex128
+			if k < 12 {
+				u = complex(v.Force[j][q], v.Force[j][q+1])
+				z = complex(v.Force[j+1][q], v.Force[j+1][q+1])
+			} else {
+				q = str*stride + 2*(k-12)
+				u, z = pair(j, q), pair(j+1, q)
+			}
+			a := level * ((1-t)*(co*real(u)-si*imag(u)) + t*(cj*real(z)-sj*imag(z)))
+			b := level * ((1-t)*(co*imag(u)+si*real(u)) + t*(cj*imag(z)+sj*real(z)))
 			phases[k] = math.Atan2(b, a)
 			weights[k] = float32(math.Hypot(a, b))
 		}
 		kernel := make([]float32, m)
-		projectStrike(kernel, v.Hz, phases, weights, sr)
+		projectStrike(kernel, hz[:12+n], phases[:12+n], weights[:12+n], sr)
 		z := make([]float32, len(pulse)+m-1)
 		for i, x := range pulse {
 			for j, y := range kernel {
@@ -235,11 +281,24 @@ func (ev *hammerStrike) exciteFit(sb *StringBank) {
 	}
 }
 
+// A bilinear low shelf with unity DC gain and exp(-spread/freq) at
+// Nyquist provides a second damping shape in addition to the loop pole.
+func (s *StringWaveguide) fitShelf(freq, sr, spread float64) {
+	if spread <= 0 {
+		return
+	}
+	k := math.Tan(math.Pi * math.Min(3*freq/sr, .2))
+	g := math.Exp(-spread / freq)
+	s.shelfB0 = float32((k + g) / (k + 1))
+	s.shelfB1 = float32((k - g) / (k + 1))
+	s.shelfA1 = float32((k - 1) / (k + 1))
+}
+
 // For k-th mode the loop must delay k cycles at f_k. Solve the phase delay
 // at three modes using a delay line and a cascade of identical stable
 // second-order allpasses. D and C parameterize the denominator via
 // 1+D*u+C*u² with u=(1-z^-1)/(1+z^-1). Positive D,C ensure stability.
-func (s *StringWaveguide) fitDispersion(freq, sr, b float64) {
+func (s *StringWaveguide) fitDispersion(freq, sr, b float64, dispersive bool) {
 	// Low DC blocker corner reduces the excess phase lead on low fundamentals.
 	s.dcBlockPole = 1 - 2*math.Pi*.1/s.sampleRate
 	s.dcBlockGain = (1 + s.dcBlockPole) / 2
@@ -251,6 +310,9 @@ func (s *StringWaveguide) fitDispersion(freq, sr, b float64) {
 		w := 2 * math.Pi * freq * k * r / sr
 		sn, cs := math.Sincos(w)
 		phase := math.Atan2(a*sn, 1-a*cs) - (math.Pi-w)/2 + math.Atan2(p*sn, 1-p*cs)
+		if s.shelfB0 != 0 {
+			phase += math.Atan2(float64(s.shelfB1)*sn, float64(s.shelfB0)+float64(s.shelfB1)*cs) - math.Atan2(float64(s.shelfA1)*sn, 1+float64(s.shelfA1)*cs)
+		}
 		return anchor{sr/freq/r - phase/w, math.Tan(w * .5), 2 * count / w}
 	}
 	last := min(11., .205*sr/freq)
@@ -282,6 +344,36 @@ func (s *StringWaveguide) fitDispersion(freq, sr, b float64) {
 	if !(D > 0 && C > 0 && delay >= 5 && delay < sr/freq+1) {
 		D, C = 0, 0
 		delay = lo.delay
+		if dispersive {
+			// A pair of first-order allpasses fits shorter loops. Search
+			// their individual delay at the fundamental, compensating the
+			// remainder with the same fractional delay used below.
+			best := math.Inf(1)
+			for i := 0; i <= 256; i++ {
+				// One sample per section is equivalent to i=0 with two
+				// more delay slots. A zero coefficient bypasses the pair.
+				if i == 64 {
+					continue
+				}
+				d := float64(i) / 64
+				rest := lo.delay - 2*d
+				if rest < minIntDelay+.04 {
+					break
+				}
+				m := math.Floor(rest - .04)
+				a := math.Tan(d*math.Pi*freq/sr) / lo.t
+				f := math.Tan((rest-m)*math.Pi*freq/sr) / lo.t
+				err := func(v anchor) float64 {
+					return m + (2*math.Atan(a*v.t)+math.Atan(f*v.t))*v.g/count - v.delay
+				}
+				if score := math.Hypot(err(mid), err(hi)); score < best {
+					best, delay = score, rest
+					if i > 0 {
+						s.dispersionCoeff = float32((a - 1) / (a + 1))
+					}
+				}
+			}
+		}
 	} else {
 		s.dispersionAPA = float32(2 * (1 - C) / (1 + C + D))
 		s.dispersionAPB = float32((1 + C - D) / (1 + C + D))
@@ -298,8 +390,8 @@ func (s *StringWaveguide) fitDispersion(freq, sr, b float64) {
 // sine weights cease to be orthogonal when f_k differs from k*sr/m.
 // On the centered grid, even and odd components have zero cross term.
 // Solve the two small Gram systems separately and constrain DC to zero.
-func projectStrike(kernel []float32, hz, phases [12]float64, weights [12]float32, sr float64) {
-	const N = 13 // DC and the first twelve partials
+func projectStrike(kernel []float32, hz, phases []float64, weights []float32, sr float64) {
+	const N = 13 + physicalfit.MaxExtraOrders // DC and partials
 	m := float64(len(kernel))
 	var omega, even, odd [N]float64
 	var cc, ss [N][N]float64

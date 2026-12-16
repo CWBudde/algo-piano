@@ -1,0 +1,16 @@
+// Test overlay for internal/physicalfit/native.go. Each process loads one bank.
+package physicalfit
+
+import (
+	"io/fs"
+	"os"
+
+	fullrange "github.com/cwbudde/algo-piano/scripts/steinway-physical/full-range"
+)
+
+var fullBanks = newBanks(func(name string) (fs.File, error) {
+	if name == "dwg-kawai-grand.json.gz" && os.Getenv("KAWAI_CASE") == "alternate" {
+		return os.Open(os.Getenv("KAWAI_BANK"))
+	}
+	return fullrange.Open(name)
+}, 21, 108)

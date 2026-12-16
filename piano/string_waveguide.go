@@ -52,8 +52,9 @@ type StringWaveguide struct {
 	damperReflection float32
 	damperAmount     float32
 
-	lowpassCoeff float32
-	loopState    float32
+	lowpassCoeff                          float32
+	loopState                             float32
+	shelfB0, shelfB1, shelfA1, shelfState float32
 
 	dispersionCoeff float32
 	dispersionX1    float32
@@ -305,6 +306,11 @@ func (s *StringWaveguide) processLoopLoss(input float32) float32 {
 	lp := (1.0-s.lowpassCoeff)*input + s.lowpassCoeff*s.loopState
 	lp = float32(dspcore.FlushDenormals(float64(lp)))
 	s.loopState = lp
+	if s.shelfB0 != 0 {
+		y := s.shelfB0*lp + s.shelfState
+		s.shelfState = s.shelfB1*lp - s.shelfA1*y
+		lp = y
+	}
 	return float32(dspcore.FlushDenormals(float64(lp * s.reflection)))
 }
 

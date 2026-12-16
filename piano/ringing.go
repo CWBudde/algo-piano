@@ -430,9 +430,10 @@ type StringBank struct {
 	// Each struck note builds up independently. Zero means unstruck, a
 	// positive value counts attack samples and -1 preserves a ringing tail
 	// across restrikes until the damper has silenced it.
-	attackAge  [128]int
-	outputBuf  []float32
-	modalArena *modalArena
+	attackAge    [128]int
+	fittedAttack [128]int
+	outputBuf    []float32
+	modalArena   *modalArena
 }
 
 func sanitizeNoteRange(minNote int, maxNote int) (int, int) {
@@ -1099,13 +1100,17 @@ func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, dr
 			if age := sb.attackAge[note]; age == 0 && tilt {
 				s *= sb.sympatheticGain[note]
 			} else if age > 0 {
-				if age >= attackSamples {
+				samples, step := attackSamples, attackStep
+				if n := sb.fittedAttack[note]; n > 0 {
+					samples, step = n, 1/float32(n)
+				}
+				if age >= samples {
 					sb.attackAge[note] = -1
 					if tail := sb.fittedTails[note]; tail != nil {
 						tail.active = false
 					}
 				} else {
-					t := float32(age) * attackStep
+					t := float32(age) * step
 					// Smooth rise with a small transient crest (~3%) before
 					// unity. Both terms have zero slope at both endpoints.
 					rise := t * t * t * (4 - 3*t + 14*t*t*(1-t)*(1-t))

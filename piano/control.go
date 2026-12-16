@@ -28,6 +28,7 @@ const hammerForceScale = 0.2
 
 type hammerStrike struct {
 	fittedStarted bool
+	attackSamples int
 	pulse         []float32
 	modalWeights  []complex64
 	spatial       [3][]float32
@@ -173,6 +174,9 @@ func (h *HammerExciter) ProcessSample(bank *StringBank) {
 			if ev.pulse != nil {
 				if len(ev.pulse) > 0 {
 					if !ev.fittedStarted {
+						if bank.attackAge[note] <= 0 {
+							bank.fittedAttack[note] = ev.attackSamples
+						}
 						bank.fittedRetrigger(note)
 						ev.fittedStarted = true
 					}

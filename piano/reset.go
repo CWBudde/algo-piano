@@ -30,6 +30,7 @@ func (sb *StringBank) reset() {
 	for note := sb.minNote; note <= sb.maxNote; note++ {
 		sb.active[note] = false
 		sb.attackAge[note] = 0
+		sb.fittedAttack[note] = 0
 		sb.upper[note].stop()
 		if tail := sb.fittedTails[note]; tail != nil {
 			tail.active = false
@@ -44,6 +45,7 @@ func (sb *StringBank) reset() {
 			for _, s := range g.strings {
 				clear(s.delayLine)
 				s.writePos, s.loopState = 0, 0
+				s.shelfState = 0
 				s.phaseX, s.phaseY = 0, 0
 				clear(s.dispersionAPX[:])
 				clear(s.dispersionAPY[:])

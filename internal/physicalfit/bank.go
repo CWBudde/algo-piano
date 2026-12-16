@@ -22,16 +22,27 @@ type Pole struct {
 	X, Y     [3]float64
 }
 
+// MaxExtraOrders is the additional spatial bandwidth available to bass fits.
+const MaxExtraOrders = 36
+
 type Note struct {
 	Poles []Pole
 	Corr  [2]float64
 	Shift [3]float64
 	// Each loop stores frequency, loss rate, treble damping and stiffness.
-	Loops            [3][4]float64
-	Hz               [12]float64
-	Rotate           [2][12]float64
-	Force            [3][72]float64
+	Loops  [3][4]float64
+	Hz     [12]float64
+	Rotate [2][12]float64
+	Force  [3][72]float64
+	// Strike level corrections indexed by MIDI velocity. Zero means unity.
 	Adjust, Adjust44 [128]float64
+
+	// Optional waveguide calibration. Zero values preserve the original fit.
+	Attack     [3]float64   // radiation rise in seconds at velocities 32, 80, 127
+	Spread     [3]float64   // additional high-frequency loss per second, per string
+	Dispersive bool         // use a shorter allpass when the six-section fit fails
+	ExtraHz    []float64    // additional strike orders starting with the thirteenth
+	ExtraForce [3][]float64 // per velocity, string-major real/imaginary pairs
 }
 
 const Modes = 144
@@ -126,7 +137,8 @@ func Bank(model, sound string, modes int, full bool) (notes, error) {
 	}
 	b := make(notes, len(src))
 	for n, v := range src {
-		b[n] = &Note{Poles: slices.Clone(v.Poles[:modes]), Corr: v.Corr, Shift: v.Shift}
+		b[n] = &Note{Poles: slices.Clone(v.Poles[:modes]), Corr: v.Corr, Shift: v.Shift,
+			Adjust: v.Adjust, Adjust44: v.Adjust44}
 	}
 	return b, nil
 }
