@@ -1,0 +1,62 @@
+package piano
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Use the same full instrument, active-note behavior and 128-frame partitions
+// for calibration and validation. Every strike starts with fresh state.
+func TestDynamics(t *testing.T) {
+	dir := os.Getenv("D")
+	chords := pncChords(t, dir)
+	for _, model := range []StringModel{StringModelModal, StringModelDWG} {
+		for _, sr := range []int{48000, 44100} {
+			base := os.Getenv("PASS")
+			if base == "base" && sr != 48000 {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s-%d", model, sr), func(t *testing.T) {
+				t.Parallel()
+				p := pncEngineRate(t, dir, model, "default", chords, sr)
+				out := filepath.Join(dir, base)
+				if err := os.MkdirAll(out, 0755); err != nil {
+					t.Fatal(err)
+				}
+				keys := map[int]bool{}
+				for _, c := range chords {
+					for _, n := range c.keys {
+						keys[n] = true
+					}
+				}
+				for n := range keys {
+					size := sr / 5
+					y := make([]float32, 127*size)
+					for v := 1; v <= 127; v++ {
+						p.Reset()
+						p.NoteOn(n, v)
+						var b [256]float32
+						for i := 0; i < size; i += 128 {
+							p.ProcessInto(b[:])
+							for k := range min(128, size-i) {
+								y[(v-1)*size+i+k] = b[2*k]
+							}
+						}
+					}
+					pncSave(t, filepath.Join(out, fmt.Sprintf("%s-%d-%d", model, sr, n)), y)
+				}
+				if base == "final" && sr == 48000 {
+					for _, c := range chords {
+						prefix := filepath.Join(out, string(model)+"-"+c.id)
+						pncSave(t, prefix+"-chord", pncStrike(p, c, -1, false))
+						for i := range 3 {
+							pncSave(t, fmt.Sprintf("%s-solo%d", prefix, i+1), pncStrike(p, c, i, false))
+						}
+					}
+				}
+			})
+		}
+	}
+}

@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Three keys · Acoustic triad study</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:5vh 5vw;max-width:1060px;background:#171b20;color:#ede9df;font:16px/1.5 system-ui}
+h1{font:normal clamp(32px,5vw,56px) Georgia;margin:12px 0} small,footer,p{color:#bbc1cc}
+small{letter-spacing:.14em;color:#e3b483} section{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+label{flex:1;min-width:180px;font-size:14px;color:#ccc}
+button,select{background:#242a32;color:inherit;border:1px solid #48505c;border-radius:6px;padding:12px;font:inherit;cursor:pointer}
+select{display:block;width:100%;margin-top:5px}
+button{color:var(--ink);border-top:3px solid;flex:auto}button:hover,button.active{background:#39424d;color:white;border-color:var(--ink)}
+svg{width:100%;border-radius:8px;background:#20252d}footer{margin-top:28px;font-size:13px}a{color:#ecb67e}
+</style>
+<small>ALGO PIANO &nbsp; / &nbsp; TRIAD STUDY</small>
+<h1>Three keys, struck together</h1>
+<p>Compare a recorded chord with its reconstructed sum and two physical models fitted only to single notes. Press a button or use keys 1–4 to replay from the attack.</p>
+<section><label>Instrument<select id="piano"></select></label><label>Voicing<select id="chord"></select></label><label>Recorded strike<select id="take"></select></label></section>
+<section id="tracks"></section><svg viewBox="0 0 840 270" id="chart" role="img" aria-label="RMS level in dBFS every 10 milliseconds over 1.5 seconds"></svg>
+<p id="info"></p>
+<footer>Audio and graph use the same levels. Each track is matched over its first 200 ms. <span id="sumInfo">The sum uses per-note delays and gains estimated from the first 300 ms of the chord.</span> The models play simultaneously without pedal. Clips are high-pass filtered at 70 Hz and fade out over the final 20 ms.<br>
+Derived from Riccardo Simionato’s <a href="https://doi.org/10.5281/zenodo.7620389">PianoNotesCollection</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Excerpts were resampled, trimmed, level-matched and used for synthesis research.</footer>
+<script>
+const data=/*DATA*/;
+const get=id=>document.getElementById(id),p=get('piano'),c=get('chord'),t=get('take'),player=new Audio();
+const dynamics=data[0].tracks.length===5;
+const colors=['#fff5dc','#97b4d7','#eeaa63','#d394bc','#bbe087'];
+const labels=dynamics?['Recording','Modal original','Modal calibrated','DWG original','DWG calibrated']:['Recording','Sum of singles','Modal','DWG'];
+if(dynamics){
+ document.title='Per-key dynamics · Acoustic triad study';
+ document.querySelector('h1').textContent='Per-key dynamics and timbre';
+ document.querySelector('p').textContent='Compare each model before and after calibration. Press 1–5 or click to replay. Try Disklavier velocity 50 to hear a strike between fitted layers.';
+ get('sumInfo').textContent='The relative loudness of the three notes within each chord is preserved.';
+}
+function options(el,items){el.replaceChildren(...items.map(([v,k])=>new Option(k,v)))}
+function stop(){player.pause();document.querySelectorAll('button').forEach(b=>b.classList.remove('active'))}
+player.onended=stop;
+function play(i){stop();player.src='data:audio/wav;base64,'+data[t.value].tracks[i].sound;document.querySelectorAll('button')[i].classList.add('active');player.play()}
+labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'   '+label;b.style.setProperty('--ink',colors[i]);b.onclick=()=>play(i);get('tracks').append(b)})
+document.onkeydown=e=>{if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-5]$/.test(e.key)&&+e.key<=labels.length&&e.target.tagName!=='SELECT')play(+e.key-1)}
+function draw(){
+ stop();const row=data[t.value];
+ get('info').textContent='Solo velocities '+row.solo_velocities.split(' ').join(' / ')+'. Model velocity '+row.model_velocity+'. '+(row.mismatch>5?'At least one solo differs by more than five velocity units. Interpret this take cautiously.':row.piano==='Disk2'?'Each single matches the recorded MIDI velocity.':'Human strike velocities are estimates.');
+ let grid='';for(let i=0;i<=4;i++){let y=20+52*i;grid+='<path stroke="#434955" d="M75 '+y+'h745"/><text x="12" y="'+(y+5)+'" fill="#ccc">'+(-20*i)+' dB</text>'}
+ for(let i=0;i<=5;i++)grid+='<text text-anchor="middle" x="'+(75+149*i)+'" y="255" fill="#ccc">'+(i*.3).toFixed(1)+' s</text>';
+ get('chart').innerHTML=grid+row.tracks.map((a,i)=>'<polyline fill="none" stroke="'+colors[i]+'" stroke-width="2" points="'+a.env.map((v,k)=>(75+k*5)+','+(20-2.6*Math.max(v,-80))).join(' ')+'"/>').join('')
+}
+function takes(){options(t,data.flatMap((r,i)=>r.piano===p.value&&r.id.startsWith(c.value)?[[i,'Velocity '+r.velocity+' · take '+(1+Number(r.id.split('_')[1]))]]:[]));t.selectedIndex=Math.floor(t.length/2);draw()}
+function voices(){options(c,[['A2',p.value==='YamahaMidi'?'F3 · A3 · C4':'A3 · C4 · E4'],['A3','A4 · C5 · E5']]);takes()}
+options(p,[['Disk2','Disklavier MX100A'],['Schimmel','Schimmel'],['YamahaMidi','Yamaha U3AS']]);p.onchange=voices;c.onchange=takes;t.onchange=draw;voices()
+</script></html>

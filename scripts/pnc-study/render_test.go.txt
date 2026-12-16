@@ -1,0 +1,195 @@
+// Offline study loaded by run-render.sh. Input rows in D/chords.txt contain
+// a unique ID, three MIDI keys in solo output order, and a shared velocity.
+package piano
+
+import (
+	"bufio"
+	"compress/gzip"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+type pncChord struct {
+	id       string
+	keys     [3]int
+	velocity int
+}
+
+func pncChords(t *testing.T, dir string) []pncChord {
+	f, err := os.Open(filepath.Join(dir, "chords.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	var chords []pncChord
+	ids := map[string]bool{}
+	s := bufio.NewScanner(f)
+	for s.Scan() {
+		line := strings.TrimSpace(s.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		var c pncChord
+		_, err := fmt.Sscan(line, &c.id, &c.keys[0], &c.keys[1], &c.keys[2], &c.velocity)
+		if err != nil || len(strings.Fields(line)) != 5 || strings.ContainsAny(c.id, `/\`) || ids[c.id] || c.velocity < 1 || c.velocity > 127 {
+			t.Fatalf("invalid or duplicate chord row %q", line)
+		}
+		seen := map[int]bool{}
+		for _, n := range c.keys {
+			if n < 21 || n > 108 || seen[n] {
+				t.Fatalf("invalid keys in %q", line)
+			}
+			seen[n] = true
+		}
+		ids[c.id] = true
+		chords = append(chords, c)
+	}
+	if err := s.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(chords) == 0 {
+		t.Fatal("no chords")
+	}
+	return chords
+}
+
+const pncRate = 48000
+
+// Read a private copy for each condition. Calibration adjusts poles in place.
+// Unmeasured neighbours use the default engine and remain damped throughout.
+// Coupling can still drive those groups. All struck keys must be measured.
+func pncEngine(t *testing.T, dir string, model StringModel, condition string, chords []pncChord) *Piano {
+	f, err := os.Open(filepath.Join(dir, "banks", string(model)+".json.gz"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	z, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	p := NewDefaultParams()
+	if err := json.NewDecoder(z).Decode(&p.fit); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range chords {
+		for _, key := range c.keys {
+			v := p.fit[key]
+			if v == nil || model == StringModelModal && len(v.Poles) == 0 || model == StringModelDWG && v.Hz[0] <= 0 {
+				t.Fatalf("missing %s calibration for %s key %d", model, c.id, key)
+			}
+		}
+	}
+	// Match the native dry settings in full_range_test.go. Crossfeed and
+	// bridge loading within each unison stay fixed for all conditions.
+	p.StringModel = model
+	p.UnisonCrossfeed, p.BridgeCoupling = .0001, .004
+	if model == StringModelModal {
+		p.UnisonCrossfeed, p.BridgeCoupling = .000002, .000002
+	}
+	p.ModalGainExponent = .5
+	p.ResonanceEnabled = condition == "default" || condition == "resonance"
+	p.ResonanceGain = .00003
+	p.CouplingEnabled = condition == "default" || condition == "coupling"
+	p.RoomWetMix = 0
+	p.Limiter.Enabled = false
+	for n := p.MinNote; n <= p.MaxNote; n++ {
+		p.PerNote[n] = &NoteParams{StrikePosition: .119}
+	}
+	return NewPiano(pncRate, 16, p)
+}
+
+// A negative index strikes all keys. Silent KeyDown lifts the other two
+// dampers without a hammer impulse. Active-note count also affects sparse
+// coupling strength, and each unstruck target has its own radiation gain.
+// A residual at fixed damper state thus need not imply nonlinear strings.
+func pncStrike(p *Piano, c pncChord, index int, held bool) []float32 {
+	p.Reset()
+	for i, n := range c.keys {
+		if index < 0 || index == i {
+			p.NoteOn(n, c.velocity)
+		} else if held {
+			p.KeyDown(n)
+		}
+	}
+	// Keep identical partitions since sparse coupling acts once per block.
+	y := make([]float32, 2*pncRate)
+	var buf [2 * 128]float32
+	for k := 0; k < len(y); k += 128 {
+		p.ProcessInto(buf[:])
+		for i := range 128 {
+			y[k+i] = buf[2*i]
+		}
+	}
+	return y
+}
+
+func pncSave(t *testing.T, path string, y []float32) {
+	var energy float64
+	for _, sample := range y {
+		energy += float64(sample) * float64(sample)
+	}
+	if !(energy > 0 && energy < math.Inf(1)) {
+		t.Fatalf("silent or nonfinite signal at %s", path)
+	}
+	data, err := binary.Append(nil, binary.LittleEndian, y)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path+".f32", data, 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPNCRender(t *testing.T) {
+	dir := os.Getenv("D")
+	chords := pncChords(t, dir)
+	out := filepath.Join(dir, "renders")
+	if err := os.MkdirAll(out, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, model := range []StringModel{StringModelModal, StringModelDWG} {
+		for _, condition := range []string{"off", "resonance", "coupling", "default"} {
+			t.Run(string(model)+"/"+condition, func(t *testing.T) {
+				t.Parallel()
+				p := pncEngine(t, dir, model, condition, chords)
+				for _, c := range chords {
+					prefix := filepath.Join(out, string(model)+"-"+c.id+"-"+condition+"-")
+					chord := pncStrike(p, c, -1, false)
+					pncSave(t, prefix+"chord", chord)
+					for _, arm := range []string{"solo", "held"} {
+						sum := make([]float32, len(chord))
+						for i := range c.keys {
+							strike := pncStrike(p, c, i, arm == "held")
+							if condition == "default" && arm == "solo" {
+								pncSave(t, fmt.Sprintf("%ssolo%d", prefix, i+1), strike)
+							}
+							for k, x := range strike {
+								sum[k] += x
+							}
+						}
+						pncSave(t, prefix+arm, sum)
+						if condition == "off" {
+							var signal, residual float64
+							for k, x := range chord {
+								d := float64(x) - float64(sum[k])
+								signal += float64(x) * float64(x)
+								residual += d * d
+							}
+							if residual > 1e-12*signal {
+								t.Fatalf("%s %s null failed at %.1f dB", prefix, arm, 10*math.Log10(residual/signal))
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
