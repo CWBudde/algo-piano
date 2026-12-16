@@ -600,7 +600,7 @@ needs.
 Both halves are load-bearing and both are tested.
 `TestOutputGainIsScoreInvariant` covers the analysis stage;
 `TestOutputGainDoesNotMoveTheScoreThroughRenderLength`
-(`cmd/piano-fit/gain_invariance_test.go`) covers the render length, and it fails
+(`internal/lab/fit/dwg/gain_invariance_test.go`) covers the render length, and it fails
 against the pre-2026-08-22 absolute auto-stop. Before that change the claim was
 simply false: a louder render crossed the absolute −90 dBFS threshold later,
 produced a longer candidate and scored differently — measured on one fitted

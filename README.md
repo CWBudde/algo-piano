@@ -5,6 +5,13 @@ and five fitted pianos. Each model synthesizes notes from fitted parameters.
 
 [Compare the models](docs/README.md) · [What we learned from chords](docs/chords.md)
 
+## PianoLab
+
+Build the [offline instrument CLI](cmd/pianolab/README.md) with `just pianolab`.
+Run `out/pianolab --help` for dataset preparation, Modal, Compact and DWG fitting,
+listening comparisons, MIDI rendering and diagnostics. For a quick listen,
+use `just prelude rhodes`.
+
 ## Quick Start
 
 **Try the live web demo:** https://cwbudde.github.io/algo-piano/

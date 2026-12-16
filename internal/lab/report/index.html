@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Name}} · PianoLab</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#111b23;color:#eef6f4}
+body{max-width:72rem;margin:auto;padding:2rem 5vw}header,a,h2,small{color:#abecce}
+h1{font-size:clamp(2rem,5vw,3.8rem);margin:.3rem 0}pre,section{overflow:auto}
+pre{background:#1b2a34;padding:1rem}table{border-collapse:collapse;width:100%}
+th,td{padding:.6rem;text-align:left;border-bottom:1px solid #334852;white-space:nowrap}
+button{color:inherit;background:#253c49;border:0;border-radius:4px;padding:.7rem;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#10202a;background:#abecce}
+footer{position:sticky;bottom:0;background:#111b23;padding:.8rem 0}audio{width:min(100%,36rem);vertical-align:middle}
+summary{cursor:pointer}small{display:block;overflow-wrap:anywhere}
+</style>
+<header>PIANOLAB / {{.Protocol}}</header>
+<h1>{{.Name}}</h1>
+<p>Choose a strike to play it from the start. Each row matches the first 200 ms in level. Lower errors indicate a closer match.</p>
+<pre>{{.Summary}}</pre>
+<p>Tail and late averages show the number of usable recordings in parentheses. <a href="measurements.csv">Download measurements</a></p>
+<section><table>
+<thead><tr><th>Note</th><th>Velocity</th><th>Reference</th>{{range .Candidates}}<th>{{.Label}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}{{$r:=.}}<tr><th>{{.Note}}</th><td>{{.Velocity}}</td>
+{{range $i,$file:=.Clips}}<td><button data-file="{{$file}}" aria-pressed="false" aria-label="{{$r.Note}} velocity {{$r.Velocity}} {{if $i}}{{(index $.Candidates (prev $i)).Label}}{{else}}reference{{end}}">▶ {{if $i}}{{printf "%.2f" (index $r.Scores (prev $i)).Spectral}}%{{else}}Original{{end}}</button></td>{{end}}</tr>{{end}}</tbody>
+</table></section>
+<p>Buttons show relative spectral error. Measurements use the dry signal before the listening fade.</p>
+<small>{{.Credit}}</small>{{range .Candidates}}{{if and .Credit (ne .Credit $.Credit)}}<small>{{.Label}} · {{.Credit}}</small>{{end}}{{end}}
+<footer><audio controls></audio> <span aria-live="polite"></span></footer>
+<script>
+const audio=document.querySelector('audio'), label=document.querySelector('footer span');
+document.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+ document.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+ button.setAttribute('aria-pressed','true');
+ label.textContent=button.getAttribute('aria-label');
+ audio.src=button.dataset.file;
+ audio.play().catch(()=>{label.textContent='Audio unavailable'});
+});
+</script></html>

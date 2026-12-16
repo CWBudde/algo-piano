@@ -2,7 +2,7 @@
 
 Budget 1500 evaluations, 20 seeds per cell, one worker per run, lower is better. Cells are medians over seeds.
 
-Regenerate with `just opt-screen` (or `OPT_SCREEN=1 OPT_SCREEN_OUT=$PWD/docs/optimizer-screening.md go test -run TestOptimizerScreening ./cmd/piano-fit/`).
+Regenerate with `just opt-screen` (or `OPT_SCREEN=1 OPT_SCREEN_OUT=$PWD/docs/optimizer-screening.md go test -run TestOptimizerScreening ./internal/lab/fit/dwg/`).
 
 ## sphere
 

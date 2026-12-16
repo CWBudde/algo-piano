@@ -649,14 +649,23 @@ opt-screen evals="1500" seeds="20" doc="docs/optimizer-screening.md":
     #!/usr/bin/env bash
     set -euo pipefail
     # `go test` runs with the package directory as its working directory, so the
-    # output path has to be absolute or the document lands in cmd/piano-fit.
+    # output path has to be absolute or the document lands in internal/lab/fit/dwg.
     out="$(cd "$(dirname "{{doc}}")" && pwd)/$(basename "{{doc}}")"
     GOCACHE="${GOCACHE:-/tmp/gocache}" OPT_SCREEN=1 \
         OPT_SCREEN_EVALS="{{evals}}" \
         OPT_SCREEN_SEEDS="{{seeds}}" \
         OPT_SCREEN_OUT="$out" \
-        go test -run TestOptimizerScreening ./cmd/piano-fit/ -timeout 3600s
+        go test -run TestOptimizerScreening ./internal/lab/fit/dwg/ -timeout 3600s
 
 fix:
     just lint-fix
     just fmt
+
+# Build the standalone offline instrument tools.
+pianolab:
+    mkdir -p "$HOME/.cache/algo-piano/tmp" out
+    GOTMPDIR="${GOTMPDIR:-$HOME/.cache/algo-piano/tmp}" go build -o out/pianolab ./cmd/pianolab
+
+# Render the full-keyboard Rachmaninoff excerpt from a fitted instrument.
+prelude bank="rhodes" output="": pianolab
+    out/pianolab render demo {{quote(bank)}} --reuse --out {{quote(output)}}
