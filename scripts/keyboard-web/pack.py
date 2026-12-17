@@ -1,0 +1,78 @@
+"""Pack only the private fitted notes required by the 36-key web keyboard."""
+from pathlib import Path
+import base64, json, os, gzip, sys, struct
+import numpy as np
+
+root = Path(os.environ.get("KEYS_STUDY", Path.home()/".cache/keys-study")).resolve()
+os.chdir(root)
+sys.path.insert(0, str(root))
+from demo import banks, releases, keyoff, rel, near, read, rms
+from action import pedal
+
+out = root/'keyboard-web'/'banks'
+out.mkdir(parents=True, exist_ok=True)
+sounds = ['cp80','pianet','wurlitzer','harpsi-french','harpsi-english-normal',
+          'harpsi-english-lute','harpsi-italian-stop1','harpsi-unk']
+
+def pcm(a):
+    assert np.isfinite(a).all()
+    return base64.b64encode(a.astype('<f4').tobytes()).decode()
+
+def modal(s, p, k, v, n):
+    if s.startswith('harpsi-'):
+        data = gzip.decompress((root/'research/modal/banks'/(p.name+'.gz')).read_bytes())
+        assert struct.unpack_from('<4sI', data) == (b'MOD2', n)
+        return dict(mod2=base64.b64encode(data).decode())
+    poles, velocities = modal_bank[str(k)]
+    i = velocities.index(v)
+    params = [[t['Hz'],t['Rate'],t['X'][i],t['Y'][i]] for t in poles]
+    result = dict(poles=params)
+    if s == 'cp80':
+        result['attack'] = pcm(read('cpattack/'+p.name+'144')[:6144])
+    return result
+
+def wave(s, p, k, v, n):
+    row = dwg_bank[p.name]
+    assert row['samples'] == n
+    if s.startswith('harpsi-'):
+        poles = np.frombuffer(bytes.fromhex(row['coeff']),'<f4').reshape(-1,4)
+        return dict(delay=row['D'], count=row['count'], poles=poles.tolist(),
+                    attack=pcm(read('research/dwg/selected/'+p.name)[:6144]))
+    level = row['quarter_db']
+    a = read('dwg/'+p.name+'.play')[:6144]
+    # The worker applies level correction after the transient.
+    if level:
+        a /= 10**(np.interp(np.arange(len(a)),np.arange(len(level))*4800,level)/80)
+    return dict(loop=row['loop'], level=level, attack=pcm(a))
+
+for s in sounds:
+    harp = s.startswith('harpsi-')
+    keys = range(48,84)
+    velocities = sorted({v for k,v in banks[s]})
+    roots = sorted({near(s,n,v) for n in keys for v in velocities})
+    # Key-off and pedal kernels use the same fitted/synthetic voices as the study.
+    actions = {}
+    if s in releases:
+        for n in keys:
+            actions[n] = pcm(keyoff(s,n,'144') if harp else rel(s,n,'144'))
+    if s in ('cp80','wurlitzer'):
+        for down in (False,True):
+            actions[int(down)] = pcm(pedal(s,down,int(down)))
+    directory = 'research/dwg/' if harp else 'dwg/'
+    suffix = '.32.gz' if harp else '.dwg.json.gz'
+    dwg_bank = json.loads(gzip.decompress(Path(directory+s+suffix).read_bytes()))
+    if not harp:
+        modal_bank = json.loads(gzip.decompress(Path('banks/'+s+'.modal.json.gz').read_bytes()))
+    for model,encode in [('modal',modal), ('dwg',wave)]:
+        if s == 'wurlitzer' and model == 'modal':
+            continue
+        rows = []
+        for k,v in roots:
+            p = Path(banks[s][k,v])
+            n = p.stat().st_size//4
+            rows.append(dict(key=k,velocity=v,n=n,**encode(s,p,k,v,n)))
+        data = json.dumps(dict(model=model,sound=s,rows=rows,actions=actions),allow_nan=False,separators=(',',':'))
+        target = out/(model+'-'+s+'.bank')
+        target.with_suffix('.tmp').write_bytes(gzip.compress(data.encode(),compresslevel=2,mtime=0))
+        target.with_suffix('.tmp').replace(target)
+        print(target.name,len(rows),target.stat().st_size,flush=True)

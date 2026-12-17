@@ -73,6 +73,9 @@ var wasmExportContract = []string{
 	"wasmSetReverbRoomSize",
 	"wasmProcessBlock",
 	"wasmGetMemoryBuffer",
+	// Private pianostudy build only. The page checks availability first.
+	"wasmInstallStudy",
+	"wasmStudyLoop",
 }
 
 // wasmExportsNotCalledByWebClient lists exports that exist for the host page but
@@ -89,6 +92,7 @@ var wasmExportsNotCalledByWebClient = map[string]bool{
 var webClientSources = []string{
 	"../../web/main.js",
 	"../../web/piano-worklet.js",
+	"../../web/study-worker.js",
 }
 
 // jsWasmCall matches a call of a WASM global, e.g. `wasmNoteOn(note, v)`. The
@@ -239,6 +243,7 @@ func jsCalledWASMNames(t *testing.T) map[string]string {
 func TestWASMExportContractMatchesWebClient(t *testing.T) {
 	exported := goExportedWASMNames(t, "main.go")
 	exported = append(exported, goExportedWASMNames(t, "download.go")...)
+	exported = append(exported, goExportedWASMNames(t, "study.go")...)
 	if len(exported) == 0 {
 		t.Fatalf("no js.Global().Set exports found in main.go; the extraction is broken, not the contract")
 	}

@@ -1,0 +1,20 @@
+# Private keyboard demo
+
+This local build adds the five VCSL harpsichords in Modal and DWG Hybrid, CP80 and Pianet T in Modal and DWG, and DWG for Wurlitzer EP203W. The standard Wurlitzer Modal and Compact choices remain. The VCSL recordings are CC0. Electric sounds are adaptations of Greg Sullivan’s E-Pianos, SFZ by kinwie, CC BY 3.0. See the player footer for links.
+
+Run from the checkout with the existing public web build and the private keys-study results available. Private outputs stay outside the checkout. The default Pages build has no study exports or private banks.
+
+```sh
+export KEYS_STUDY="$HOME/.cache/keys-study"
+source "$KEYS_STUDY/cp80/env"
+python3 scripts/keyboard-web/pack.py
+GOOS=js GOARCH=wasm go build -tags 'pianoweb pianostudy' -ldflags '-s -w' -o "$KEYS_STUDY/keyboard-web/piano.wasm" ./cmd/piano-wasm
+node scripts/keyboard-web/verify.mjs
+python3 scripts/keyboard-web/serve.py
+```
+
+Open http://127.0.0.1:42787/ or run just the last command to restart an existing build. With Playwright and its Firefox executable available, run `node scripts/keyboard-web/test.cjs` to check live audio, demo playback, selection cancellation and returning to acoustic sounds. EXE can point to an existing Playwright Firefox.
+
+The packer includes all roots needed for MIDI 48 through 83, using the same neighboring layers as the private study. The input directories are research/modal/banks, research/dwg, dwg, banks, cpattack, fit, keyoff and rel. Keep the study Python helpers available. The first 128 ms of the fitted CP80 Modal and all DWG strikes are stored as synthesized excitation kernels. Key-up and mechanical pedal kernels are also prepared offline. No original strike recordings are served.
+
+A worker synthesizes the 48 kHz mono roots at selection time. Harpsichord Modal decodes the dual decay and sparse MDCT coefficients. DWG Hybrid advances the occupied frequency bins of the feedback loop and sums 32 residual modes. Electric DWG runs the original three-string WASM engine. The checker compares each output with the study waveform after gain alignment and the same final fade. The player remembers the last three prepared choices in JavaScript. The active bank feeds a 48-voice WASM mixer with live resampling, velocity blending, damping and releases. Reverb, brightness, gain and limiting use the normal demo path. Harpsichords use a fixed pluck level and release on key-up. Pianet has no sustain pedal.

@@ -1,0 +1,71 @@
+const assert = require('node:assert/strict');
+const pw = require('playwright');
+
+(async () => {
+    const browser = await pw.firefox.launch({headless:true, executablePath:process.env.EXE});
+    const p = await browser.newPage();
+    try {
+        const errors = [];
+        p.on('pageerror', e => {console.error(e);errors.push(e.message)});
+        p.on('console', m => {if(m.type()==='error') {console.error(m.text());errors.push(m.text())}});
+        p.on('worker',w=>console.log('worker',w.url()));
+        p.on('requestfailed',r=>console.log('failed',r.url(),r.failure()));
+        p.on('response',r=>{if(r.url().includes('study'))console.log('network',r.url(),r.status())});
+        await p.addInitScript(() => {
+            window.peak = 0;
+            const create = AudioContext.prototype.createScriptProcessor;
+            AudioContext.prototype.createScriptProcessor = function(...args) {
+                const node = create.apply(this,args);
+                const sink = this.createGain();
+                sink.gain.value=0;
+                sink.connect(this.destination);
+                const connect=node.connect.bind(node);
+                node.connect = dest=>{
+                    if (dest===this.destination) node.addEventListener('audioprocess',event=>{
+                        for (const x of event.outputBuffer.getChannelData(0)) window.peak=Math.max(window.peak,Math.abs(x));
+                    });
+                    return connect(dest===this.destination?sink:dest);
+                };
+                return node;
+            };
+        });
+        await p.goto('http://127.0.0.1:42787/',{waitUntil:'domcontentloaded'});
+        await p.waitForSelector('#piano-sound:not([disabled])');
+        const select = async (id,value)=>{
+            if (await p.inputValue('#'+id)===value) return;
+            await p.selectOption('#'+id,value);
+            await p.waitForFunction(()=>/^(Ready to play|Error)/.test(document.querySelector('#info').textContent),null,{timeout:90000});
+            assert.equal(await p.textContent('#info'),'Ready to play');
+            assert.equal(await p.inputValue('#'+id),value);
+        };
+        // A superseded worker must not override a newer sound selection.
+        await p.selectOption('#piano-sound','harpsi-italian-stop1');
+        await select('piano-sound','steinway');
+        for(const sound of ['harpsi-french','harpsi-english-normal','harpsi-english-lute','harpsi-italian-stop1','harpsi-unk','pianet','cp80','wurlitzer','steinway']){
+            await select('piano-sound',sound);
+            const harp = sound.startsWith('harpsi');
+            assert.equal(await p.textContent('#string-model option[value=dwg]'),harp?'DWG Hybrid':'DWG');
+            assert.equal(await p.isDisabled('#string-model option[value=compact]'), !['steinway','wurlitzer'].includes(sound));
+            for(const model of ['modal','dwg',...(sound==='wurlitzer'?['compact']:[])]){
+                await select('string-model',model);
+                await p.evaluate(()=>window.peak=0);
+                await p.keyboard.down('a');
+                await p.waitForFunction(()=>window.peak>.001,null,{timeout:6000});
+                await p.keyboard.up('a');
+                const peak=await p.evaluate(()=>window.peak);
+                assert.ok(Number.isFinite(peak));
+                console.log(sound,model,peak);
+                if (harp&&model==='modal'&&sound==='harpsi-french') {
+                    await p.click('#demo');
+                    await p.waitForFunction(()=>document.querySelector('#demo').getAttribute('aria-pressed')==='true');
+                    await p.waitForTimeout(1000);
+                    await p.click('#demo');
+                }
+            }
+        }
+        assert.deepEqual(errors,[]);
+    } catch (e) {
+        console.log(await p.locator('#info').textContent(),await p.locator('#tone-heading').textContent());
+        throw e;
+    } finally {await browser.close()}
+})();

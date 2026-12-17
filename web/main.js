@@ -1,10 +1,11 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { createBanks, supportsModel } from './banks.js?v=2';
-import { createDynamics } from './dynamics.js?v=5';
+import { addStudySounds, available, cancelStudy, harpsichord, prepareStudy, studyBank } from './study.js';
+import { createBanks } from './banks.js?v=2';
+import { createDynamics } from './dynamics.js?v=6';
 import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=4';
-import { renderModel } from './model-diagram.js?v=2';
+import { renderModel } from './model-diagram.js?v=3';
 
 const banks = createBanks((model, sound, bytes) => wasmLoadBank(model, sound, bytes));
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
@@ -20,6 +21,7 @@ const pressedInputs = new Map();
 const computerKeys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J', 'K'];
 let keyboardRoot = 60;
 let audioReady = false;
+let studyEnabled = false;
 let dynamics;
 let sustainPedalDown = false;
 let demoPedalDown = false;
@@ -185,10 +187,13 @@ async function init() {
 
         updateStatus('Click a piano key or press A to start. Z and X switch octaves.');
 
+        const publicSounds = Array.from(document.getElementById('piano-sound').options, o => o.value);
+        studyEnabled = typeof wasmInstallStudy === 'function';
+        if (studyEnabled) addStudySounds(document.getElementById('piano-sound'), electricVoices);
         // Generate piano keyboard
         generateKeyboard();
         const choices = id => Array.from(document.getElementById(id).options, o => o.value);
-        setTimeout(() => banks.warm(choices('string-model'), choices('piano-sound'),
+        setTimeout(() => banks.warm(choices('string-model'), publicSounds,
             () => !audioReady), 0);
 
     } catch (error) {
@@ -287,6 +292,8 @@ function updateModelView() {
     renderModel(document.getElementById('model-view'), document.getElementById('tone-heading').textContent, {
         model: stringModel,
         rhodes,
+        study: studyBank(stringModel,pianoSound),
+        harp: harpsichord(pianoSound),
         wurlitzer: pianoSound === 'wurlitzer',
         bridge: bridgeMode,
         coupling: values.coupling_amount === 0 ? 'off' : voice?.coupling,
@@ -315,7 +322,12 @@ function setStringModel(next, sound = pianoSound) {
     pianoSound = sound;
     select.value = next;
     soundSelect.value = sound;
-    select.querySelector('[value="dwg"]').disabled = !supportsModel('dwg', sound);
+    for (const option of select.options) option.disabled = !available(option.value,sound,studyEnabled);
+    select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'DWG Hybrid' : 'DWG';
+    document.getElementById('dynamics').hidden = harpsichord(sound);
+    for (const id of ['sustain-pedal','damper-toggle','sustain-level']) {
+        document.getElementById(id).disabled = harpsichord(sound) || sound === 'pianet';
+    }
     const compact = !voice;
     const maxPartials = sound === 'wurlitzer' ? 24 : 12;
     if (compact) syncPartials(maxPartials);
@@ -324,7 +336,7 @@ function setStringModel(next, sound = pianoSound) {
     document.getElementById('compact-controls').hidden = !compact;
     document.getElementById('compact-partial-panel').hidden = !compact;
     document.getElementById('physical-controls').hidden = compact || !!electric;
-    document.getElementById('physical-parameters').hidden = compact || sound === 'wurlitzer';
+    document.getElementById('physical-parameters').hidden = compact || (!!electric && sound !== 'rhodes');
     document.querySelector('#physical-parameters summary').textContent =
         electric ? 'Rhodes settings' : 'String and hammer settings';
     document.getElementById('voice-controls').hidden = compact;
@@ -548,7 +560,7 @@ function showPhysicalParameters(voice) {
     if (!electricVoices[pianoSound]) live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
     live('brightness', 'Brightness', -12, 12, 0.1, v => v.toFixed(1) + ' dB');
 
-    if (pianoSound === 'wurlitzer') return;
+    if (electricVoices[pianoSound] && !rhodes) return;
 
     const hammer = [
         ['hammer_exponent_scale', 'Hammer exponent', 0.8, 1.2],
@@ -804,15 +816,23 @@ function attachKeyboardListeners() {
     let selection = 0;
     async function changeVoice(event) {
         const version = ++selection;
+        cancelStudy();
         const sound = soundSelect.value;
         const restore = event.target === soundSelect && electricVoices[pianoSound] && !electricVoices[sound];
         const requested = restore ? acousticModel : stringModelSelect.value;
-        const model = supportsModel(requested, sound) ? requested : 'modal';
+        const model = available(requested,sound,studyEnabled) ? requested : 'modal';
         stringModelSelect.value = model;
         const title = soundSelect.selectedOptions[0].textContent;
         updateStatus('Loading ' + title + '…');
         try {
-            await banks.load(model, sound);
+            if (studyBank(model,sound)) {
+                const data = await prepareStudy(model,sound,(n,total) =>
+                    updateStatus('Preparing ' + title + ' · ' + n + '/' + total));
+                if (version !== selection) return;
+                if (!wasmInstallStudy(data)) throw Error('Could not install fitted bank');
+            } else {
+                await banks.load(model, sound);
+            }
             if (version !== selection) return;
             releaseAll();
             if (setStringModel(model, sound)) updateStatus('Ready to play');
@@ -932,6 +952,7 @@ function attachKeyboardListeners() {
     document.addEventListener('keydown', event => {
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.code === 'Space') {
+            if (sustainButton.disabled) return;
             if (event.target.closest?.('button:focus-visible, summary:focus-visible, select:focus-visible')) return;
             event.preventDefault();
             setSustainState(!sustainPedalDown);

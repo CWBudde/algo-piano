@@ -58,7 +58,7 @@ export function createDynamics(slider, ready, sound, apply, curve) {
     }
 
     function sync() {
-        const electric = sound() === 'rhodes' || sound() === 'wurlitzer';
+        const electric = ['rhodes','wurlitzer','cp80','pianet'].includes(sound()) || sound().startsWith('harpsi-');
         balanced.disabled = electric;
         mode.value = preferred === 'balanced' && balanced.disabled ? 'measured' : preferred;
         const measured = electric ? 'Uses the electric piano’s fitted timbres and synthetic level curve.' : 'Uses recorded differences between keys and strike levels.';

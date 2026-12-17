@@ -266,3 +266,6 @@ func (l *Live) Reset() {
 	}
 	l.pedal = 0
 }
+
+// DynamicsResponse exposes the selected voice's live controls to the web player.
+func (l *Live) DynamicsResponse() *dynamics.Response { return &l.Response }

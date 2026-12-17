@@ -41,6 +41,17 @@ export function modelStages(state) {
     const { model, rhodes, wurlitzer, modes, partials } = state;
     const step = (title, detail) => ({ boxes: [{ title, detail }] });
     const end = { boxes: [output(state)] };
+    if (state.study) {
+        const voice = model === 'modal'
+            ? (state.harp ? step('Dual decay', 'Weighted modes with a phase-coherent pluck') : step('Modes', 'Measured partials with individual decay'))
+            : (state.harp ? step('DWG Hybrid', 'Filtered delay loop and 32 corrective modes') : step('DWG', 'Three feedback strings with fitted excitation'));
+        return [
+            step(state.harp ? 'Pluck' : 'Strike', state.harp ? 'Fixed touch for each key' : 'Velocity blends fitted strike layers'),
+            voice,
+            step('Release', state.harp ? 'Jack and damper at key-up' : 'Fitted voice with key damping'),
+            { boxes: [tone] }, end
+        ];
+    }
     if (model === 'compact') {
         return [
             step('Strike', 'Velocity blends two of three fitted strikes'),

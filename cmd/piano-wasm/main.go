@@ -17,12 +17,21 @@ import (
 	"github.com/cwbudde/algo-piano/piano"
 )
 
+type liveVoice interface {
+	NoteOn(int, int)
+	NoteOff(int)
+	Sustain(float64)
+	Render([]float32)
+	DynamicsResponse() *strike.Response
+}
+
 var (
+	studyVoice     func(string, string, int) liveVoice
 	webRate        int
 	modalWurlitzer *measured.WurlitzerBank
 	tone           physicalTone
 	globalPiano    *piano.Piano
-	electric       *measured.Live
+	electric       liveVoice
 	compactPiano   *compact.Engine
 	compactActive  bool
 	outputBuffer   []float32
@@ -221,6 +230,15 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	sound := "steinway"
 	if len(args) > 2 {
 		sound = args[2].String()
+		if studyVoice != nil {
+			if voice := studyVoice(name, sound, webRate); voice != nil {
+				electric = voice
+				tone = newPhysicalTone(webRate)
+				compactActive = false
+				globalPiano = nil
+				return true
+			}
+		}
 		switch sound {
 		case "wurlitzer":
 			if name == "compact" {
@@ -545,7 +563,7 @@ func activeResponse() *strike.Response {
 	case compactActive && compactPiano != nil:
 		return &compactPiano.Response
 	case electric != nil:
-		return &electric.Response
+		return electric.DynamicsResponse()
 	case globalPiano != nil:
 		return &globalPiano.Response
 	default:
