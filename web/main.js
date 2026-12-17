@@ -3,7 +3,7 @@
 import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, publicHybrids, studyBank } from './study.js?v=keys-4';
 import { createBanks } from './banks.js?v=3';
 import { createDynamics } from './dynamics.js?v=7';
-import { createDemo } from './demo.js?v=bass-1';
+import { createDemo } from './demo.js?v=groove-1';
 import { createSpectrum } from './spectrum.js?v=4';
 import { renderModel } from './model-diagram.js?v=4';
 

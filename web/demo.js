@@ -1,6 +1,6 @@
 // Both bundled format-0 tracks use explicit channel-1 messages and the
 // standard default tempo (500,000 microseconds per quarter note).
-export function readPrelude(buffer, bass = false) {
+export function readTrack(buffer, bass = false) {
     const data = new DataView(buffer);
     const division = data.getUint16(12);
     if (data.getUint32(0) !== 0x4d546864 || data.getUint32(4) !== 6 ||
@@ -28,7 +28,7 @@ export function readPrelude(buffer, bass = false) {
             (bass ? key >= 48 && key < 60 : key >= 60 && key <= 83);
         const sustain = !bass && type === 176 && key === 64;
         if ((!note && !sustain) || value > 127) {
-            throw new Error('Unexpected MIDI event in prelude');
+            throw new Error('Unexpected MIDI event in demo');
         }
         events.push({ time: ticks * 0.5 / division, type, key, value });
     }
@@ -36,10 +36,10 @@ export function readPrelude(buffer, bass = false) {
 }
 
 async function loadTrack(bass, signal) {
-    const file = bass ? './prelude-bass.mid' : './prelude.mid';
+    const file = bass ? './groove-bass.mid' : './groove.mid';
     const response = await fetch(new URL(file, import.meta.url), { signal });
     if (!response.ok) throw new Error('Could not load demo MIDI');
-    return readPrelude(await response.arrayBuffer(), bass);
+    return readTrack(await response.arrayBuffer(), bass);
 }
 
 export function createDemo({ button, startAudio, press, release, pedal, status }) {
@@ -64,7 +64,7 @@ export function createDemo({ button, startAudio, press, release, pedal, status }
 
     function showTitle() {
         const range = wide ? 'Three' : 'Two';
-        status(`Rachmaninoff · Prelude in C♯ minor, Op. 3 No. 2 · ${range}-octave excerpt`);
+        status(`Dorian Strut · funk groove in E minor · ${range}-octave arrangement`);
     }
 
     function setWide(enabled) {

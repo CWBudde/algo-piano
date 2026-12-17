@@ -25,7 +25,8 @@ func TestWebMIDI(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
 		notes, length int
-	}{{"prelude.mid", 186, 1881600}, {"prelude-bass.mid", 23, 1852320}} {
+	}{{"prelude.mid", 186, 1881600}, {"prelude-bass.mid", 23, 1852320},
+		{"groove.mid", 502, 1893000}, {"groove-bass.mid", 111, 1875000}} {
 		name := tc.name
 		data, err := os.ReadFile("../../../web/" + name)
 		if err != nil {
