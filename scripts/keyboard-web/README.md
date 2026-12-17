@@ -23,9 +23,13 @@ A worker synthesizes the 48 kHz mono roots at selection time. Harpsichord Modal 
 
 ## Streaming Steinway B
 
-The private server maps only the Steinway hybrid fit at
-`$KEYS_STUDY/research/steinway/hybrid.gz` to the additional bank URL.
-Choose Steinway B and DWG Hybrid to load it once. The existing public
+The private server prefers Refined Hybrid (listening option 6). Under
+`$KEYS_STUDY/research/steinway/`, it pairs the strike in `hybrid.gz` with
+the sustain in `experiments/longfit/refit.gz` in one download. Without
+the sustain file it serves the original Hybrid. Rebuild the private WASM
+when upgrading from the single-bank player.
+When both files are available, the private keyboard starts on Steinway B
+with DWG Hybrid selected. Otherwise it starts on Modal. The existing public
 Steinway Modal, DWG and Compact banks remain separate. The Go engine
 streams keys C3–B5 with live gain, brightness, dynamics and sustain.
 Choose Parallel to adjust sympathetic resonance or Uncoupled to disable

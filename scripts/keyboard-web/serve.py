@@ -12,7 +12,9 @@ for pattern in ('*.html','*.js','*.css','*.png','*.mid','*.wasm','*.webmanifest'
     for path in web.glob(pattern):
         files['/'+str(path.relative_to(web))] = path
 files['/dist/piano.wasm'] = private/'piano.wasm'
-files['/dist/banks/dwg-hybrid-steinway.bank'] = private.parent/'research/steinway/hybrid.gz'
+strike = private.parent/'research/steinway/hybrid.gz'
+sustain = strike.parent/'experiments/longfit/refit.gz'
+files['/dist/banks/dwg-hybrid-steinway.bank'] = strike
 for p in (private/'banks').glob('*.bank'):
     files['/study/'+p.name] = p
 
@@ -21,16 +23,26 @@ class Handler(BaseHTTPRequestHandler):
         path = files.get(urlsplit(self.path).path)
         if self.headers.get('Host') != f'{host}:{port}' or not path or not path.is_file():
             return self.send_error(404)
+        size = path.stat().st_size
+        # Ship the original strike and refined sustain in one request.
+        paired = path == strike and sustain.is_file()
+        header = b'HYB1' + size.to_bytes(4, 'little') if paired else b''
+        if paired:
+            size += len(header) + sustain.stat().st_size
         self.send_response(200)
+        if path == private/'piano.wasm' and strike.is_file() and sustain.is_file():
+            self.send_header('X-Piano-Default-Model', 'dwg-hybrid')
         self.send_header('Cross-Origin-Resource-Policy','same-origin')
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-type',mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
-        self.send_header('Content-Length',str(path.stat().st_size))
+        self.send_header('Content-Length',str(size))
         self.end_headers()
         if self.command == 'GET':
             try:
-                with path.open('rb') as f:
-                    shutil.copyfileobj(f,self.wfile)
+                self.wfile.write(header)
+                for source in ((path, sustain) if paired else (path,)):
+                    with source.open('rb') as f:
+                        shutil.copyfileobj(f,self.wfile)
             except (BrokenPipeError,ConnectionResetError):
                 pass
     do_HEAD = do_GET

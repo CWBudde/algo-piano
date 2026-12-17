@@ -142,8 +142,14 @@ async function init() {
             available: () => kernel ? 1 : 0,
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
+        // The private server advertises Refined only when both banks exist.
+        // Start the chosen bank as soon as the WASM response headers arrive.
+        const wasm = await fetch('dist/piano.wasm?v=keys-1');
+        if (wasm.headers.get('X-Piano-Default-Model') === 'dwg-hybrid') {
+            stringModel = 'dwg-hybrid';
+        }
         const [result] = await Promise.all([
-            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=keys-1'), go.importObject),
+            WebAssembly.instantiateStreaming(wasm, go.importObject),
             banks.download(stringModel, pianoSound)
         ]);
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;

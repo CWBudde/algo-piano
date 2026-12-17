@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const pw = require('playwright');
+const { existsSync, readFileSync } = require('node:fs');
 
 (async () => {
     const browser = await pw.firefox.launch({headless:true, executablePath:process.env.EXE});
@@ -31,6 +32,7 @@ const pw = require('playwright');
                 return node;
             };
         });
+        const download = p.waitForResponse(r => r.url().includes('dwg-hybrid-steinway.bank'));
         await p.goto('http://127.0.0.1:42787/',{waitUntil:'domcontentloaded'});
         await p.waitForSelector('#piano-sound:not([disabled])');
         const select = async (id,value)=>{
@@ -40,8 +42,22 @@ const pw = require('playwright');
             assert.equal(await p.textContent('#info'),'Ready to play');
             assert.equal(await p.inputValue('#'+id),value);
         };
-        assert.equal(hybridRequests,0);
-        await select('string-model','dwg-hybrid');
+        const dir = (process.env.KEYS_STUDY || process.env.HOME+'/.cache/keys-study')+'/research/steinway/';
+        const strike = readFileSync(dir+'hybrid.gz');
+        const sustain = dir+'experiments/longfit/refit.gz';
+        const refined = existsSync(sustain);
+        assert.equal(await p.inputValue('#string-model'), refined ? 'dwg-hybrid' : 'modal');
+        assert.equal(hybridRequests, refined ? 1 : 0);
+        if (!refined) await select('string-model','dwg-hybrid');
+        const data = await (await download).body();
+        if (refined) {
+            assert.equal(data.toString('ascii', 0, 4), 'HYB1');
+            assert.equal(data.readUInt32LE(4), strike.length);
+            assert.ok(data.subarray(8, 8+strike.length).equals(strike));
+            assert.ok(data.subarray(8+strike.length).equals(readFileSync(sustain)));
+        } else {
+            assert.ok(data.equals(strike));
+        }
         assert.equal(await p.textContent('#tone-heading'),'DWG Hybrid · Steinway B');
         assert.equal(await p.isDisabled('#coupling-mode'),true);
         assert.equal(await p.locator('#hammer_stiffness_scale').count(),0);

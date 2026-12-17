@@ -4,8 +4,10 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"strings"
 	"syscall/js"
@@ -26,7 +28,18 @@ func init() {
 		}
 		data := make([]byte, args[0].Length())
 		js.CopyBytesToGo(data, args[0])
-		bank, err := piano.LoadHybridBank(bytes.NewReader(data), compact.MinNote, compact.MaxNote)
+		// HYB1 pairs two gzip banks. Older private servers send the strike alone.
+		var sustain io.Reader
+		if len(data) >= 8 && string(data[:4]) == "HYB1" {
+			n := binary.LittleEndian.Uint32(data[4:8])
+			data = data[8:]
+			if n == 0 || n >= uint32(len(data)) {
+				return false
+			}
+			sustain = bytes.NewReader(data[n:])
+			data = data[:n]
+		}
+		bank, err := piano.LoadHybridSustainBank(bytes.NewReader(data), sustain, compact.MinNote, compact.MaxNote)
 		if err != nil {
 			println("cannot load Steinway hybrid:", err.Error())
 			return false
