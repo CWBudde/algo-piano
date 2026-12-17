@@ -451,7 +451,16 @@ body::before {
     background: linear-gradient(#a14927, #ff9c65 24%, #ffc599 83%, #e88047 97%, #903d23);
 }
 
+/* A black key pivots under the fallboard: its back edge stays put and only the
+   front goes down, so it grows downward instead of sliding and never opens a
+   gap at the top that would show the white keys underneath. */
+.key.black {
+    transition: height 65ms ease-out, filter 80ms;
+}
+
 .key.black.active {
+    transform: none;
+    height: calc(60% + 5px);
     box-shadow: 0 2px 4px #0009;
     background: #80351e;
 }
