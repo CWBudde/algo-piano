@@ -1,6 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, studyBank } from './study.js?v=keys-2';
+import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, publicHybrids, studyBank } from './study.js?v=keys-3';
 import { createBanks } from './banks.js?v=3';
 import { createDynamics } from './dynamics.js?v=7';
 import { createDemo } from './demo.js?v=bass-1';
@@ -143,10 +143,10 @@ async function init() {
             available: () => kernel ? 1 : 0,
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
-        // Static builds ship Meta Upright. The private server lists its installed hybrids.
+        // The private server overrides the public list with its installed hybrids.
         // Start the chosen bank as soon as the WASM response headers arrive.
-        const wasm = await fetch('dist/piano.wasm?v=keys-2');
-        hybridSounds = (wasm.headers.get('X-Piano-Hybrids') ?? 'meta-upright').split(',').filter(Boolean);
+        const wasm = await fetch('dist/piano.wasm?v=keys-3');
+        hybridSounds = wasm.headers.get('X-Piano-Hybrids')?.split(',').filter(Boolean) ?? publicHybrids;
         if (wasm.headers.get('X-Piano-Default-Model') === 'dwg-hybrid') {
             stringModel = 'dwg-hybrid';
         }

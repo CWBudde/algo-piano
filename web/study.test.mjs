@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { available, partialLimit, studyBank } from './study.js';
+import { available, partialLimit, publicHybrids, studyBank } from './study.js';
 
 test('Keyboard voices require the loader and use their fitted partial counts', () => {
     for (const sound of ['cp80', 'pianet', 'harpsi-french', 'harpsi-english-lute',
@@ -15,6 +15,13 @@ test('Keyboard voices require the loader and use their fitted partial counts', (
     assert.equal(available('compact', 'wurlitzer', false), true);
     assert.equal(partialLimit('wurlitzer'), 24);
     assert.equal(partialLimit('steinway'), 12);
+});
+
+test('public hybrid selection matches the four shipped piano banks', () => {
+    for (const sound of ['yamaha-c3', 'salamander', 'kawai-grand', 'meta-upright']) {
+        assert.equal(available('dwg-hybrid', sound, true, publicHybrids), true);
+    }
+    assert.equal(available('dwg-hybrid', 'steinway', true, publicHybrids), false);
 });
 
 test('streaming hybrids require both the loader and an available bank', () => {

@@ -11,7 +11,7 @@ Browser-based piano demo using WebAssembly and a main-thread audio callback.
 ```
 
 The script builds the player with the `pianoweb` tag and stages 21 gzip-compressed banks
-and one paired DWG Hybrid bank as `web/dist/banks/*.bank`. Serve these files
+and four paired DWG Hybrid banks as `web/dist/banks/*.bank`. Serve these files
 as binary data. The player decodes gzip itself. Deploy the entire `web`
 directory together, as the Pages workflow does.
 
@@ -27,10 +27,9 @@ During audio rendering it keeps newly downloaded banks compressed until
 selected to avoid interrupting playback. Each decoded bank stays available
 for the page session. Native instruments still embed their banks.
 
-Select **Meta Upright** and **DWG Hybrid** to load the refined strike and sustain
-fit on demand. The HYB1 file contains a four-byte magic, a little-endian uint32
-strike length, then the gzip strike and sustain banks. The source is
-[Meta Piano 1.0.0](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-piano-v1.0.0) (CC0).
+Select **Yamaha C3**, **Yamaha C5**, **Kawai Grand** or **Meta Upright** and
+choose **DWG Hybrid** to load the refined strike and sustain fit on demand. The HYB1 file contains a four-byte magic, a little-endian uint32
+strike length, then the gzip strike and sustain banks. See the [recording credits and licenses](../compact/README.md#recording-credits) for all four sources.
 
 ### Serve Locally
 

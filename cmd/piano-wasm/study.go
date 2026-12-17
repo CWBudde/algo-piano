@@ -27,7 +27,9 @@ func init() {
 			return false
 		}
 		sound := args[0].String()
-		if sound != "steinway" && sound != "meta-upright" {
+		switch sound {
+		case "steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3":
+		default:
 			return false
 		}
 		data := make([]byte, args[1].Length())

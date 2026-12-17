@@ -1,5 +1,7 @@
 import { supportsModel } from './banks.js?v=3';
 
+export const publicHybrids = ['yamaha-c3', 'salamander', 'kawai-grand', 'meta-upright'];
+
 const names = {
     cp80: 'Yamaha CP80',
     pianet: 'Hohner Pianet T',

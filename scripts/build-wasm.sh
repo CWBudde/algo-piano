@@ -40,7 +40,9 @@ for sound in steinway yamaha-c3 salamander kawai-grand meta-upright rhodes; do
     done
 done
 
-cp internal/hybrid/meta-upright.bank web/dist/banks/dwg-hybrid-meta-upright.bank
+for sound in yamaha-c3 salamander kawai-grand meta-upright; do
+    cp "internal/hybrid/$sound.bank" "web/dist/banks/dwg-hybrid-$sound.bank"
+done
 cp internal/measured/rhodes-mk2.json.gz web/dist/banks/modal-rhodes-mk2.bank
 cp internal/measured/wurlitzer.json.gz web/dist/banks/modal-wurlitzer.bank
 cp internal/compact/wurlitzer.bin.gz web/dist/banks/compact-wurlitzer.bank
