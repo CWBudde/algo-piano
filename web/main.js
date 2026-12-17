@@ -1,6 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { addStudySounds, available, cancelStudy, harpsichord, prepareStudy, studyBank } from './study.js';
+import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, studyBank } from './study.js';
 import { createBanks } from './banks.js?v=2';
 import { createDynamics } from './dynamics.js?v=6';
 import { createDemo } from './demo.js?v=bass-1';
@@ -299,6 +299,7 @@ function updateModelView() {
         coupling: values.coupling_amount === 0 ? 'off' : voice?.coupling,
         resonance: values.resonance_gain > 0,
         modes: values.modal_modes,
+        maxPartials: partialLimit(pianoSound),
         partials: compactValues.partials,
         reverb: reverbEnabled,
         limiter: limiterEnabled
@@ -329,7 +330,7 @@ function setStringModel(next, sound = pianoSound) {
         document.getElementById(id).disabled = harpsichord(sound) || sound === 'pianet';
     }
     const compact = !voice;
-    const maxPartials = sound === 'wurlitzer' ? 24 : 12;
+    const maxPartials = partialLimit(sound);
     if (compact) syncPartials(maxPartials);
     document.getElementById('tone-heading').textContent =
         select.selectedOptions[0].textContent + ' · ' + soundSelect.selectedOptions[0].textContent;

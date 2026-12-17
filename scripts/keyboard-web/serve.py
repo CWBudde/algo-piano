@@ -37,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 if __name__ == '__main__':
-    if not files['/dist/piano.wasm'].exists() or len(list((private/'banks').glob('*.bank'))) != 15:
+    if not files['/dist/piano.wasm'].exists() or len(list((private/'banks').glob('*.bank'))) != 22:
         raise SystemExit('Build private WASM and pack the study banks first')
     print(f'http://{host}:{port}/',flush=True)
     ThreadingHTTPServer((host,port),Handler).serve_forever()

@@ -45,9 +45,13 @@ const pw = require('playwright');
             await select('piano-sound',sound);
             const harp = sound.startsWith('harpsi');
             assert.equal(await p.textContent('#string-model option[value=dwg]'),harp?'DWG Hybrid':'DWG');
-            assert.equal(await p.isDisabled('#string-model option[value=compact]'), !['steinway','wurlitzer'].includes(sound));
-            for(const model of ['modal','dwg',...(sound==='wurlitzer'?['compact']:[])]){
+            assert.equal(await p.isDisabled('#string-model option[value=compact]'), false);
+            for(const model of ['modal','dwg','compact']){
                 await select('string-model',model);
+                if (model === 'compact') {
+                    const limit = harp || ['pianet','wurlitzer'].includes(sound) ? 24 : 12;
+                    assert.equal(await p.locator('#compact-partials').getAttribute('max'),String(limit));
+                }
                 await p.evaluate(()=>window.peak=0);
                 await p.keyboard.down('a');
                 await p.waitForFunction(()=>window.peak>.001,null,{timeout:6000});

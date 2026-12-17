@@ -1,12 +1,16 @@
-//go:build js && wasm && pianostudy
+//go:build js && wasm && pianoweb && pianostudy
 
 package main
 
 import (
 	"encoding/json"
+	"math"
+	"strings"
 	"syscall/js"
 	"unsafe"
 
+	"github.com/cwbudde/algo-piano/dynamics"
+	"github.com/cwbudde/algo-piano/internal/compact"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 	"github.com/cwbudde/algo-piano/internal/studyvoice"
 	"github.com/cwbudde/algo-piano/piano"
@@ -16,6 +20,13 @@ func init() {
 	var current *studyvoice.Bank
 	studyVoice = func(model, sound string, rate int) liveVoice {
 		if current != nil && current.Model == model && current.Sound == sound {
+			if model == "compact" {
+				if !compactPiano.Select(sound) {
+					return nil
+				}
+				compactPiano.Reset()
+				return &compactStudy{Live: current.NewLive(rate), harp: strings.HasPrefix(sound, "harpsi-"), pedal: sound == "cp80"}
+			}
 			return current.NewLive(rate)
 		}
 		return nil
@@ -27,7 +38,18 @@ func init() {
 		v := args[0]
 		b := &studyvoice.Bank{Model: v.Get("model").String(), Sound: v.Get("sound").String()}
 		rows := v.Get("rows")
-		if rows.Length() == 0 || rows.Length() > 128 {
+		if b.Model == "compact" {
+			payload := v.Get("compact")
+			if !payload.InstanceOf(js.Global().Get("Uint8Array")) || rows.Length() != 0 {
+				return false
+			}
+			data := make([]byte, payload.Length())
+			js.CopyBytesToGo(data, payload)
+			if err := compact.InstallWebBank(b.Sound, data); err != nil {
+				println("invalid study Compact bank:", err.Error())
+				return false
+			}
+		} else if rows.Length() == 0 || rows.Length() > 128 {
 			return false
 		}
 		for i := 0; i < rows.Length(); i++ {
@@ -76,4 +98,45 @@ func copySamples(a js.Value) []float32 {
 	v := make([]float32, a.Length()/4)
 	js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&v[0])), a.Length()), a)
 	return v
+}
+
+// The existing Compact engine owns all partials and dynamics. The private
+// voice supplies only action sounds and shares the selected output effects.
+type compactStudy struct {
+	*studyvoice.Live
+	harp, pedal bool
+}
+
+func (c *compactStudy) DynamicsResponse() *dynamics.Response { return &compactPiano.Response }
+
+func (c *compactStudy) NoteOn(key, v int) {
+	if v <= 0 || key < 48 || key > 83 {
+		return
+	}
+	gain := .045
+	if c.harp {
+		v = 80
+	} else {
+		gain = 3000. / 32768 * math.Pow(10, compactPiano.DynamicsDB(key, v)/20)
+	}
+	c.Live.Hold(key, gain)
+	compactPiano.NoteOn(key, v)
+}
+
+func (c *compactStudy) NoteOff(key int) {
+	compactPiano.NoteOff(key)
+	c.Live.NoteOff(key)
+}
+
+func (c *compactStudy) Sustain(depth float64) {
+	if !c.pedal {
+		compactPiano.Sustain(0)
+		return
+	}
+	c.Live.Sustain(depth)
+}
+
+func (c *compactStudy) Render(out []float32) {
+	compactPiano.Render(out)
+	c.Live.Mix(out)
 }

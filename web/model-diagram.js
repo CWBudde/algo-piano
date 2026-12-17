@@ -41,7 +41,7 @@ export function modelStages(state) {
     const { model, rhodes, wurlitzer, modes, partials } = state;
     const step = (title, detail) => ({ boxes: [{ title, detail }] });
     const end = { boxes: [output(state)] };
-    if (state.study) {
+    if (state.study && model !== 'compact') {
         const voice = model === 'modal'
             ? (state.harp ? step('Dual decay', 'Weighted modes with a phase-coherent pluck') : step('Modes', 'Measured partials with individual decay'))
             : (state.harp ? step('DWG Hybrid', 'Filtered delay loop and 32 corrective modes') : step('DWG', 'Three feedback strings with fitted excitation'));
@@ -54,14 +54,14 @@ export function modelStages(state) {
     }
     if (model === 'compact') {
         return [
-            step('Strike', 'Velocity blends two of three fitted strikes'),
+            state.harp ? step('Pluck', 'Fixed touch for each key') : step('Strike', 'Velocity blends two of three fitted strikes'),
             {
                 boxes: [
-                    { title: 'Partials', detail: `${partials} of ${wurlitzer ? 24 : 12} oscillators with fitted envelopes` },
+                    { title: 'Partials', detail: `${partials} of ${state.maxPartials ?? (wurlitzer ? 24 : 12)} oscillators with fitted envelopes` },
                     { title: 'Diffuse noise', detail: 'Seeded noise in fitted bands' }
                 ]
             },
-            step('Damper', 'Fades released keys unless the pedal holds them'),
+            state.harp ? step('Release', 'Jack and damper at key-up') : step('Damper', 'Fades released keys unless the pedal holds them'),
             end
         ];
     }

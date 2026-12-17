@@ -149,6 +149,9 @@ export function synth(row, loop) {
 export async function renderBank(bank, loop, progress) {
     const actions = [], rows = [];
     for (const [k,v] of Object.entries(bank.actions)) actions[k] = bytes(v);
+    if (bank.model === 'compact') {
+        return {sound:bank.sound, model:bank.model, rows, actions, compact:bytes(bank.compact)};
+    }
     for (const row of bank.rows) {
         const data = new Uint8Array(synth(row,loop).buffer);
         rows.push({key:row.key, velocity:row.velocity, data});

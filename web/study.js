@@ -11,9 +11,12 @@ const names = {
 };
 export const harpsichord = sound => sound.startsWith('harpsi-');
 export const studyBank = (model,sound) => Object.hasOwn(names,sound) || (sound === 'wurlitzer' && model === 'dwg');
+export function partialLimit(sound) {
+    return harpsichord(sound) || sound === 'pianet' || sound === 'wurlitzer' ? 24 : 12;
+}
 export function available(model,sound,enabled) {
     if (!studyBank(model,sound)) return supportsModel(model,sound);
-    return enabled && (model === 'modal' || model === 'dwg');
+    return enabled && (model === 'modal' || model === 'dwg' || model === 'compact');
 }
 
 export function addStudySounds(select, voices) {

@@ -134,7 +134,7 @@ func (l *Live) NoteOn(key, v int) {
 		v, factor = l.response.Strike(key, min(v, 127))
 		gain = .08 * math.Pow(float64(v)/127, 1.05) * factor
 	}
-	l.keyGain[key] = gain
+	l.Hold(key, gain)
 	pairs := l.keys[key]
 	for _, p := range pairs {
 		if v > p.hi && p.hi != pairs[len(pairs)-1].hi {
@@ -150,6 +150,13 @@ func (l *Live) NoteOn(key, v int) {
 		}
 		*l.alloc() = voice{key: key, held: true, a: p.a, b: p.b, gain: gain / math.Sqrt(1-2*t*(1-t)*(1-p.corr)), decay: 1}
 		return
+	}
+}
+
+// Hold retains key-up amplitude even if the strike ends first.
+func (l *Live) Hold(key int, gain float64) {
+	if key >= 48 && key <= 83 {
+		l.keyGain[key] = gain
 	}
 }
 
@@ -206,6 +213,11 @@ func (l *Live) Sustain(depth float64) {
 
 func (l *Live) Render(out []float32) {
 	clear(out)
+	l.Mix(out)
+}
+
+// Mix adds active voices to interleaved stereo, including independent actions.
+func (l *Live) Mix(out []float32) {
 	for j := range l.voices {
 		p := &l.voices[j]
 		if p.key == 0 {

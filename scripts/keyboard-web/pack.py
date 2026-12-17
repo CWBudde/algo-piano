@@ -45,6 +45,21 @@ def wave(s, p, k, v, n):
         a /= 10**(np.interp(np.arange(len(a)),np.arange(len(level))*4800,level)/80)
     return dict(loop=row['loop'], level=level, attack=pcm(a))
 
+def write_bank(model, sound, rows, actions, **extra):
+    data = json.dumps(dict(model=model,sound=sound,rows=rows,actions=actions,**extra),allow_nan=False,separators=(',',':'))
+    target = out/(model+'-'+sound+'.bank')
+    target.with_suffix('.tmp').write_bytes(gzip.compress(data.encode(),compresslevel=2,mtime=0))
+    target.with_suffix('.tmp').replace(target)
+    print(target.name,len(rows),target.stat().st_size,flush=True)
+
+def compact_path(sound):
+    if sound == 'harpsi-french':
+        return Path('french/french.bin.gz')
+    if sound == 'harpsi-english-lute':
+        return Path('lute/lute.bin.gz')
+    setting = json.loads(Path('banks',sound+'.json').read_text())['m']
+    return Path('banks',sound+setting+'.bin.gz')
+
 for s in sounds:
     harp = s.startswith('harpsi-')
     keys = range(48,84)
@@ -58,6 +73,12 @@ for s in sounds:
     if s in ('cp80','wurlitzer'):
         for down in (False,True):
             actions[int(down)] = pcm(pedal(s,down,int(down)))
+    if s != 'wurlitzer':
+        compact_actions = {n:pcm(keyoff(s,n,'compact')) for n in keys} if harp else actions
+        payload = base64.b64encode(compact_path(s).read_bytes()).decode()
+        write_bank('compact',s,[],compact_actions,compact=payload)
+    if '--compact-only' in sys.argv:
+        continue
     directory = 'research/dwg/' if harp else 'dwg/'
     suffix = '.32.gz' if harp else '.dwg.json.gz'
     dwg_bank = json.loads(gzip.decompress(Path(directory+s+suffix).read_bytes()))
@@ -71,8 +92,4 @@ for s in sounds:
             p = Path(banks[s][k,v])
             n = p.stat().st_size//4
             rows.append(dict(key=k,velocity=v,n=n,**encode(s,p,k,v,n)))
-        data = json.dumps(dict(model=model,sound=s,rows=rows,actions=actions),allow_nan=False,separators=(',',':'))
-        target = out/(model+'-'+s+'.bank')
-        target.with_suffix('.tmp').write_bytes(gzip.compress(data.encode(),compresslevel=2,mtime=0))
-        target.with_suffix('.tmp').replace(target)
-        print(target.name,len(rows),target.stat().st_size,flush=True)
+        write_bank(model,s,rows,actions)

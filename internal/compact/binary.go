@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"strings"
 )
 
 // CPB1 is written by internal/study/compactbank. A key references three measured
@@ -252,9 +253,15 @@ func decodeWebBank(sound string, data []byte) (*bank, error) {
 			return nil, fmt.Errorf("missing Compact key %d", MinNote+i)
 		}
 		// The study stores unit RMS. Web Compact banks target 3000/32768.
-		if sound == "wurlitzer" {
+		switch {
+		case sound == "wurlitzer" || sound == "cp80" || sound == "pianet":
 			for j := range row {
 				row[j].Scale *= 3000. / 32768
+			}
+		case strings.HasPrefix(sound, "harpsi-"):
+			// The harpsichord uses a single fixed pluck at the middle anchor.
+			for j := range row {
+				row[j].Scale *= .045 / .55
 			}
 		}
 		b[i] = row
