@@ -1,10 +1,10 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { createBanks } from './banks.js?v=1';
-import { createDynamics } from './dynamics.js?v=4';
+import { createBanks, supportsModel } from './banks.js?v=2';
+import { createDynamics } from './dynamics.js?v=5';
 import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=4';
-import { renderModel } from './model-diagram.js?v=1';
+import { renderModel } from './model-diagram.js?v=2';
 
 const banks = createBanks((model, sound, bytes) => wasmLoadBank(model, sound, bytes));
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
@@ -37,7 +37,10 @@ let stringModel = 'modal';
 let pianoSound = 'steinway';
 let acousticModel = stringModel;
 let shownVoice; // The voice whose parameter sliders are on the page.
-const rhodesVoices = {};
+const electricVoices = {
+    rhodes: {},
+    wurlitzer: { modal: { live: { voice_gain: 1, brightness: 0 } } }
+};
 const velocityCurve = {
     mode: 'power',
     exponent: 1.7,
@@ -46,7 +49,8 @@ const velocityCurve = {
 const KEYBOARD_STORAGE = 'algo-piano.keyboard';
 const keyboardSettings = loadKeyboardSettings();
 const RENDER_CHUNK_FRAMES = 128;
-const SCRIPT_BUFFER_SIZE = 256;
+// Allow roughly 10 ms for main-thread scheduling while keeping MIDI at 128-frame resolution.
+const SCRIPT_BUFFER_SIZE = 512;
 
 // Storage may be blocked or hold values from another version.
 function loadKeyboardSettings() {
@@ -135,7 +139,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const [result] = await Promise.all([
-            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=balanced-3'), go.importObject),
+            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=wurlitzer-2'), go.importObject),
             banks.download(stringModel, pianoSound)
         ]);
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -176,7 +180,7 @@ async function init() {
         const live = { voice_gain: 1, brightness: 0 };
         for (const model of ['dwg', 'modal']) {
             const defaults = { ...physicalVoices[model].defaults, bark_curve: 1, tine_treble_loss: 1 };
-            rhodesVoices[model] = { defaults, overrides: {}, live };
+            electricVoices.rhodes[model] = { defaults, overrides: {}, live };
         }
 
         updateStatus('Click a piano key or press A to start. Z and X switch octaves.');
@@ -278,11 +282,12 @@ function setCouplingMode(mode) {
 
 function updateModelView() {
     const rhodes = pianoSound === 'rhodes';
-    const voice = (rhodes ? rhodesVoices : physicalVoices)[stringModel];
+    const voice = (electricVoices[pianoSound] ?? physicalVoices)[stringModel];
     const values = { ...voice?.defaults, ...voice?.overrides };
     renderModel(document.getElementById('model-view'), document.getElementById('tone-heading').textContent, {
         model: stringModel,
         rhodes,
+        wurlitzer: pianoSound === 'wurlitzer',
         bridge: bridgeMode,
         coupling: values.coupling_amount === 0 ? 'off' : voice?.coupling,
         resonance: values.resonance_gain > 0,
@@ -296,32 +301,35 @@ function updateModelView() {
 function setStringModel(next, sound = pianoSound) {
     const select = document.getElementById('string-model');
     const soundSelect = document.getElementById('piano-sound');
-    const rhodes = sound === 'rhodes';
+    const electric = electricVoices[sound];
 
-    const voice = rhodes ? rhodesVoices[next] : physicalVoices[next];
+    const voice = (electric ?? physicalVoices)[next];
     if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridgeMode)) {
         select.value = stringModel;
         soundSelect.value = pianoSound;
         updateStatus('Error: Could not select the requested piano.');
         return false;
     }
-    if (!rhodes) acousticModel = next;
+    if (!electric) acousticModel = next;
     stringModel = next;
     pianoSound = sound;
     select.value = next;
     soundSelect.value = sound;
+    select.querySelector('[value="dwg"]').disabled = !supportsModel('dwg', sound);
     const compact = !voice;
+    const maxPartials = sound === 'wurlitzer' ? 24 : 12;
+    if (compact) syncPartials(maxPartials);
     document.getElementById('tone-heading').textContent =
         select.selectedOptions[0].textContent + ' · ' + soundSelect.selectedOptions[0].textContent;
     document.getElementById('compact-controls').hidden = !compact;
     document.getElementById('compact-partial-panel').hidden = !compact;
-    document.getElementById('physical-controls').hidden = compact || rhodes;
-    document.getElementById('physical-parameters').hidden = compact;
+    document.getElementById('physical-controls').hidden = compact || !!electric;
+    document.getElementById('physical-parameters').hidden = compact || sound === 'wurlitzer';
     document.querySelector('#physical-parameters summary').textContent =
-        rhodes ? 'Rhodes settings' : 'String and hammer settings';
+        electric ? 'Rhodes settings' : 'String and hammer settings';
     document.getElementById('voice-controls').hidden = compact;
     if (voice && voice !== shownVoice) showPhysicalParameters(voice);
-    if (voice && !rhodes) {
+    if (voice && !electric) {
         const parallel = bridgeMode === 'parallel';
         if (parallel) setCouplingMode(voice.coupling);
         for (const id of ['coupling-mode', 'unison_crossfeed', 'bridge_coupling', 'coupling_amount', 'resonance_gain']) {
@@ -333,6 +341,7 @@ function setStringModel(next, sound = pianoSound) {
     if (!audioReady) return true;
     if (compact) {
         for (const [name, value] of Object.entries(compactValues)) {
+            if (name.startsWith('partial') && Number(name.slice(7)) > maxPartials) continue;
             pushCompactParameter(name, value);
         }
     } else {
@@ -351,6 +360,7 @@ function pushCompactParameter(name, value) {
 }
 
 const compactValues = {};
+let syncPartials;
 
 function syncKeyVisual(note) {
     const key = document.querySelector(`[data-note="${note}"]`);
@@ -466,7 +476,7 @@ function setupParameters() {
         });
     }
     compact('tuning', 'Tuning', -100, 100, 1, 0, v => v + ' ct');
-    compact('partials', 'Partials', 1, 12, 1, 12, String);
+    const partialCount = compact('partials', 'Partials', 1, 12, 1, 12, String);
     compact('brightness', 'Brightness', -12, 12, 0.1, 0, v => v + ' dB/oct');
     compact('noise', 'Diffuse noise', 0, 2, 0.01, 1, percent);
     compact('onset', 'Low attack noise', 0, 2, 0.01, 1, percent);
@@ -479,9 +489,21 @@ function setupParameters() {
     });
     compact('decay', 'Decay', 0.5, 2, 0.01, 1, v => v.toFixed(2) + '×');
     compact('release', 'Release', 20, 2000, 10, 220, v => v + ' ms');
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 24; i++) {
         partialControls.push(compact('partial' + i, 'Partial ' + i, 0, 2, 0.01, 1, percent, 'partial-controls'));
     }
+
+    const counts = { 12: 12, 24: 24 };
+    syncPartials = max => {
+        counts[partialCount.input.max] = compactValues.partials;
+        partialCount.input.max = max;
+        compactValues.partials = counts[max];
+        partialCount.display(counts[max]);
+        partialControls.forEach(({ input }, i) => {
+            input.parentElement.hidden = i >= max;
+            input.disabled = i >= counts[max];
+        });
+    };
 
     const curve = document.getElementById('velocity-curve');
     curve.addEventListener('change', () => setVelocityCurve({ mode: curve.value }));
@@ -523,8 +545,10 @@ function showPhysicalParameters(voice) {
     }
     live('voice_gain', 'Voice gain', 0.01, 5, 0.01, v => v.toFixed(2) + '×');
     const rhodes = pianoSound === 'rhodes';
-    if (!rhodes) live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
+    if (!electricVoices[pianoSound]) live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
     live('brightness', 'Brightness', -12, 12, 0.1, v => v.toFixed(1) + ' dB');
+
+    if (pianoSound === 'wurlitzer') return;
 
     const hammer = [
         ['hammer_exponent_scale', 'Hammer exponent', 0.8, 1.2],
@@ -781,8 +805,9 @@ function attachKeyboardListeners() {
     async function changeVoice(event) {
         const version = ++selection;
         const sound = soundSelect.value;
-        const restore = event.target === soundSelect && pianoSound === 'rhodes' && sound !== 'rhodes';
-        const model = restore ? acousticModel : stringModelSelect.value;
+        const restore = event.target === soundSelect && electricVoices[pianoSound] && !electricVoices[sound];
+        const requested = restore ? acousticModel : stringModelSelect.value;
+        const model = supportsModel(requested, sound) ? requested : 'modal';
         stringModelSelect.value = model;
         const title = soundSelect.selectedOptions[0].textContent;
         updateStatus('Loading ' + title + '…');
@@ -980,7 +1005,8 @@ async function initAudio() {
         }
 
         // Match algo-dsp's main-thread rendering model so WASM exports are in scope.
-        outputNode = audioContext.createScriptProcessor(SCRIPT_BUFFER_SIZE, 0, 2);
+        const bufferSize = audioContext.sampleRate > 64000 ? 2 * SCRIPT_BUFFER_SIZE : SCRIPT_BUFFER_SIZE;
+        outputNode = audioContext.createScriptProcessor(bufferSize, 0, 2);
         outputNode.onaudioprocess = (event) => {
             const outputBuffer = event.outputBuffer;
             const left = outputBuffer.getChannelData(0);

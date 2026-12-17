@@ -14,6 +14,7 @@ import (
 type Live struct {
 	dynamics.Response
 	bank    *Bank
+	wurli   *[128][4]preparedLayer
 	rate    int
 	attack  float64
 	pedal   float64
@@ -21,7 +22,50 @@ type Live struct {
 	scratch [800]float64
 }
 
-type oscillator struct{ value, step complex128 }
+// The real part of c*w^k satisfies x[k+2] = 2 Re(w) x[k+1] - |w|² x[k].
+// Keep two successive samples so the audio loop needs only two multiplies.
+type oscillator struct{ x, y, c1, c2 float64 }
+
+func newOscillator(c, w complex128) oscillator {
+	return oscillator{real(c), real(c * w), 2 * real(w), real(w)*real(w) + imag(w)*imag(w)}
+}
+
+func (o *oscillator) add(mix []float64) {
+	x, y, a, b := o.x, o.y, o.c1, o.c2
+	for len(mix) >= 2 {
+		mix[0] += x
+		mix[1] += y
+		x = a*y - b*x
+		y = a*x - b*y
+		mix = mix[2:]
+	}
+	if len(mix) != 0 {
+		mix[0] += x
+		x, y = y, a*y-b*x
+	}
+	o.x, o.y = x, y
+}
+
+// Interleave four independent recurrences to hide the dependency between
+// successive samples and touch the mix buffer only once per group.
+func addModes(modes []oscillator, mix []float64) {
+	for len(modes) >= 4 {
+		a, b, c, d := modes[0], modes[1], modes[2], modes[3]
+		for i := range mix {
+			mix[i] += a.x + b.x + c.x + d.x
+			a.x, a.y = a.y, a.c1*a.y-a.c2*a.x
+			b.x, b.y = b.y, b.c1*b.y-b.c2*b.x
+			c.x, c.y = c.y, c.c1*c.y-c.c2*c.x
+			d.x, d.y = d.y, d.c1*d.y-d.c2*d.x
+		}
+		modes[0], modes[1], modes[2], modes[3] = a, b, c, d
+		modes = modes[4:]
+	}
+	for i := range modes {
+		modes[i].add(mix)
+	}
+}
+
 type liveNote struct {
 	modes                  []oscillator
 	key, age               int
@@ -95,9 +139,13 @@ func (l *Live) NoteOn(key, velocity int) {
 	if key < 21 || key > 108 {
 		return
 	}
-	z, err := l.bank.ZoneFor(key)
-	if err != nil {
-		return
+	var z Zone
+	if l.wurli == nil {
+		var err error
+		z, err = l.bank.ZoneFor(key)
+		if err != nil {
+			return
+		}
 	}
 	n := &l.voices[0]
 	for i := range l.voices {
@@ -112,13 +160,17 @@ func (l *Live) NoteOn(key, velocity int) {
 	}
 	*n = liveNote{key: key, held: true, modes: n.modes[:0], release: z.Release, damping: 1}
 	velocity, gain := l.Strike(key, velocity)
+	if l.wurli != nil {
+		l.startWurlitzer(n, key, min(velocity, 127), gain)
+		return
+	}
 	v := float64(min(127, velocity))
 	// Estimate the study's first-200-ms normalization on a 4 kHz grid.
 	// This avoids synthesizing 9600 extra frames in the note-on callback.
 	clear(l.scratch[:])
 	l.bank.eachMode(z, key, v, l.rate, func(hz, loss float64, c complex128) {
 		step := func(rate float64) complex128 { return cmplx.Rect(math.Exp(-loss/rate), 2*math.Pi*hz/rate) }
-		n.modes = append(n.modes, oscillator{c, step(float64(l.rate))})
+		n.modes = append(n.modes, newOscillator(c, step(float64(l.rate))))
 		w := step(4000)
 		for i := range l.scratch {
 			l.scratch[i] += real(c)
@@ -162,8 +214,7 @@ func (l *Live) Sustain(depth float64) {
 	}
 }
 
-// Render overwrites interleaved stereo. Advancing one mode across the
-// block keeps the complex state in registers for the inner loop.
+// Render overwrites interleaved stereo. Oscillators retain their state across blocks.
 func (l *Live) Render(out []float32) {
 	clear(out)
 	riseFrames := float64(l.rate) * l.attack
@@ -176,15 +227,20 @@ func (l *Live) Render(out []float32) {
 				continue
 			}
 			clear(mix[:size])
+			// Retire vanishing tails before subnormal arithmetic can stall a block.
+			active := 0
 			for j := range n.modes {
 				o := &n.modes[j]
-				c, w := o.value, o.step
-				for k := range size {
-					mix[k] += real(c)
-					c *= w
+				if math.Abs(o.x)+math.Abs(o.y) < 1e-16 {
+					continue
 				}
-				o.value = c
+				if active != j {
+					n.modes[active] = *o
+				}
+				active++
 			}
+			n.modes = n.modes[:active]
+			addModes(n.modes, mix[:size])
 			for k, x := range mix[:size] {
 				n.age++
 				if float64(n.age) < riseFrames {
@@ -195,7 +251,7 @@ func (l *Live) Render(out []float32) {
 				out[2*k+1] += y
 				n.gain *= n.damping
 			}
-			if n.gain < 1e-7 || n.age > 40*l.rate {
+			if len(n.modes) == 0 || n.gain < 1e-7 || n.age > 40*l.rate {
 				n.key = 0
 			}
 		}

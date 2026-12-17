@@ -10,7 +10,7 @@ Browser-based piano demo using WebAssembly and a main-thread audio callback.
 ./scripts/build-wasm.sh
 ```
 
-The script builds the player with the `pianoweb` tag and stages the 18
+The script builds the player with the `pianoweb` tag and stages the 20
 gzip-compressed sound banks as `web/dist/banks/*.bank`. Serve these files
 as binary data. The player decodes gzip itself. Deploy the entire `web`
 directory together, as the Pages workflow does.
@@ -36,7 +36,14 @@ Then open: http://localhost:8080
 The demo starts with **Model** set to **Modal** and **Sound** set to
 **Steinway B**. Choose Modal, DWG or Compact for any of the five acoustic pianos.
 
-Choose **Sound → Rhodes Mark I** to play the electric piano or press **Demo**
+Choose **Sound → Wurlitzer EP203W** for Modal or Compact. If DWG is
+selected, the demo switches to Modal. Modal blends four velocity layers
+with up to 144 modes each. Compact uses the study’s three-anchor bank
+with 24 partials. Both fits use Greg Sullivan’s
+[E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos),
+SFZ by kinwie ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
+
+Choose **Sound → Rhodes Mark I** to play the Rhodes or press **Demo**
 with that sound selected. All three Rhodes models are fitted from Jeff Learman’s [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Choose **Modal**, **DWG** or **Compact** under Model.
 Selecting an acoustic piano restores

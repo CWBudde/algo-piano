@@ -40,6 +40,9 @@ for sound in steinway yamaha-c3 salamander kawai-grand meta-upright rhodes; do
     done
 done
 
+cp internal/measured/wurlitzer.json.gz web/dist/banks/modal-wurlitzer.bank
+cp internal/compact/wurlitzer.bin.gz web/dist/banks/compact-wurlitzer.bank
+
 # Copy assets
 echo "Copying assets..."
 if [ -d "assets/ir" ]; then

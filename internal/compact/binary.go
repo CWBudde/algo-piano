@@ -251,6 +251,12 @@ func decodeWebBank(sound string, data []byte) (*bank, error) {
 		if !ok {
 			return nil, fmt.Errorf("missing Compact key %d", MinNote+i)
 		}
+		// The study stores unit RMS. Web Compact banks target 3000/32768.
+		if sound == "wurlitzer" {
+			for j := range row {
+				row[j].Scale *= 3000. / 32768
+			}
+		}
 		b[i] = row
 	}
 	return &b, nil

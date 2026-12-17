@@ -306,14 +306,14 @@ func TestRhodesSwitch(t *testing.T) {
 	if render() != 0 {
 		t.Fatal("Rhodes did not release")
 	}
-	if !selectVoice("dwg", "rhodes") || rhodes != nil || globalPiano == nil || compactActive {
+	if !selectVoice("dwg", "rhodes") || electric != nil || globalPiano == nil || compactActive {
 		t.Fatal("switch from modal to DWG Rhodes")
 	}
 	host.Call("wasmNoteOn", 60, 96)
 	if !(render() > 0) {
 		t.Fatal("silent DWG Rhodes")
 	}
-	if !selectVoice("compact", "rhodes") || !compactActive || globalPiano != nil || rhodes != nil {
+	if !selectVoice("compact", "rhodes") || !compactActive || globalPiano != nil || electric != nil {
 		t.Fatal("switch from DWG to Compact Rhodes")
 	}
 	host.Call("wasmNoteOn", 60, 96)
@@ -321,7 +321,7 @@ func TestRhodesSwitch(t *testing.T) {
 		t.Fatal("silent Compact Rhodes")
 	}
 	for _, model := range []string{"compact", "modal", "dwg"} {
-		if !selectVoice("modal", "rhodes") || !selectVoice(model, "steinway") || rhodes != nil {
+		if !selectVoice("modal", "rhodes") || !selectVoice(model, "steinway") || electric != nil {
 			t.Fatal("switch to", model)
 		}
 		host.Call("wasmNoteOn", 60, 96)

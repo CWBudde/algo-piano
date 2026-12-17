@@ -1,3 +1,7 @@
+export function supportsModel(model, sound) {
+    return sound !== 'wurlitzer' || model === 'modal' || model === 'compact';
+}
+
 // Download compressed banks once per page. Go owns the decoded data after
 // installation, so release the JS byte buffer as soon as it is accepted.
 export function createBanks(install, request = fetch) {
@@ -37,6 +41,7 @@ export function createBanks(install, request = fetch) {
     async function warm(models, sounds, canDecode) {
         for (const model of models) {
             for (const sound of sounds) {
+                if (!supportsModel(model, sound)) continue;
                 try {
                     await download(model, sound, 'low');
                     if (canDecode()) await load(model, sound);

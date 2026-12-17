@@ -18,18 +18,19 @@ import (
 )
 
 var (
-	webRate       int
-	tone          physicalTone
-	globalPiano   *piano.Piano
-	rhodes        *measured.Live
-	compactPiano  *compact.Engine
-	compactActive bool
-	outputBuffer  []float32
-	masterGain    = float32(1)
-	limiterOn     bool
-	limiters      [2]*dynamics.Limiter
-	reverbOn      bool
-	reverbs       [2]*reverb.Reverb
+	webRate        int
+	modalWurlitzer *measured.WurlitzerBank
+	tone           physicalTone
+	globalPiano    *piano.Piano
+	electric       *measured.Live
+	compactPiano   *compact.Engine
+	compactActive  bool
+	outputBuffer   []float32
+	masterGain     = float32(1)
+	limiterOn      bool
+	limiters       [2]*dynamics.Limiter
+	reverbOn       bool
+	reverbs        [2]*reverb.Reverb
 )
 
 const (
@@ -79,7 +80,7 @@ func wasmInit(this js.Value, args []js.Value) interface{} {
 
 	webRate = sampleRate
 	globalPiano = nil
-	rhodes = nil
+	electric = nil
 	compactPiano = compact.New(sampleRate)
 	compactActive = true
 	initOutputEffects(float64(sampleRate))
@@ -133,8 +134,8 @@ func wasmNoteOn(this js.Value, args []js.Value) interface{} {
 	velocity := args[1].Int()
 	if compactActive {
 		compactPiano.NoteOn(note, velocity)
-	} else if rhodes != nil {
-		rhodes.NoteOn(note, velocity)
+	} else if electric != nil {
+		electric.NoteOn(note, velocity)
 	} else {
 		globalPiano.NoteOn(note, velocity)
 	}
@@ -159,8 +160,8 @@ func wasmNoteOff(this js.Value, args []js.Value) interface{} {
 	note := args[0].Int()
 	if compactActive {
 		compactPiano.NoteOff(note)
-	} else if rhodes != nil {
-		rhodes.NoteOff(note)
+	} else if electric != nil {
+		electric.NoteOff(note)
 	} else {
 		globalPiano.NoteOff(note)
 	}
@@ -191,8 +192,8 @@ func wasmSetSustainAmount(this js.Value, args []js.Value) interface{} {
 
 func setPedal(depth float64) {
 	compactPiano.Sustain(depth)
-	if rhodes != nil {
-		rhodes.Sustain(depth)
+	if electric != nil {
+		electric.Sustain(depth)
 	} else if globalPiano != nil {
 		globalPiano.SetSustainPedalAmount(float32(depth))
 	}
@@ -221,6 +222,18 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	if len(args) > 2 {
 		sound = args[2].String()
 		switch sound {
+		case "wurlitzer":
+			if name == "compact" {
+				break
+			}
+			if name != "modal" || modalWurlitzer == nil {
+				return false
+			}
+			electric = modalWurlitzer.NewLive(webRate)
+			tone = newPhysicalTone(webRate)
+			compactActive = false
+			globalPiano = nil
+			return true
 		case "rhodes":
 			if name != "modal" {
 				break
@@ -234,7 +247,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 			if err != nil {
 				return false
 			}
-			rhodes = next
+			electric = next
 			tone = newPhysicalTone(webRate)
 			compactActive = false
 			globalPiano = nil
@@ -256,7 +269,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 			compactPiano.Reset()
 		}
 		compactActive = true
-		rhodes = nil
+		electric = nil
 		globalPiano = nil
 		return true
 	}
@@ -269,7 +282,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		println("cannot select model:", err.Error())
 		return false
 	}
-	rhodes = nil
+	electric = nil
 	globalPiano = next
 	tone = newPhysicalTone(webRate)
 	compactActive = false
@@ -277,7 +290,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 }
 
 func wasmSetPhysicalParameter(this js.Value, args []js.Value) interface{} {
-	if (globalPiano == nil && rhodes == nil) || len(args) < 2 || args[1].Type() != js.TypeNumber {
+	if (globalPiano == nil && electric == nil) || len(args) < 2 || args[1].Type() != js.TypeNumber {
 		return false
 	}
 	v := args[1].Float()
@@ -486,8 +499,8 @@ func wasmProcessBlock(this js.Value, args []js.Value) interface{} {
 	if compactActive {
 		compactPiano.Render(output)
 	} else {
-		if rhodes != nil {
-			rhodes.Render(output)
+		if electric != nil {
+			electric.Render(output)
 		} else {
 			copy(output, globalPiano.Process(numFrames))
 		}
@@ -531,8 +544,8 @@ func activeResponse() *strike.Response {
 	switch {
 	case compactActive && compactPiano != nil:
 		return &compactPiano.Response
-	case rhodes != nil:
-		return &rhodes.Response
+	case electric != nil:
+		return &electric.Response
 	case globalPiano != nil:
 		return &globalPiano.Response
 	default:

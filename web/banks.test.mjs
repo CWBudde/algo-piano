@@ -50,3 +50,13 @@ test('network and decoder failures can be retried', async () => {
     await select();
     assert.equal(calls, 3);
 });
+
+test('Wurlitzer warms only its two fitted models', async () => {
+    const installed = [];
+    const banks = createBanks((model, sound) => {
+        installed.push([model, sound]);
+        return true;
+    }, async () => response());
+    await banks.warm(['modal', 'dwg', 'compact'], ['wurlitzer'], () => true);
+    assert.deepEqual(installed, [['modal', 'wurlitzer'], ['compact', 'wurlitzer']]);
+});

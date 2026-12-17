@@ -58,10 +58,10 @@ export function createDynamics(slider, ready, sound, apply, curve) {
     }
 
     function sync() {
-        const rhodes = sound() === 'rhodes';
-        balanced.disabled = rhodes;
+        const electric = sound() === 'rhodes' || sound() === 'wurlitzer';
+        balanced.disabled = electric;
         mode.value = preferred === 'balanced' && balanced.disabled ? 'measured' : preferred;
-        const measured = rhodes ? 'Rhodes keeps its synthetic response.' : 'Uses recorded differences between keys and strike levels.';
+        const measured = electric ? 'Uses the electric piano’s fitted timbres and synthetic level curve.' : 'Uses recorded differences between keys and strike levels.';
         description.textContent = {
             normalized: 'All keys follow the same standard level curve.',
             measured,
@@ -69,7 +69,7 @@ export function createDynamics(slider, ready, sound, apply, curve) {
             custom: measured + ' Adjust level and timbre independently.'
         }[mode.value];
         custom.hidden = mode.value !== 'custom';
-        controls[1].disabled = rhodes;
+        controls[1].disabled = electric;
         const active = ready();
         const ok = active && apply(mode.value, ...controls.map(input => input.valueAsNumber));
         prompt.hidden = ok;

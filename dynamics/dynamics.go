@@ -26,16 +26,16 @@ type anchors [3]float64
 
 // Response is a voice's note-on calibration. Its zero value is a bypass.
 type Response struct {
-	settings                  Settings
-	sound                     string
-	metaPhysical, rhodesModal bool
-	keys, balancedKeys        *[88][3]int16
-	shared                    anchors
+	settings                    Settings
+	sound                       string
+	metaPhysical, electricModal bool
+	keys, balancedKeys          *[88][3]int16
+	shared                      anchors
 }
 
 // New starts acoustic pianos in Balanced and preserves the native Rhodes curve.
 func New(sound, model string) Response {
-	r := Response{sound: sound, metaPhysical: sound == "meta-upright" && model != "compact", rhodesModal: sound == "rhodes" && model == "modal"}
+	r := Response{sound: sound, metaPhysical: sound == "meta-upright" && model != "compact", electricModal: (sound == "rhodes" || sound == "wurlitzer") && model == "modal"}
 	if keys, ok := measured[sound]; ok {
 		r.keys = &keys
 		r.balancedKeys = balanced[sound]
@@ -117,7 +117,10 @@ func (r *Response) original(note int, v float64) float64 {
 	if r.metaPhysical {
 		return r.key(note, 1).level(v)
 	}
-	if r.rhodesModal {
+	if r.electricModal {
+		if r.sound == "wurlitzer" {
+			return db(.08/(3000./32768)) + 1.05*db(v/127)
+		}
 		return db(.08/(3000./32768)) + 1.5*db(v/127)
 	}
 	return standard(v)
@@ -162,7 +165,7 @@ func (r *Response) Strike(note, velocity int) (int, float64) {
 	s := r.settings
 	if s.Mode == "" || s.Mode == "original" || note < 21 || note > 108 || velocity <= 0 ||
 		(s.Mode == "measured" && (r.metaPhysical || r.keys == nil)) ||
-		(s.Mode == "normalized" && !r.metaPhysical && !r.rhodesModal) {
+		(s.Mode == "normalized" && !r.metaPhysical && !r.electricModal) {
 		return velocity, 1
 	}
 	v := min(velocity, 127)

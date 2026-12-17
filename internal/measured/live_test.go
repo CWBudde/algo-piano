@@ -2,6 +2,7 @@ package measured
 
 import (
 	"math"
+	"math/cmplx"
 	"slices"
 	"testing"
 
@@ -89,5 +90,24 @@ func TestRhodesControls(t *testing.T) {
 	}
 	if _, err := NewRhodes(b, sr, `{"modal_modes":-1}`); err == nil {
 		t.Fatal("accepted negative mode count")
+	}
+}
+
+func TestOscillatorMatchesComplexRotation(t *testing.T) {
+	for _, hz := range []float64{27.5, 440, 6123.5, 19000} {
+		c := complex(.31, -.27)
+		w := cmplx.Rect(math.Exp(-.3/48000), 2*math.Pi*hz/48000)
+		o := newOscillator(c, w)
+		for block := range 1600 {
+			var mix [128]float64
+			samples := mix[:128-block%2]
+			o.add(samples)
+			for _, x := range samples {
+				if math.Abs(x-real(c)) > 1e-8 {
+					t.Fatalf("%g Hz block %d: %g, want %g", hz, block, x, real(c))
+				}
+				c *= w
+			}
+		}
 	}
 }

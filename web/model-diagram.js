@@ -38,7 +38,7 @@ function bridge({ rhodes, bridge, coupling, resonance }) {
 }
 
 export function modelStages(state) {
-    const { model, rhodes, modes, partials } = state;
+    const { model, rhodes, wurlitzer, modes, partials } = state;
     const step = (title, detail) => ({ boxes: [{ title, detail }] });
     const end = { boxes: [output(state)] };
     if (model === 'compact') {
@@ -46,7 +46,7 @@ export function modelStages(state) {
             step('Strike', 'Velocity blends two of three fitted strikes'),
             {
                 boxes: [
-                    { title: 'Partials', detail: `${partials} of 12 oscillators with fitted envelopes` },
+                    { title: 'Partials', detail: `${partials} of ${wurlitzer ? 24 : 12} oscillators with fitted envelopes` },
                     { title: 'Diffuse noise', detail: 'Seeded noise in fitted bands' }
                 ]
             },
@@ -54,10 +54,10 @@ export function modelStages(state) {
             end
         ];
     }
-    if (rhodes && model === 'modal') {
+    if ((rhodes || wurlitzer) && model === 'modal') {
         return [
-            step('Strike', 'Velocity blends three recorded dynamics, with bark'),
-            step('Tine modes', `${modes} of 144 measured damped modes`),
+            step('Strike', wurlitzer ? 'Velocity blends adjacent layers from four dynamics' : 'Velocity blends three recorded dynamics, with bark'),
+            wurlitzer ? step('Reed modes', 'Up to 144 damped modes per layer') : step('Tine modes', `${modes} of 144 measured damped modes`),
             step('Envelope', 'Attack rise, then release when the key and pedal are up'),
             { boxes: [tone] },
             end

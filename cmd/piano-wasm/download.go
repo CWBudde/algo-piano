@@ -30,6 +30,10 @@ func wasmLoadBank(_ js.Value, args []js.Value) any {
 	}
 	model, sound := args[0].String(), args[1].String()
 	switch sound {
+	case "wurlitzer":
+		if model != "modal" && model != "compact" {
+			return false
+		}
 	case "steinway", "salamander", "yamaha-c3", "kawai-grand", "meta-upright", "rhodes":
 	default:
 		return false
@@ -40,6 +44,12 @@ func wasmLoadBank(_ js.Value, args []js.Value) any {
 	switch {
 	case model == "compact":
 		err = compact.InstallWebBank(sound, data)
+	case sound == "wurlitzer":
+		var bank *measured.WurlitzerBank
+		bank, err = measured.DecodeWurlitzer(data)
+		if err == nil {
+			modalWurlitzer = bank
+		}
 	case model == "modal" && sound == "rhodes":
 		var bank *measured.Bank
 		bank, err = measured.DecodeBank(data)
