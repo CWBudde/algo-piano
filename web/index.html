@@ -81,13 +81,18 @@
       <div class="play-strip">
         <label class="voice-choice" for="piano-sound">Sound
           <select disabled id="piano-sound" class="coupling-select">
-            <option value="steinway" selected>Steinway B</option>
-            <option value="yamaha-c3">Yamaha C3</option>
-            <option value="salamander">Yamaha C5</option>
-            <option value="kawai-grand">Kawai Grand</option>
-            <option value="meta-upright">Meta Upright</option>
-            <option value="rhodes">Rhodes Mark I</option>
-            <option value="wurlitzer">Wurlitzer EP203W</option>
+            <optgroup label="Acoustic pianos">
+              <option value="steinway" selected>Steinway B</option>
+              <option value="yamaha-c3">Yamaha C3</option>
+              <option value="salamander">Yamaha C5</option>
+              <option value="kawai-grand">Kawai Grand</option>
+              <option value="meta-upright">Meta Upright</option>
+            </optgroup>
+            <optgroup id="electric-pianos" label="Electric pianos">
+              <option value="rhodes">Rhodes Mark I</option>
+              <option value="rhodes-mk2">Rhodes Mark II</option>
+              <option value="wurlitzer">Wurlitzer EP203W</option>
+            </optgroup>
           </select>
         </label>
         <label class="voice-choice" for="string-model">Model
@@ -376,9 +381,14 @@
           <a href="https://github.com/sfzinstruments/jlearman.jRhodes3d">jRhodes3d</a>
           (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
         </p>
-        <p hidden id="study-credits">Private study · Harpsichords fitted from
-          <a href="https://github.com/sgossner/VCSL">VCSL</a> (CC0).
-          CP80, Pianet T and Wurlitzer DWG adapted from Greg Sullivan’s
+        <p>Rhodes Mark II fitted from Tim Kahn’s
+          <a href="https://freesound.org/people/tim.kahn/packs/3957/">C_S Fender Rhodes Mark II</a>
+          (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+          Modal fit of the audio previews with F4–C♯6 interpolated.
+        </p>
+        <p hidden id="study-credits">Harpsichords fitted from
+          <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>).
+          Yamaha CP80 and Hohner Pianet T adapted from Greg Sullivan’s
           <a href="https://github.com/sfzinstruments/GregSullivan.E-Pianos">E-Pianos</a>,
           SFZ by kinwie (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).
         </p>
@@ -403,6 +413,6 @@
     </main>
 
     <script src="wasm_exec.js"></script>
-    <script src="main.js?v=study-1" type="module"></script>
+    <script src="main.js?v=keys-1" type="module"></script>
   </body>
 </html>

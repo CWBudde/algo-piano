@@ -38,7 +38,7 @@ function bridge({ rhodes, bridge, coupling, resonance }) {
 }
 
 export function modelStages(state) {
-    const { model, rhodes, wurlitzer, modes, partials } = state;
+    const { model, rhodes, mkII, wurlitzer, modes, partials } = state;
     const step = (title, detail) => ({ boxes: [{ title, detail }] });
     const end = { boxes: [output(state)] };
     if (state.study && model !== 'compact') {
@@ -63,6 +63,14 @@ export function modelStages(state) {
             },
             state.harp ? step('Release', 'Jack and damper at key-up') : step('Damper', 'Fades released keys unless the pedal holds them'),
             end
+        ];
+    }
+    if (mkII && model === 'modal') {
+        return [
+            step('Strike', 'Velocity sets the level of one strike per key'),
+            step('Tine modes', '144 modes per measured key, with F4–C♯6 interpolated'),
+            step('Envelope', 'Attack rise, then release when the key and pedal are up'),
+            { boxes: [tone] }, end
         ];
     }
     if ((rhodes || wurlitzer) && model === 'modal') {

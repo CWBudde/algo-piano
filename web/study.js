@@ -1,4 +1,4 @@
-import { supportsModel } from './banks.js?v=2';
+import { supportsModel } from './banks.js?v=3';
 
 const names = {
     cp80: 'Yamaha CP80',
@@ -10,7 +10,7 @@ const names = {
     'harpsi-unk': '61 keys'
 };
 export const harpsichord = sound => sound.startsWith('harpsi-');
-export const studyBank = (model,sound) => Object.hasOwn(names,sound) || (sound === 'wurlitzer' && model === 'dwg');
+export const studyBank = (model,sound) => Object.hasOwn(names,sound) || (sound === 'wurlitzer' && model === 'dwg' && globalThis.pianoStudyWurlitzer === true);
 export function partialLimit(sound) {
     return harpsichord(sound) || sound === 'pianet' || sound === 'wurlitzer' ? 24 : 12;
 }
@@ -22,9 +22,10 @@ export function available(model,sound,enabled) {
 export function addStudySounds(select, voices) {
     const group = document.createElement('optgroup');
     group.label = 'Harpsichords';
+    const electric = select.querySelector('#electric-pianos');
     for (const [sound,label] of Object.entries(names)) {
         const harp = harpsichord(sound);
-        (harp ? group : select).append(new Option(harp ? 'Harpsichord · '+label : label,sound));
+        (harp ? group : electric).append(new Option(harp ? 'Harpsichord · '+label : label,sound));
         voices[sound] = {};
     }
     select.append(group);
@@ -45,7 +46,7 @@ export function prepareStudy(model,sound,progress) {
     const key = model+'-'+sound;
     if (recent.has(key)) return Promise.resolve(recent.get(key));
     return new Promise((resolve,reject) => {
-        const worker = new Worker(new URL('./study-worker.js',import.meta.url));
+        const worker = new Worker(new URL('./study-worker.js?v=keys-1',import.meta.url));
         const stop = () => { worker.terminate(); cancel = undefined; };
         cancel = () => { stop(); reject(new DOMException('Selection changed','AbortError')); };
         worker.onerror = event => { stop(); reject(Error(event.message)); };

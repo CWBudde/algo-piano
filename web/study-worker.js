@@ -10,7 +10,7 @@ self.onmessage = async ({data:{model,sound}}) => {
             importScripts('wasm_exec.js');
             const go = new Go();
             go.importObject.piano = {available:()=>0, advance:()=>0};
-            const {instance} = await WebAssembly.instantiateStreaming(fetch('dist/piano.wasm'),go.importObject);
+            const {instance} = await WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=keys-1'),go.importObject);
             go.run(instance);
         }
         const result = await renderBank(bank, row => {

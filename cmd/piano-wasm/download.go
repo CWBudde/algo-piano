@@ -30,6 +30,10 @@ func wasmLoadBank(_ js.Value, args []js.Value) any {
 	}
 	model, sound := args[0].String(), args[1].String()
 	switch sound {
+	case "rhodes-mk2":
+		if model != "modal" {
+			return false
+		}
 	case "wurlitzer":
 		if model != "modal" && model != "compact" {
 			return false
@@ -50,11 +54,15 @@ func wasmLoadBank(_ js.Value, args []js.Value) any {
 		if err == nil {
 			modalWurlitzer = bank
 		}
-	case model == "modal" && sound == "rhodes":
+	case model == "modal" && (sound == "rhodes" || sound == "rhodes-mk2"):
 		var bank *measured.Bank
 		bank, err = measured.DecodeBank(data)
 		if err == nil {
-			modalRhodes = bank
+			if sound == "rhodes-mk2" {
+				modalMkII = bank
+			} else {
+				modalRhodes = bank
+			}
 		}
 	case model == "modal" || model == "dwg":
 		err = physicalfit.InstallWebBank(model, sound, data)

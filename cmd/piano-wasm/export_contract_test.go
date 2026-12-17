@@ -73,7 +73,7 @@ var wasmExportContract = []string{
 	"wasmSetReverbRoomSize",
 	"wasmProcessBlock",
 	"wasmGetMemoryBuffer",
-	// Private pianostudy build only. The page checks availability first.
+	// Keyboard banks in the pianoweb build. The page checks availability first.
 	"wasmInstallStudy",
 	"wasmStudyLoop",
 }

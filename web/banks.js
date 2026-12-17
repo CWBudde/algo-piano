@@ -1,4 +1,5 @@
 export function supportsModel(model, sound) {
+    if (sound === 'rhodes-mk2') return model === 'modal';
     return sound !== 'wurlitzer' || model === 'modal' || model === 'compact';
 }
 

@@ -1,4 +1,4 @@
-//go:build pianostudy
+//go:build pianostudy || (js && wasm && pianoweb)
 
 package piano
 

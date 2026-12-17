@@ -1,4 +1,4 @@
-//go:build js && wasm && pianoweb && pianostudy
+//go:build js && wasm && pianoweb
 
 package main
 
@@ -100,7 +100,7 @@ func copySamples(a js.Value) []float32 {
 	return v
 }
 
-// The existing Compact engine owns all partials and dynamics. The private
+// The existing Compact engine owns all partials and dynamics. The fitted
 // voice supplies only action sounds and shares the selected output effects.
 type compactStudy struct {
 	*studyvoice.Live

@@ -10,13 +10,17 @@ Browser-based piano demo using WebAssembly and a main-thread audio callback.
 ./scripts/build-wasm.sh
 ```
 
-The script builds the player with the `pianoweb` tag and stages the 20
+The script builds the player with the `pianoweb` tag and stages the 21
 gzip-compressed sound banks as `web/dist/banks/*.bank`. Serve these files
 as binary data. The player decodes gzip itself. Deploy the entire `web`
 directory together, as the Pages workflow does.
 
+The additional 21 banks in `web/study/` ship with the checkout. The browser
+fetches only the selected sound and model from this directory. A worker
+prepares it off the audio thread and the page caches the last three choices.
+
 The browser requests Modal Steinway B alongside the WASM module. Once the
-keyboard is ready it fetches the other combinations one at a time at low
+keyboard is ready it fetches the other `dist/banks` combinations one at a time at low
 priority. A selection starts its own request immediately or joins one in
 progress. Before audio starts, the player also decodes the background banks.
 During audio rendering it keeps newly downloaded banks compressed until
@@ -35,6 +39,21 @@ Then open: http://localhost:8080
 
 The demo starts with **Model** set to **Modal** and **Sound** set to
 **Steinway B**. Choose Modal, DWG or Compact for any of the five acoustic pianos.
+
+The selector groups acoustic pianos, electric pianos and harpsichords.
+**Rhodes Mark II** uses Modal synthesis with one strike per pitch and
+velocity-dependent level. The bank contains 52 measured pitches and 21
+interpolated pitches (F4–C♯6). It adapts high-quality audio previews from Tim
+Kahn’s [C_S Fender Rhodes Mark II](https://freesound.org/people/tim.kahn/packs/3957/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The compressed
+bank includes the individual recording titles and source links.
+
+**Yamaha CP80** and **Hohner Pianet T** support Modal, DWG and Compact.
+Both use fitted adaptations of Greg Sullivan’s E-Pianos credited below.
+Pianet T has no sustain pedal. The five **Harpsichords** use Modal, DWG
+Hybrid and Compact fits of the [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
+([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). They use a
+fixed pluck level and release when the key is lifted.
 
 Choose **Sound → Wurlitzer EP203W** for Modal or Compact. If DWG is
 selected, the demo switches to Modal. Modal blends four velocity layers

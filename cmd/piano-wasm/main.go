@@ -29,6 +29,7 @@ var (
 	studyVoice     func(string, string, int) liveVoice
 	webRate        int
 	modalWurlitzer *measured.WurlitzerBank
+	modalMkII      *measured.Bank
 	tone           physicalTone
 	globalPiano    *piano.Piano
 	electric       liveVoice
@@ -240,6 +241,15 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 			}
 		}
 		switch sound {
+		case "rhodes-mk2":
+			if name != "modal" || modalMkII == nil {
+				return false
+			}
+			electric = measured.NewLive(modalMkII, webRate)
+			tone = newPhysicalTone(webRate)
+			compactActive = false
+			globalPiano = nil
+			return true
 		case "wurlitzer":
 			if name == "compact" {
 				break

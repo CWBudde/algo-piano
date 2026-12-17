@@ -1,10 +1,10 @@
 # Private keyboard demo
 
-This local build adds the five VCSL harpsichords in Modal, DWG Hybrid and Compact, CP80 and Pianet T in Modal, DWG and Compact, and DWG for Wurlitzer EP203W. The standard Wurlitzer Modal and Compact choices remain. The VCSL recordings are CC0. Electric sounds are adaptations of Greg Sullivan’s E-Pianos, SFZ by kinwie, CC BY 3.0. See the player footer for links.
+The standard demo includes the five VCSL harpsichords in Modal, DWG Hybrid and Compact, CP80 and Pianet T in Modal, DWG and Compact, and Wurlitzer EP203W in Modal and Compact. The local study adds DWG for Wurlitzer. The VCSL recordings are CC0. Electric sounds are adaptations of Greg Sullivan’s E-Pianos, SFZ by kinwie, CC BY 3.0. See the player footer for links.
 
-Compact uses the live CPB1 engine with editable partials, including the refined French and English Lute banks. CP80 uses its 12-partial, 1024-point bank. The separate offline CP80 attack correction depends on an exact noise realization and is excluded from Compact. The other instruments use 24 partials and 2048 points. The private Compact wrapper adds key-off or pedal sounds. Run the packer with `--compact-only` to prepare just the seven added Compact banks. The verifier plays all 36 keys of each bank.
+Compact uses the live CPB1 engine with editable partials, including the refined French and English Lute banks. CP80 uses its 12-partial, 1024-point bank. The separate offline CP80 attack correction depends on an exact noise realization and is excluded from Compact. The other instruments use 24 partials and 2048 points. The Compact wrapper adds key-off or pedal sounds. Run the packer with `--compact-only` to prepare just the seven added Compact banks. The verifier plays all 36 keys of each bank.
 
-Run from the checkout with the existing public web build and the private keys-study results available. Private outputs stay outside the checkout. The default Pages build has no study exports or private banks.
+Run from the checkout with the existing public web build and the private keys-study results available. Private outputs stay outside the checkout. Pages serves the 21 fitted keyboard banks in web/study. Only the local study server uses the additional Wurlitzer DWG bank.
 
 ```sh
 export KEYS_STUDY="$HOME/.cache/keys-study"

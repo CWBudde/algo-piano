@@ -60,3 +60,13 @@ test('Wurlitzer warms only its two fitted models', async () => {
     await banks.warm(['modal', 'dwg', 'compact'], ['wurlitzer'], () => true);
     assert.deepEqual(installed, [['modal', 'wurlitzer'], ['compact', 'wurlitzer']]);
 });
+
+test('Rhodes Mark II only requests its Modal bank', async () => {
+    const requests = [];
+    const banks = createBanks(() => true, async url => {
+        requests.push(url.split('?')[0]);
+        return response();
+    });
+    await banks.warm(['modal', 'dwg', 'compact'], ['rhodes-mk2'], () => true);
+    assert.deepEqual(requests, ['dist/banks/modal-rhodes-mk2.bank']);
+});

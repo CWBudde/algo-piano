@@ -58,10 +58,12 @@ export function createDynamics(slider, ready, sound, apply, curve) {
     }
 
     function sync() {
-        const electric = ['rhodes','wurlitzer','cp80','pianet'].includes(sound()) || sound().startsWith('harpsi-');
+        const electric = ['rhodes','rhodes-mk2','wurlitzer','cp80','pianet'].includes(sound()) || sound().startsWith('harpsi-');
         balanced.disabled = electric;
         mode.value = preferred === 'balanced' && balanced.disabled ? 'measured' : preferred;
-        const measured = electric ? 'Uses the electric piano’s fitted timbres and synthetic level curve.' : 'Uses recorded differences between keys and strike levels.';
+        const measured = sound() === 'rhodes-mk2'
+            ? 'Velocity controls the level of a single fitted strike per key.'
+            : electric ? 'Uses the electric piano’s fitted timbres and synthetic level curve.' : 'Uses recorded differences between keys and strike levels.';
         description.textContent = {
             normalized: 'All keys follow the same standard level curve.',
             measured,

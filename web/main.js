@@ -1,11 +1,11 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, studyBank } from './study.js';
-import { createBanks } from './banks.js?v=2';
-import { createDynamics } from './dynamics.js?v=6';
+import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, studyBank } from './study.js?v=keys-1';
+import { createBanks } from './banks.js?v=3';
+import { createDynamics } from './dynamics.js?v=7';
 import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=4';
-import { renderModel } from './model-diagram.js?v=3';
+import { renderModel } from './model-diagram.js?v=4';
 
 const banks = createBanks((model, sound, bytes) => wasmLoadBank(model, sound, bytes));
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
@@ -41,6 +41,7 @@ let acousticModel = stringModel;
 let shownVoice; // The voice whose parameter sliders are on the page.
 const electricVoices = {
     rhodes: {},
+    'rhodes-mk2': { modal: { live: { voice_gain: 1, brightness: 0 } } },
     wurlitzer: { modal: { live: { voice_gain: 1, brightness: 0 } } }
 };
 const velocityCurve = {
@@ -141,7 +142,7 @@ async function init() {
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
         const [result] = await Promise.all([
-            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=wurlitzer-2'), go.importObject),
+            WebAssembly.instantiateStreaming(fetch('dist/piano.wasm?v=keys-1'), go.importObject),
             banks.download(stringModel, pianoSound)
         ]);
         wasmMemory = result.instance.exports.mem || result.instance.exports.memory || null;
@@ -292,9 +293,11 @@ function updateModelView() {
     renderModel(document.getElementById('model-view'), document.getElementById('tone-heading').textContent, {
         model: stringModel,
         rhodes,
+        mkII: pianoSound === 'rhodes-mk2',
         study: studyBank(stringModel,pianoSound),
         harp: harpsichord(pianoSound),
-        wurlitzer: pianoSound === 'wurlitzer',
+        'rhodes-mk2': { modal: { live: { voice_gain: 1, brightness: 0 } } },
+    wurlitzer: pianoSound === 'wurlitzer',
         bridge: bridgeMode,
         coupling: values.coupling_amount === 0 ? 'off' : voice?.coupling,
         resonance: values.resonance_gain > 0,

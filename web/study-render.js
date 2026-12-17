@@ -1,4 +1,4 @@
-// Private fitted banks. Synthesize at the study rate off the audio thread.
+// Fitted keyboard banks. Synthesize at the study rate off the audio thread.
 // The live player resamples and blends neighboring layers on each key press.
 const tau = 2 * Math.PI;
 const rate = 48000;

@@ -1,5 +1,5 @@
 // Package studyvoice plays worker-synthesized strikes through the web demo's
-// shared tone and output stages. Only the current private bank is retained.
+// shared tone and output stages. Only the current fitted bank is retained.
 package studyvoice
 
 import (
