@@ -1,6 +1,6 @@
 import { supportsModel } from './banks.js?v=3';
 
-export const publicHybrids = ['yamaha-c3', 'salamander', 'kawai-grand', 'meta-upright'];
+export const publicHybrids = ['steinway', 'yamaha-c3', 'salamander', 'kawai-grand', 'meta-upright'];
 
 const names = {
     cp80: 'Yamaha CP80',

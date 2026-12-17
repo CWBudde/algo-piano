@@ -17,11 +17,11 @@ test('Keyboard voices require the loader and use their fitted partial counts', (
     assert.equal(partialLimit('steinway'), 12);
 });
 
-test('public hybrid selection matches the four shipped piano banks', () => {
-    for (const sound of ['yamaha-c3', 'salamander', 'kawai-grand', 'meta-upright']) {
+test('public hybrid selection matches the five shipped piano banks', () => {
+    for (const sound of ['steinway', 'yamaha-c3', 'salamander', 'kawai-grand', 'meta-upright']) {
         assert.equal(available('dwg-hybrid', sound, true, publicHybrids), true);
     }
-    assert.equal(available('dwg-hybrid', 'steinway', true, publicHybrids), false);
+    assert.equal(available('dwg-hybrid', 'rhodes', true, publicHybrids), false);
 });
 
 test('streaming hybrids require both the loader and an available bank', () => {

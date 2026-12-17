@@ -40,7 +40,7 @@ for sound in steinway yamaha-c3 salamander kawai-grand meta-upright rhodes; do
     done
 done
 
-for sound in yamaha-c3 salamander kawai-grand meta-upright; do
+for sound in steinway yamaha-c3 salamander kawai-grand meta-upright; do
     cp "internal/hybrid/$sound.bank" "web/dist/banks/dwg-hybrid-$sound.bank"
 done
 cp internal/measured/rhodes-mk2.json.gz web/dist/banks/modal-rhodes-mk2.bank
