@@ -1,6 +1,7 @@
 package piano
 
 import (
+	"github.com/cwbudde/algo-piano/internal/hybrid"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 	"github.com/cwbudde/algo-piano/internal/rhodes"
 )
@@ -19,8 +20,9 @@ const (
 type StringModel string
 
 const (
-	StringModelDWG   StringModel = "dwg"
-	StringModelModal StringModel = "modal"
+	StringModelHybrid StringModel = "dwg-hybrid"
+	StringModelDWG    StringModel = "dwg"
+	StringModelModal  StringModel = "modal"
 )
 
 // Params holds all preset parameters.
@@ -29,6 +31,7 @@ type Params struct {
 	Rhodes     *RhodesSettings `json:"-"`
 	boardFit   bridgeFit
 	fit        map[int]*physicalfit.Note
+	hybrid     *hybrid.Bank
 	IRSet      string
 	IRSets     map[string]IRPair
 	Limiter    LimiterParams

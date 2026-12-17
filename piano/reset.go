@@ -24,6 +24,11 @@ func (p *Piano) Reset() {
 }
 
 func (sb *StringBank) reset() {
+	if sb.hybrid != nil {
+		for _, n := range sb.activeNotes {
+			sb.hybrid[n].level, sb.hybrid[n].tail = 0, 0
+		}
+	}
 	sb.activeNotes = sb.activeNotes[:0]
 	sb.resonancePending = false
 	sb.prevMix = 0

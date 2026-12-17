@@ -383,6 +383,7 @@ func (g *RingingStringGroup) fundamental() float32 {
 
 // StringBank owns persistent ringing state for configured piano note range.
 type StringBank struct {
+	hybrid      *[128]hybridKey
 	fittedTails [128]*fittedRelease
 	calibrated  bool
 	board       *soundboard
@@ -560,6 +561,10 @@ func NewStringBank(sampleRate int, params *Params) *StringBank {
 		couplingDistanceExponent: couplingDistanceExponent,
 		targets:                  make([]resonanceTarget, 0, 128),
 		activeNotes:              make([]int, 0, 128),
+	}
+	if params != nil && params.hybrid != nil {
+		sb.initHybrid(params)
+		return sb
 	}
 	for note := sb.minNote; note <= sb.maxNote; note++ {
 		sb.sympatheticGain[note] = sympatheticRadiationGain(note, stringModel)
@@ -1021,6 +1026,10 @@ func (sb *StringBank) Process(numFrames int, hammer *HammerExciter) []float32 {
 func (sb *StringBank) processWithBridge(numFrames int, hammer *HammerExciter, drive []float32) []float32 {
 	out := sb.ensureOutputBuffer(numFrames)
 	if numFrames <= 0 {
+		return out
+	}
+	if sb.hybrid != nil {
+		sb.renderHybrid(out)
 		return out
 	}
 	sb.syncResonatingNotes()

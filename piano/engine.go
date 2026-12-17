@@ -185,6 +185,15 @@ func (p *Piano) NoteOn(note int, velocity int) {
 	p.keys.NoteOn(note, velocity)
 	p.ringing.SetKeyDown(note, true)
 	v, gain := p.Strike(note, velocity)
+	if sb := p.ringing.bank; sb.hybrid != nil {
+		if sb.noteInRange(note) && v > 0 {
+			if p.softPedal && p.params.SoftPedalHardness > 0 {
+				v = max(1, int(float32(v)*p.params.SoftPedalHardness+.5))
+			}
+			sb.hybrid[note].strike(p.params.hybrid[note], v, p.sampleRate, gain)
+		}
+		return
+	}
 	p.hammerExciter.trigger(note, v, gain)
 }
 
@@ -269,7 +278,7 @@ func (p *Piano) SetStringModel(model StringModel) bool {
 
 	// Fitted DWG loops and modal poles have incompatible layouts.
 	// The host must construct a fresh voice for a different fitted core.
-	if p.params.fit != nil {
+	if p.params.fitted() {
 		return false
 	}
 
@@ -336,7 +345,7 @@ func (p *Piano) SetIRMix(bodyDry, bodyGain, roomWet, roomGain float32) {
 	}
 	p.params.BodyDryMix = bodyDry
 	p.params.BodyIRGain = bodyGain
-	if p.params.fit != nil && roomWet == 0 && p.mix.roomWet != 0 {
+	if p.params.fitted() && roomWet == 0 && p.mix.roomWet != 0 {
 		p.roomConvolver.Reset()
 	}
 	p.params.RoomWetMix = roomWet
@@ -381,7 +390,7 @@ func (p *Piano) ProcessInto(stereoOutput []float32) {
 	// The measured web voices are dry by default. Avoid running a
 	// muted stereo convolution on the audio thread.
 	var stereoRoom []float32
-	if p.params == nil || p.params.fit == nil || p.mix.roomWet != 0 {
+	if p.params == nil || !p.params.fitted() || p.mix.roomWet != 0 {
 		stereoRoom = stereoOutput
 		p.roomConvolver.ProcessInto(bodyMono, stereoRoom)
 	}
