@@ -20,3 +20,13 @@ Open http://127.0.0.1:42787/ or run just the last command to restart an existing
 The packer includes all roots needed for MIDI 48 through 83, using the same neighboring layers as the private study. The input directories are research/modal/banks, research/dwg, dwg, banks, cpattack, fit, keyoff and rel. Keep the study Python helpers available. The first 128 ms of the fitted CP80 Modal and all DWG strikes are stored as synthesized excitation kernels. Key-up and mechanical pedal kernels are also prepared offline. No original strike recordings are served.
 
 A worker synthesizes the 48 kHz mono roots at selection time. Harpsichord Modal decodes the dual decay and sparse MDCT coefficients. DWG Hybrid advances the occupied frequency bins of the feedback loop and sums 32 residual modes. Electric DWG runs the original three-string WASM engine. The checker compares each output with the study waveform after gain alignment and the same final fade. The player remembers the last three prepared choices in JavaScript. The active bank feeds a 48-voice WASM mixer with live resampling, velocity blending, damping and releases. Reverb, brightness, gain and limiting use the normal demo path. Harpsichords use a fixed pluck level and release on key-up. Pianet has no sustain pedal.
+
+## Streaming Steinway B
+
+The private server maps only the Steinway hybrid fit at
+`$KEYS_STUDY/research/steinway/hybrid.gz` to the additional bank URL.
+Choose Steinway B and DWG Hybrid to load it once. The existing public
+Steinway Modal, DWG and Compact banks remain separate. The Go engine
+streams keys C3–B5 with live gain, brightness, dynamics and sustain.
+Choose Parallel to adjust sympathetic resonance or Uncoupled to disable
+it. Other instruments keep their existing playback paths.

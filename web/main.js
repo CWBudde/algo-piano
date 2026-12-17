@@ -7,7 +7,8 @@ import { createDemo } from './demo.js?v=bass-1';
 import { createSpectrum } from './spectrum.js?v=4';
 import { renderModel } from './model-diagram.js?v=4';
 
-const banks = createBanks((model, sound, bytes) => wasmLoadBank(model, sound, bytes));
+const banks = createBanks((model, sound, bytes) =>
+    model === 'dwg-hybrid' ? wasmInstallHybrid(bytes) : wasmLoadBank(model, sound, bytes));
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;
 let outputNode = null;
@@ -190,11 +191,19 @@ async function init() {
 
         const publicSounds = Array.from(document.getElementById('piano-sound').options, o => o.value);
         studyEnabled = typeof wasmInstallStudy === 'function';
+        // Capture the public models before adding local-only choices.
+        const models = Array.from(document.getElementById('string-model').options, o => o.value);
+        if (studyEnabled && typeof wasmInstallHybrid === 'function') {
+            document.getElementById('string-model').add(new Option('DWG Hybrid', 'dwg-hybrid'), 2);
+            physicalVoices['dwg-hybrid'] = {
+                defaults: { resonance_gain: 0.00003 }, overrides: {}, coupling: 'off',
+                live: { voice_gain: 1, brightness: 0 }
+            };
+        }
         if (studyEnabled) addStudySounds(document.getElementById('piano-sound'), electricVoices);
         // Generate piano keyboard
         generateKeyboard();
-        const choices = id => Array.from(document.getElementById(id).options, o => o.value);
-        setTimeout(() => banks.warm(choices('string-model'), publicSounds,
+        setTimeout(() => banks.warm(models, publicSounds,
             () => !audioReady), 0);
 
     } catch (error) {
@@ -296,8 +305,7 @@ function updateModelView() {
         mkII: pianoSound === 'rhodes-mk2',
         study: studyBank(stringModel,pianoSound),
         harp: harpsichord(pianoSound),
-        'rhodes-mk2': { modal: { live: { voice_gain: 1, brightness: 0 } } },
-    wurlitzer: pianoSound === 'wurlitzer',
+        wurlitzer: pianoSound === 'wurlitzer',
         bridge: bridgeMode,
         coupling: values.coupling_amount === 0 ? 'off' : voice?.coupling,
         resonance: values.resonance_gain > 0,
@@ -315,18 +323,26 @@ function setStringModel(next, sound = pianoSound) {
     const electric = electricVoices[sound];
 
     const voice = (electric ?? physicalVoices)[next];
-    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridgeMode)) {
+    const hybrid = next === 'dwg-hybrid';
+    const bridge = hybrid && bridgeMode === 'passive' ? 'parallel' : bridgeMode;
+    if (audioReady && !wasmSetStringModel(next, JSON.stringify(voice?.overrides || {}), sound, bridge)) {
         select.value = stringModel;
         soundSelect.value = pianoSound;
         updateStatus('Error: Could not select the requested piano.');
         return false;
     }
+    const bridgeSelect = document.getElementById('bridge-mode');
+    bridgeSelect.querySelector('[value="passive"]').disabled = hybrid;
+    bridgeSelect.value = bridgeMode = bridge;
     if (!electric) acousticModel = next;
     stringModel = next;
     pianoSound = sound;
     select.value = next;
     soundSelect.value = sound;
-    for (const option of select.options) option.disabled = !available(option.value,sound,studyEnabled);
+    for (const option of select.options) {
+        option.disabled = !available(option.value,sound,studyEnabled);
+        if (option.value === 'dwg-hybrid') option.hidden = option.disabled;
+    }
     select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'DWG Hybrid' : 'DWG';
     document.getElementById('dynamics').hidden = harpsichord(sound);
     for (const id of ['sustain-pedal','damper-toggle','sustain-level']) {
@@ -342,14 +358,15 @@ function setStringModel(next, sound = pianoSound) {
     document.getElementById('physical-controls').hidden = compact || !!electric;
     document.getElementById('physical-parameters').hidden = compact || (!!electric && sound !== 'rhodes');
     document.querySelector('#physical-parameters summary').textContent =
-        electric ? 'Rhodes settings' : 'String and hammer settings';
+        hybrid ? 'Resonance settings' : electric ? 'Rhodes settings' : 'String and hammer settings';
     document.getElementById('voice-controls').hidden = compact;
     if (voice && voice !== shownVoice) showPhysicalParameters(voice);
     if (voice && !electric) {
         const parallel = bridgeMode === 'parallel';
         if (parallel) setCouplingMode(voice.coupling);
         for (const id of ['coupling-mode', 'unison_crossfeed', 'bridge_coupling', 'coupling_amount', 'resonance_gain']) {
-            document.getElementById(id).disabled = !parallel;
+            const control = document.getElementById(id);
+            if (control) control.disabled = !parallel || (hybrid && id === 'coupling-mode');
         }
     }
     updateModelView();
@@ -561,7 +578,8 @@ function showPhysicalParameters(voice) {
     }
     live('voice_gain', 'Voice gain', 0.01, 5, 0.01, v => v.toFixed(2) + '×');
     const rhodes = pianoSound === 'rhodes';
-    if (!electricVoices[pianoSound]) live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
+    const hybrid = stringModel === 'dwg-hybrid';
+    if (!electricVoices[pianoSound] && !hybrid) live('hammer_stiffness_scale', 'Hammer hardness', 0.6, 1.8, 0.01, v => Math.round(v * 100) + '%');
     live('brightness', 'Brightness', -12, 12, 0.1, v => v.toFixed(1) + ' dB');
 
     if (electricVoices[pianoSound] && !rhodes) return;
@@ -572,7 +590,8 @@ function showPhysicalParameters(voice) {
         ['hammer_initial_velocity_scale', 'Hammer velocity', 0.7, 1.4],
         ['hammer_contact_time_scale', 'Contact time', 0.7, 1.6],
     ];
-    const fields = rhodes ? [
+    const resonance = ['resonance_gain', 'Resonance gain', 0, 0.00037];
+    const fields = hybrid ? [resonance] : rhodes ? [
         ['tine_attack', 'Attack time', 0.25, 3, '×', 0.01],
         ['tine_decay', 'Tine decay', 0.25, 3, '×', 0.01],
         ['tine_release', 'Release time', 0.25, 3, '×', 0.01],
@@ -583,7 +602,7 @@ function showPhysicalParameters(voice) {
         ['unison_crossfeed', 'Unison crossfeed', 0, 0.02],
         ['bridge_coupling', 'Bridge coupling', 0, 0.1],
         ['coupling_amount', 'Coupling amount', 0, 1],
-        ['resonance_gain', 'Resonance gain', 0, 0.00037],
+        resonance,
         ['attack_noise_level', 'Attack noise', 0, 0.5],
         ['attack_noise_duration_ms', 'Noise length', 0.1, 20, ' ms'],
         ['attack_noise_color', 'Noise color', -12, 0, ' dB/oct']
@@ -597,7 +616,7 @@ function showPhysicalParameters(voice) {
             ['tine_treble_loss', 'Treble damping', 0.25, 3, '×', 0.01],
             ['modal_modes', 'Modes', 24, 144]
         );
-    } else {
+    } else if (!hybrid) {
         fields.push(
             ['modal_modes', 'Modes', 24, 144],
             ['modal_gain_exponent', 'Gain exponent', 0.4, 3.2],

@@ -15,6 +15,7 @@ export function partialLimit(sound) {
     return harpsichord(sound) || sound === 'pianet' || sound === 'wurlitzer' ? 24 : 12;
 }
 export function available(model,sound,enabled) {
+    if (model === 'dwg-hybrid') return enabled && sound === 'steinway';
     if (!studyBank(model,sound)) return supportsModel(model,sound);
     return enabled && (model === 'modal' || model === 'dwg' || model === 'compact');
 }

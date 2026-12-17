@@ -12,6 +12,7 @@ for pattern in ('*.html','*.js','*.css','*.png','*.mid','*.wasm','*.webmanifest'
     for path in web.glob(pattern):
         files['/'+str(path.relative_to(web))] = path
 files['/dist/piano.wasm'] = private/'piano.wasm'
+files['/dist/banks/dwg-hybrid-steinway.bank'] = private.parent/'research/steinway/hybrid.gz'
 for p in (private/'banks').glob('*.bank'):
     files['/study/'+p.name] = p
 

@@ -75,6 +75,7 @@ var wasmExportContract = []string{
 	"wasmGetMemoryBuffer",
 	// Keyboard banks in the pianoweb build. The page checks availability first.
 	"wasmInstallStudy",
+	"wasmInstallHybrid",
 	"wasmStudyLoop",
 }
 

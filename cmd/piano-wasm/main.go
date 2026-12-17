@@ -26,6 +26,7 @@ type liveVoice interface {
 }
 
 var (
+	studyHybrid    func(int, string, piano.BridgeMode) (*piano.Piano, error)
 	studyVoice     func(string, string, int) liveVoice
 	webRate        int
 	modalWurlitzer *measured.WurlitzerBank
@@ -288,6 +289,10 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 		case "compact":
 			name = sound
 		case "dwg", "modal":
+		case "dwg-hybrid":
+			if studyHybrid == nil || sound != "steinway" {
+				return false
+			}
 		default:
 			return false
 		}
@@ -305,7 +310,13 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	if sound != "rhodes" && len(args) > 3 {
 		bridge = piano.BridgeMode(args[3].String())
 	}
-	next, err := webvoice.NewWithBridge(webRate, name, sound, overrides, bridge)
+	var next *piano.Piano
+	var err error
+	if name == "dwg-hybrid" && studyHybrid != nil {
+		next, err = studyHybrid(webRate, overrides, bridge)
+	} else {
+		next, err = webvoice.NewWithBridge(webRate, name, sound, overrides, bridge)
+	}
 	if err != nil {
 		println("cannot select model:", err.Error())
 		return false
@@ -530,7 +541,7 @@ func wasmProcessBlock(this js.Value, args []js.Value) interface{} {
 		if electric != nil {
 			electric.Render(output)
 		} else {
-			copy(output, globalPiano.Process(numFrames))
+			globalPiano.ProcessInto(output)
 		}
 		tone.process(output)
 	}

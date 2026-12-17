@@ -3,7 +3,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"math"
 	"strings"
 	"syscall/js"
@@ -17,6 +19,43 @@ import (
 )
 
 func init() {
+	var hybrid *piano.HybridBank
+	js.Global().Set("wasmInstallHybrid", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) != 1 || !args[0].InstanceOf(js.Global().Get("Uint8Array")) {
+			return false
+		}
+		data := make([]byte, args[0].Length())
+		js.CopyBytesToGo(data, args[0])
+		bank, err := piano.LoadHybridBank(bytes.NewReader(data), compact.MinNote, compact.MaxNote)
+		if err != nil {
+			println("cannot load Steinway hybrid:", err.Error())
+			return false
+		}
+		hybrid = bank
+		return true
+	}))
+	studyHybrid = func(rate int, overrides string, bridge piano.BridgeMode) (*piano.Piano, error) {
+		cfg := piano.NewDefaultParams()
+		cfg.MinNote, cfg.MaxNote = compact.MinNote, compact.MaxNote
+		cfg.ResonanceEnabled, cfg.ResonanceGain = true, .00003
+		cfg.BridgeMode = bridge
+		var controls struct {
+			Gain *float32 `json:"resonance_gain"`
+		}
+		if overrides != "" {
+			if err := json.Unmarshal([]byte(overrides), &controls); err != nil {
+				return nil, err
+			}
+			if controls.Gain != nil {
+				if *controls.Gain < 0 || *controls.Gain > .00037 {
+					return nil, fmt.Errorf("invalid hybrid resonance gain")
+				}
+				cfg.ResonanceGain = *controls.Gain
+			}
+		}
+		return piano.NewHybridPiano(rate, 16, cfg, hybrid)
+	}
+
 	var current *studyvoice.Bank
 	studyVoice = func(model, sound string, rate int) liveVoice {
 		if current != nil && current.Model == model && current.Sound == sound {

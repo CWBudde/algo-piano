@@ -41,6 +41,13 @@ export function modelStages(state) {
     const { model, rhodes, mkII, wurlitzer, modes, partials } = state;
     const step = (title, detail) => ({ boxes: [{ title, detail }] });
     const end = { boxes: [output(state)] };
+    if (model === 'dwg-hybrid') {
+        return [
+            step('Strike', 'Velocity blends three measured layers with a 128 ms attack residual'),
+            step('DWG Hybrid', 'Streaming spectral feedback and 32 corrective modes per layer'),
+            bridge(state), { boxes: [tone] }, end
+        ];
+    }
     if (state.study && model !== 'compact') {
         const voice = model === 'modal'
             ? (state.harp ? step('Dual decay', 'Weighted modes with a phase-coherent pluck') : step('Modes', 'Measured partials with individual decay'))
