@@ -1,6 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, studyBank } from './study.js?v=keys-1';
+import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, studyBank } from './study.js?v=keys-2';
 import { createBanks } from './banks.js?v=3';
 import { createDynamics } from './dynamics.js?v=7';
 import { createDemo } from './demo.js?v=bass-1';
@@ -8,7 +8,7 @@ import { createSpectrum } from './spectrum.js?v=4';
 import { renderModel } from './model-diagram.js?v=4';
 
 const banks = createBanks((model, sound, bytes) =>
-    model === 'dwg-hybrid' ? wasmInstallHybrid(bytes) : wasmLoadBank(model, sound, bytes));
+    model === 'dwg-hybrid' ? wasmInstallHybrid(sound, bytes) : wasmLoadBank(model, sound, bytes));
 const showSpectrum = createSpectrum(document.getElementById('spectrum'));
 let audioContext = null;
 let outputNode = null;
@@ -23,6 +23,7 @@ const computerKeys = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J'
 let keyboardRoot = 60;
 let audioReady = false;
 let studyEnabled = false;
+let hybridSounds = [];
 let dynamics;
 let sustainPedalDown = false;
 let demoPedalDown = false;
@@ -142,9 +143,10 @@ async function init() {
             available: () => kernel ? 1 : 0,
             advance: (a,n,k,w,o,c,b,d) => kernel(a,n,k,w,o,c,b,d)
         };
-        // The private server advertises Refined only when both banks exist.
+        // Static builds ship Meta Upright. The private server lists its installed hybrids.
         // Start the chosen bank as soon as the WASM response headers arrive.
-        const wasm = await fetch('dist/piano.wasm?v=keys-1');
+        const wasm = await fetch('dist/piano.wasm?v=keys-2');
+        hybridSounds = (wasm.headers.get('X-Piano-Hybrids') ?? 'meta-upright').split(',').filter(Boolean);
         if (wasm.headers.get('X-Piano-Default-Model') === 'dwg-hybrid') {
             stringModel = 'dwg-hybrid';
         }
@@ -197,9 +199,9 @@ async function init() {
 
         const publicSounds = Array.from(document.getElementById('piano-sound').options, o => o.value);
         studyEnabled = typeof wasmInstallStudy === 'function';
-        // Capture the public models before adding local-only choices.
+        // Only warm models that have banks for the standard piano set.
         const models = Array.from(document.getElementById('string-model').options, o => o.value);
-        if (studyEnabled && typeof wasmInstallHybrid === 'function') {
+        if (studyEnabled && hybridSounds.length && typeof wasmInstallHybrid === 'function') {
             document.getElementById('string-model').add(new Option('DWG Hybrid', 'dwg-hybrid'), 2);
             physicalVoices['dwg-hybrid'] = {
                 defaults: { resonance_gain: 0.00003 }, overrides: {}, coupling: 'off',
@@ -346,7 +348,7 @@ function setStringModel(next, sound = pianoSound) {
     select.value = next;
     soundSelect.value = sound;
     for (const option of select.options) {
-        option.disabled = !available(option.value,sound,studyEnabled);
+        option.disabled = !available(option.value,sound,studyEnabled,hybridSounds);
         if (option.value === 'dwg-hybrid') option.hidden = option.disabled;
     }
     select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'DWG Hybrid' : 'DWG';
@@ -849,7 +851,7 @@ function attachKeyboardListeners() {
         const sound = soundSelect.value;
         const restore = event.target === soundSelect && electricVoices[pianoSound] && !electricVoices[sound];
         const requested = restore ? acousticModel : stringModelSelect.value;
-        const model = available(requested,sound,studyEnabled) ? requested : 'modal';
+        const model = available(requested,sound,studyEnabled,hybridSounds) ? requested : 'modal';
         stringModelSelect.value = model;
         const title = soundSelect.selectedOptions[0].textContent;
         updateStatus('Loading ' + title + '…');

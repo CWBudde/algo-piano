@@ -17,11 +17,15 @@ test('Keyboard voices require the loader and use their fitted partial counts', (
     assert.equal(partialLimit('steinway'), 12);
 });
 
-test('streaming hybrid is a private Steinway choice independent of cached study voices', () => {
-    assert.equal(available('dwg-hybrid', 'steinway', true), true);
-    assert.equal(available('dwg-hybrid', 'steinway', false), false);
-    assert.equal(studyBank('dwg-hybrid', 'steinway'), false);
+test('streaming hybrids require both the loader and an available bank', () => {
+    const sounds = ['steinway', 'meta-upright'];
+    for (const sound of sounds) {
+        assert.equal(available('dwg-hybrid', sound, true, sounds), true);
+        assert.equal(available('dwg-hybrid', sound, false, sounds), false);
+        assert.equal(available('dwg-hybrid', sound, true, []), false);
+        assert.equal(studyBank('dwg-hybrid', sound), false);
+    }
     for (const sound of ['harpsi-french', 'rhodes', 'wurlitzer', 'cp80', 'salamander']) {
-        assert.equal(available('dwg-hybrid', sound, true), false);
+        assert.equal(available('dwg-hybrid', sound, true, sounds), false);
     }
 });

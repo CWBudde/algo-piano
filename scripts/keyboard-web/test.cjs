@@ -7,7 +7,8 @@ const { existsSync, readFileSync } = require('node:fs');
     const p = await browser.newPage();
     try {
         const errors = [];
-        let hybridRequests = 0;
+        let hybridRequests = 0, metaRequests = 0;
+        p.on('request', r => { if (r.url().includes('dwg-hybrid-meta-upright.bank')) metaRequests++; });
         p.on('request', r => { if (r.url().includes('dwg-hybrid-steinway.bank')) hybridRequests++; });
         p.on('pageerror', e => {console.error(e);errors.push(e.message)});
         p.on('console', m => {if(m.type()==='error') {console.error(m.text());errors.push(m.text())}});
@@ -75,6 +76,34 @@ const { existsSync, readFileSync } = require('node:fs');
         await p.evaluate(()=>window.peak=0);
         await p.waitForFunction(()=>window.peak>.001,null,{timeout:10000});
         await p.click('#demo');
+        const meta = dir+'../meta-upright/';
+        assert.equal(metaRequests,0);
+        if (existsSync(meta+'hybrid.gz')) {
+            const curve = () => p.evaluate(()=>wasmDynamicsCurve(60));
+            const steinway = await curve();
+            const response = p.waitForResponse(r=>r.url().includes('dwg-hybrid-meta-upright.bank'));
+            await select('piano-sound','meta-upright');
+            const bank = await (await response).body();
+            const strike = readFileSync(meta+'hybrid.gz');
+            if (existsSync(meta+'experiments/longfit/refit.gz')) {
+                assert.equal(bank.readUInt32LE(4),strike.length);
+                assert.ok(bank.subarray(8,8+strike.length).equals(strike));
+                assert.ok(bank.subarray(8+strike.length).equals(readFileSync(meta+'experiments/longfit/refit.gz')));
+            } else assert.ok(bank.equals(strike));
+            assert.equal(await p.textContent('#tone-heading'),'DWG Hybrid · Meta Upright');
+            assert.notDeepEqual(await curve(),steinway);
+            for (const model of ['modal','dwg','dwg-hybrid']) {
+                await select('string-model',model);
+                await p.evaluate(()=>window.peak=0);
+                await p.keyboard.down('a');
+                await p.waitForFunction(()=>window.peak>.001,null,{timeout:10000});
+                await p.keyboard.up('a');
+                console.log('Meta Upright',model,await p.evaluate(()=>window.peak));
+            }
+            await select('piano-sound','steinway');
+            assert.deepEqual(await curve(),steinway);
+            assert.equal(metaRequests,1);
+        }
         await select('piano-sound','salamander');
         assert.equal(await p.inputValue('#string-model'),'modal');
         await select('piano-sound','steinway');

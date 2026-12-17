@@ -10,7 +10,7 @@ import (
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 )
 
-// HybridBank holds immutable Steinway B coefficients shared by live engines.
+// HybridBank holds immutable hybrid coefficients shared by live engines.
 type HybridBank struct{ data *hybrid.Bank }
 
 // LoadHybridBank prepares the requested range of a gzip-compressed hybrid
@@ -33,6 +33,11 @@ func LoadHybridSustainBank(src, refit io.Reader, first, last int) (*HybridBank, 
 // Parallel sympathetic receivers and the ordinary piano output chain remain
 // live. The fitted feedback already includes the bridge and unison losses.
 func NewHybridPiano(rate, voices int, p *Params, bank *HybridBank) (*Piano, error) {
+	return NewHybridPianoForSound("steinway", rate, voices, p, bank)
+}
+
+// NewHybridPianoForSound applies the dynamics calibration of the fitted instrument.
+func NewHybridPianoForSound(sound string, rate, voices int, p *Params, bank *HybridBank) (*Piano, error) {
 	if bank == nil || bank.data == nil || p == nil || p.MinNote < 21 || p.MaxNote > 108 || p.MaxNote < p.MinNote || rate < 44100 {
 		return nil, fmt.Errorf("hybrid requires an A0–C8 fit and at least 44100 Hz")
 	}
@@ -51,7 +56,7 @@ func NewHybridPiano(rate, voices int, p *Params, bank *HybridBank) (*Piano, erro
 		cfg.ResonanceEnabled = false
 	}
 	engine := NewPiano(rate, voices, &cfg)
-	engine.Response = dynamics.New("steinway", string(StringModelHybrid))
+	engine.Response = dynamics.New(sound, string(StringModelHybrid))
 	return engine, nil
 }
 

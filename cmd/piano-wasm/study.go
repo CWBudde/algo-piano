@@ -21,13 +21,17 @@ import (
 )
 
 func init() {
-	var hybrid *piano.HybridBank
+	hybrids := make(map[string]*piano.HybridBank)
 	js.Global().Set("wasmInstallHybrid", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		if len(args) != 1 || !args[0].InstanceOf(js.Global().Get("Uint8Array")) {
+		if len(args) != 2 || !args[1].InstanceOf(js.Global().Get("Uint8Array")) {
 			return false
 		}
-		data := make([]byte, args[0].Length())
-		js.CopyBytesToGo(data, args[0])
+		sound := args[0].String()
+		if sound != "steinway" && sound != "meta-upright" {
+			return false
+		}
+		data := make([]byte, args[1].Length())
+		js.CopyBytesToGo(data, args[1])
 		// HYB1 pairs two gzip banks. Older private servers send the strike alone.
 		var sustain io.Reader
 		if len(data) >= 8 && string(data[:4]) == "HYB1" {
@@ -41,13 +45,13 @@ func init() {
 		}
 		bank, err := piano.LoadHybridSustainBank(bytes.NewReader(data), sustain, compact.MinNote, compact.MaxNote)
 		if err != nil {
-			println("cannot load Steinway hybrid:", err.Error())
+			println("cannot load hybrid:", sound, err.Error())
 			return false
 		}
-		hybrid = bank
+		hybrids[sound] = bank
 		return true
 	}))
-	studyHybrid = func(rate int, overrides string, bridge piano.BridgeMode) (*piano.Piano, error) {
+	studyHybrid = func(sound string, rate int, overrides string, bridge piano.BridgeMode) (*piano.Piano, error) {
 		cfg := piano.NewDefaultParams()
 		cfg.MinNote, cfg.MaxNote = compact.MinNote, compact.MaxNote
 		cfg.ResonanceEnabled, cfg.ResonanceGain = true, .00003
@@ -66,7 +70,7 @@ func init() {
 				cfg.ResonanceGain = *controls.Gain
 			}
 		}
-		return piano.NewHybridPiano(rate, 16, cfg, hybrid)
+		return piano.NewHybridPianoForSound(sound, rate, 16, cfg, hybrids[sound])
 	}
 
 	var current *studyvoice.Bank

@@ -26,7 +26,7 @@ type liveVoice interface {
 }
 
 var (
-	studyHybrid    func(int, string, piano.BridgeMode) (*piano.Piano, error)
+	studyHybrid    func(string, int, string, piano.BridgeMode) (*piano.Piano, error)
 	studyVoice     func(string, string, int) liveVoice
 	webRate        int
 	modalWurlitzer *measured.WurlitzerBank
@@ -290,7 +290,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 			name = sound
 		case "dwg", "modal":
 		case "dwg-hybrid":
-			if studyHybrid == nil || sound != "steinway" {
+			if studyHybrid == nil {
 				return false
 			}
 		default:
@@ -313,7 +313,7 @@ func wasmSetStringModel(this js.Value, args []js.Value) interface{} {
 	var next *piano.Piano
 	var err error
 	if name == "dwg-hybrid" && studyHybrid != nil {
-		next, err = studyHybrid(webRate, overrides, bridge)
+		next, err = studyHybrid(sound, webRate, overrides, bridge)
 	} else {
 		next, err = webvoice.NewWithBridge(webRate, name, sound, overrides, bridge)
 	}

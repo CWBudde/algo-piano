@@ -21,16 +21,19 @@ The packer includes all roots needed for MIDI 48 through 83, using the same neig
 
 A worker synthesizes the 48 kHz mono roots at selection time. Harpsichord Modal decodes the dual decay and sparse MDCT coefficients. DWG Hybrid advances the occupied frequency bins of the feedback loop and sums 32 residual modes. Electric DWG runs the original three-string WASM engine. The checker compares each output with the study waveform after gain alignment and the same final fade. The player remembers the last three prepared choices in JavaScript. The active bank feeds a 48-voice WASM mixer with live resampling, velocity blending, damping and releases. Reverb, brightness, gain and limiting use the normal demo path. Harpsichords use a fixed pluck level and release on key-up. Pianet has no sustain pedal.
 
-## Streaming Steinway B
+## Streaming Steinway B and Meta Upright
 
 The private server prefers Refined Hybrid (listening option 6). Under
-`$KEYS_STUDY/research/steinway/`, it pairs the strike in `hybrid.gz` with
+`$KEYS_STUDY/research/steinway/` and `$KEYS_STUDY/research/meta-upright/`,
+it pairs each instrument's strike in `hybrid.gz` with
 the sustain in `experiments/longfit/refit.gz` in one download. Without
 the sustain file it serves the original Hybrid. Rebuild the private WASM
-when upgrading from the single-bank player.
-When both files are available, the private keyboard starts on Steinway B
+and restart the server when upgrading from the Steinway-only player.
+When both Steinway files are available, the private keyboard starts on Steinway B
 with DWG Hybrid selected. Otherwise it starts on Modal. The existing public
-Steinway Modal, DWG and Compact banks remain separate. The Go engine
+Modal, DWG and Compact banks remain separate. Selecting Meta Upright
+with DWG Hybrid active downloads its fit on demand. The player caches each
+bank separately and applies the selected piano's dynamics. The Go engine
 streams keys C3–B5 with live gain, brightness, dynamics and sustain.
 Choose Parallel to adjust sympathetic resonance or Uncoupled to disable
 it. Other instruments keep their existing playback paths.

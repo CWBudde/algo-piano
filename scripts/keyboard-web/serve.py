@@ -12,9 +12,11 @@ for pattern in ('*.html','*.js','*.css','*.png','*.mid','*.wasm','*.webmanifest'
     for path in web.glob(pattern):
         files['/'+str(path.relative_to(web))] = path
 files['/dist/piano.wasm'] = private/'piano.wasm'
-strike = private.parent/'research/steinway/hybrid.gz'
-sustain = strike.parent/'experiments/longfit/refit.gz'
-files['/dist/banks/dwg-hybrid-steinway.bank'] = strike
+hybrids = {sound: private.parent/'research'/sound/'hybrid.gz'
+           for sound in ('steinway', 'meta-upright')}
+sustains = {strike: strike.parent/'experiments/longfit/refit.gz' for strike in hybrids.values()}
+for sound, strike in hybrids.items():
+    files[f'/dist/banks/dwg-hybrid-{sound}.bank'] = strike
 for p in (private/'banks').glob('*.bank'):
     files['/study/'+p.name] = p
 
@@ -25,13 +27,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         size = path.stat().st_size
         # Ship the original strike and refined sustain in one request.
-        paired = path == strike and sustain.is_file()
+        sustain = sustains.get(path)
+        paired = sustain is not None and sustain.is_file()
         header = b'HYB1' + size.to_bytes(4, 'little') if paired else b''
         if paired:
             size += len(header) + sustain.stat().st_size
         self.send_response(200)
-        if path == private/'piano.wasm' and strike.is_file() and sustain.is_file():
-            self.send_header('X-Piano-Default-Model', 'dwg-hybrid')
+        if path == private/'piano.wasm':
+            sounds = [name for name, strike in hybrids.items() if strike.is_file()]
+            self.send_header('X-Piano-Hybrids', ','.join(sounds))
+            if 'steinway' in sounds and sustains[hybrids['steinway']].is_file():
+                self.send_header('X-Piano-Default-Model', 'dwg-hybrid')
         self.send_header('Cross-Origin-Resource-Policy','same-origin')
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-type',mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
