@@ -165,6 +165,10 @@ func (v *Voice) Start(k *Key, velocity, rate int, gain float64) {
 		}
 		v.mid = [2]float64{w[1] * gain, w[2] * gain}
 	}
+	v.prime(rate)
+}
+
+func (v *Voice) prime(rate int) {
 	v.pos, v.frac, v.step = quantum, 0, float64(Rate)/float64(rate)
 	if rate != Rate {
 		x := v.next()

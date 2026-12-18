@@ -45,8 +45,10 @@ The demo starts with **Model** set to **Modal** and **Sound** set to
 **Steinway B**. Choose Modal, DWG or Compact for any of the five acoustic pianos.
 
 The selector groups acoustic pianos, electric pianos and harpsichords.
-**Rhodes Mark II** uses Modal synthesis with one strike per pitch and
-velocity-dependent level. The bank contains 52 measured pitches and 21
+**Rhodes Mark II** offers Modal and DWG Hybrid with one strike per pitch and
+velocity-dependent level. Select DWG Hybrid to load the refined fit on demand.
+It preserves the first 100 ms of the Hybrid strike and blends into the refitted
+sustain over 28 ms where the fit was retained. Both banks use 52 measured pitches and 21
 interpolated pitches (F4–C♯6). It adapts high-quality audio previews from Tim
 Kahn’s [C_S Fender Rhodes Mark II](https://freesound.org/people/tim.kahn/packs/3957/)
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The compressed

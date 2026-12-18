@@ -41,6 +41,14 @@ export function modelStages(state) {
     const { model, rhodes, mkII, wurlitzer, modes, partials } = state;
     const step = (title, detail) => ({ boxes: [{ title, detail }] });
     const end = { boxes: [output(state)] };
+    if (mkII && model === 'dwg-hybrid') {
+        return [
+            step('Strike', 'Velocity sets the level of one fitted strike per key'),
+            step('DWG Hybrid', 'Spectral feedback and 32 corrective modes with refined sustain'),
+            step('Damper', 'Fades released keys unless the pedal holds them'),
+            { boxes: [tone] }, end
+        ];
+    }
     if (model === 'dwg-hybrid') {
         return [
             step('Strike', 'Velocity blends three measured layers with a 128 ms attack residual'),

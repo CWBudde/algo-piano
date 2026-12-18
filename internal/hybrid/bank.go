@@ -121,12 +121,10 @@ func DecodeSustain(src, sustain io.Reader, first, last int) (*Bank, error) {
 	return bank, nil
 }
 
-func (l *layer) load(r record, phases []complex128) ([]Pole, []float64, error) {
-	coeff, e1 := hex.DecodeString(r.Coeff)
-	atoms, e2 := hex.DecodeString(r.Atoms)
-	colors, e3 := hex.DecodeString(r.Treble)
-	if e1 != nil || e2 != nil || e3 != nil || r.D < 8 || r.D > 2048 || r.Count < 1 || r.Count > maxBins || len(coeff) != (r.Count+corrections)*16 || len(atoms)%10 != 0 || len(atoms) > 640 || len(colors) != 49*6 {
-		return nil, nil, fmt.Errorf("missing or malformed layer")
+func (r record) decodePoles() ([]Pole, error) {
+	coeff, err := hex.DecodeString(r.Coeff)
+	if err != nil || r.D < 8 || r.D > 2048 || r.Count < 1 || r.Count > maxBins || len(coeff) != (r.Count+corrections)*16 {
+		return nil, fmt.Errorf("missing or malformed layer")
 	}
 	poles := make([]Pole, r.Count+corrections)
 	read := func() float64 {
@@ -137,9 +135,22 @@ func (l *layer) load(r record, phases []complex128) ([]Pole, []float64, error) {
 	for i := range poles {
 		p := Pole{read(), read(), read(), read()}
 		if !(p.Hz > 0 && p.Hz < Rate/2 && p.Loss > 0 && p.Loss < 10000 && math.Abs(p.X)+math.Abs(p.Y) < 1e4) {
-			return nil, nil, fmt.Errorf("invalid pole")
+			return nil, fmt.Errorf("invalid pole")
 		}
 		poles[i] = p
+	}
+	return poles, nil
+}
+
+func (l *layer) load(r record, phases []complex128) ([]Pole, []float64, error) {
+	poles, err := r.decodePoles()
+	if err != nil {
+		return nil, nil, err
+	}
+	atoms, e2 := hex.DecodeString(r.Atoms)
+	colors, e3 := hex.DecodeString(r.Treble)
+	if e2 != nil || e3 != nil || len(atoms)%10 != 0 || len(atoms) > 640 || len(colors) != 49*6 {
+		return nil, nil, fmt.Errorf("missing or malformed layer")
 	}
 	l.delay = r.D
 	l.prepare(poles, r.Count)

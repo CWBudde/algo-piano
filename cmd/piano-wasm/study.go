@@ -15,12 +15,15 @@ import (
 
 	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/compact"
+	"github.com/cwbudde/algo-piano/internal/hybrid"
+	"github.com/cwbudde/algo-piano/internal/measured"
 	"github.com/cwbudde/algo-piano/internal/physicalfit"
 	"github.com/cwbudde/algo-piano/internal/studyvoice"
 	"github.com/cwbudde/algo-piano/piano"
 )
 
 func init() {
+	var mkII *hybrid.SingleBank
 	hybrids := make(map[string]*piano.HybridBank)
 	js.Global().Set("wasmInstallHybrid", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 2 || !args[1].InstanceOf(js.Global().Get("Uint8Array")) {
@@ -28,7 +31,7 @@ func init() {
 		}
 		sound := args[0].String()
 		switch sound {
-		case "steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3":
+		case "steinway", "salamander", "kawai-grand", "meta-upright", "yamaha-c3", "rhodes-mk2":
 		default:
 			return false
 		}
@@ -44,6 +47,18 @@ func init() {
 			}
 			sustain = bytes.NewReader(data[n:])
 			data = data[:n]
+		}
+		if sound == "rhodes-mk2" {
+			if sustain == nil {
+				return false
+			}
+			bank, err := hybrid.DecodeSingleSustain(bytes.NewReader(data), sustain, 28, 100)
+			if err != nil {
+				println("cannot load Mark II hybrid:", err.Error())
+				return false
+			}
+			mkII = bank
+			return true
 		}
 		bank, err := piano.LoadHybridSustainBank(bytes.NewReader(data), sustain, compact.MinNote, compact.MaxNote)
 		if err != nil {
@@ -77,6 +92,9 @@ func init() {
 
 	var current *studyvoice.Bank
 	studyVoice = func(model, sound string, rate int) liveVoice {
+		if model == "dwg-hybrid" && sound == "rhodes-mk2" && mkII != nil {
+			return measured.NewMarkIIHybrid(mkII, rate)
+		}
 		if current != nil && current.Model == model && current.Sound == sound {
 			if model == "compact" {
 				if !compactPiano.Select(sound) {

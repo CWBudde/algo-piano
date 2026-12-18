@@ -1,11 +1,11 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, publicHybrids, studyBank } from './study.js?v=keys-4';
+import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, publicHybrids, studyBank } from './study.js?v=mk2-4';
 import { createBanks } from './banks.js?v=3';
 import { createDynamics } from './dynamics.js?v=7';
 import { createDemo } from './demo.js?v=groove-1';
 import { createSpectrum } from './spectrum.js?v=4';
-import { renderModel } from './model-diagram.js?v=4';
+import { renderModel } from './model-diagram.js?v=5';
 
 const banks = createBanks((model, sound, bytes) =>
     model === 'dwg-hybrid' ? wasmInstallHybrid(sound, bytes) : wasmLoadBank(model, sound, bytes));
@@ -43,7 +43,10 @@ let acousticModel = stringModel;
 let shownVoice; // The voice whose parameter sliders are on the page.
 const electricVoices = {
     rhodes: {},
-    'rhodes-mk2': { modal: { live: { voice_gain: 1, brightness: 0 } } },
+    'rhodes-mk2': {
+        modal: { live: { voice_gain: 1, brightness: 0 } },
+        'dwg-hybrid': { live: { voice_gain: 1, brightness: 0 } }
+    },
     wurlitzer: { modal: { live: { voice_gain: 1, brightness: 0 } } }
 };
 const velocityCurve = {
@@ -145,7 +148,7 @@ async function init() {
         };
         // The private server overrides the public list with its installed hybrids.
         // Start the chosen bank as soon as the WASM response headers arrive.
-        const wasm = await fetch('dist/piano.wasm?v=keys-3');
+        const wasm = await fetch('dist/piano.wasm?v=mk2-1');
         hybridSounds = wasm.headers.get('X-Piano-Hybrids')?.split(',').filter(Boolean) ?? publicHybrids;
         if (wasm.headers.get('X-Piano-Default-Model') === 'dwg-hybrid') {
             stringModel = 'dwg-hybrid';

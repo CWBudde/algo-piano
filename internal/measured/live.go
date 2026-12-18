@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/cwbudde/algo-piano/dynamics"
+	"github.com/cwbudde/algo-piano/internal/hybrid"
 	"github.com/cwbudde/algo-piano/internal/rhodes"
 )
 
@@ -14,6 +15,7 @@ import (
 type Live struct {
 	dynamics.Response
 	bank    *Bank
+	single  *hybrid.SingleBank
 	wurli   *[128][4]preparedLayer
 	rate    int
 	attack  float64
@@ -68,6 +70,7 @@ func addModes(modes []oscillator, mix []float64) {
 
 type liveNote struct {
 	modes                  []oscillator
+	loop                   *hybrid.Voice
 	key, age               int
 	held                   bool
 	gain, release, damping float64
@@ -76,6 +79,16 @@ type liveNote struct {
 // NewLive allocates all voice storage before the first audio callback.
 func NewLive(bank *Bank, rate int) *Live {
 	return newLive(bank, rate, .016)
+}
+
+// NewMarkIIHybrid shares the single-strike Modal velocity curve and damper.
+// The hybrid already contains its attack, so it needs no additional rise.
+func NewMarkIIHybrid(bank *hybrid.SingleBank, rate int) *Live {
+	l := &Live{Response: dynamics.New("rhodes", "modal"), single: bank, rate: rate}
+	for i := range l.voices {
+		l.voices[i].loop = new(hybrid.Voice)
+	}
+	return l
 }
 
 // NewRhodes applies edits once at voice construction, leaving the measured
@@ -140,7 +153,12 @@ func (l *Live) NoteOn(key, velocity int) {
 		return
 	}
 	var z Zone
-	if l.wurli == nil {
+	if l.single != nil {
+		if l.single[key] == nil {
+			return
+		}
+		z.Release = .36
+	} else if l.wurli == nil {
 		var err error
 		z, err = l.bank.ZoneFor(key)
 		if err != nil {
@@ -158,13 +176,18 @@ func (l *Live) NoteOn(key, velocity int) {
 			n = p
 		}
 	}
-	*n = liveNote{key: key, held: true, modes: n.modes[:0], release: z.Release, damping: 1}
+	*n = liveNote{key: key, held: true, loop: n.loop, modes: n.modes[:0], release: z.Release, damping: 1}
 	velocity, gain := l.Strike(key, velocity)
 	if l.wurli != nil {
 		l.startWurlitzer(n, key, min(velocity, 127), gain)
 		return
 	}
 	v := float64(min(127, velocity))
+	n.gain = gain * .08 * math.Pow(v/127, 1.5)
+	if n.loop != nil {
+		n.loop.StartSingle(l.single, key, l.rate, 1)
+		return
+	}
 	// Estimate the study's first-200-ms normalization on a 4 kHz grid.
 	// This avoids synthesizing 9600 extra frames in the note-on callback.
 	clear(l.scratch[:])
@@ -185,7 +208,7 @@ func (l *Live) NoteOn(key, velocity int) {
 		}
 		power += x * x
 	}
-	n.gain = gain * .08 * math.Pow(v/127, 1.5) / math.Sqrt(max(power/800, 1e-12))
+	n.gain /= math.Sqrt(max(power/800, 1e-12))
 }
 
 // NoteOff releases every held strike on this key.
@@ -226,21 +249,27 @@ func (l *Live) Render(out []float32) {
 			if n.key == 0 {
 				continue
 			}
-			clear(mix[:size])
-			// Retire vanishing tails before subnormal arithmetic can stall a block.
-			active := 0
-			for j := range n.modes {
-				o := &n.modes[j]
-				if math.Abs(o.x)+math.Abs(o.y) < 1e-16 {
-					continue
+			if n.loop != nil {
+				for j := range mix[:size] {
+					mix[j] = float64(n.loop.Sample())
 				}
-				if active != j {
-					n.modes[active] = *o
+			} else {
+				clear(mix[:size])
+				// Retire vanishing tails before subnormal arithmetic can stall a block.
+				active := 0
+				for j := range n.modes {
+					o := &n.modes[j]
+					if math.Abs(o.x)+math.Abs(o.y) < 1e-16 {
+						continue
+					}
+					if active != j {
+						n.modes[active] = *o
+					}
+					active++
 				}
-				active++
+				n.modes = n.modes[:active]
+				addModes(n.modes, mix[:size])
 			}
-			n.modes = n.modes[:active]
-			addModes(n.modes, mix[:size])
 			for k, x := range mix[:size] {
 				n.age++
 				if float64(n.age) < riseFrames {
@@ -251,7 +280,7 @@ func (l *Live) Render(out []float32) {
 				out[2*k+1] += y
 				n.gain *= n.damping
 			}
-			if len(n.modes) == 0 || n.gain < 1e-7 || n.age > 40*l.rate {
+			if (n.loop == nil && len(n.modes) == 0) || n.gain < 1e-7 || n.age > 40*l.rate {
 				n.key = 0
 			}
 		}

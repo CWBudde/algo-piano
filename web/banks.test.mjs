@@ -61,7 +61,7 @@ test('Wurlitzer warms only its two fitted models', async () => {
     assert.deepEqual(installed, [['modal', 'wurlitzer'], ['compact', 'wurlitzer']]);
 });
 
-test('Rhodes Mark II only requests its Modal bank', async () => {
+test('Rhodes Mark II warms Modal and leaves Hybrid for explicit selection', async () => {
     const requests = [];
     const banks = createBanks(() => true, async url => {
         requests.push(url.split('?')[0]);
