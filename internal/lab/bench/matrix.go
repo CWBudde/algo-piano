@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"encoding/json"
@@ -11,7 +11,7 @@ import (
 )
 
 // benchCase is one objective the optimizer is asked to solve: a named set of
-// piano-fit flags that pins the pass and the knob groups, and therefore the
+// pianolab fit preset flags that pins the pass and the knob groups, and therefore the
 // dimensionality of the search space. The four defaults span 5 to 30+ knobs on
 // purpose — a metaheuristic that only pays for itself in low dimensions (or
 // only in high ones) is a different finding from one that never pays for
@@ -34,7 +34,7 @@ type benchConfig struct {
 
 // defaultCases returns the fixed four-case matrix.
 //
-// The --optimize tokens are the ones cmd/piano-fit/knobs.go parseGroups
+// The --optimize tokens are the ones internal/lab/fit/dwg/knobs.go parseGroups
 // accepts: piano, body-ir, room-ir, mix. Anything else is a hard error there,
 // so they are spelled out rather than derived.
 func defaultCases() []benchCase {
@@ -217,7 +217,7 @@ func resolveSeeds(list string, count int) ([]int64, error) {
 }
 
 // caseNeedsIR reports whether a case activates the body-ir or room-ir knob
-// groups. piano-fit hard-errors without --output-ir in that situation
+// groups. pianolab fit preset hard-errors without --output-ir in that situation
 // (validateOptimizerFlags), so the driver has to supply one per run.
 func caseNeedsIR(c benchCase) bool {
 	for i, f := range c.Flags {
@@ -253,12 +253,12 @@ const benchTimeBudgetSeconds = 86400
 //
 // Two deliberate omissions:
 //
-//   - --workers is pinned to 1. piano-fit's workers run independent Mayfly
+//   - --workers is pinned to 1. pianolab fit preset's workers run independent Mayfly
 //     rounds, so a multi-worker run is a portfolio of short searches rather
 //     than one long one; comparing that against a single-threaded sampler
 //     would confound the search strategy with the restart schedule.
 //   - --time-budget is pinned wide open rather than left at its default.
-//     Runs must be comparable by evaluation count, and piano-fit enforces a
+//     Runs must be comparable by evaluation count, and pianolab fit preset enforces a
 //     wall-clock deadline built from --time-budget unconditionally
 //     (optimize.go:234) with a 120s default. Omitting the flag would therefore
 //     time-budget every run instead of eval-budgeting it, and a slow case

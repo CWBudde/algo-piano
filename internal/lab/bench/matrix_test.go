@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"encoding/json"
@@ -58,7 +58,7 @@ func TestBuildSpecArgs(t *testing.T) {
 		}
 	}
 	// The wall-clock deadline must be pinned wide open, not left at
-	// piano-fit's 120s default: an enforced default would truncate the slower
+	// pianolab fit preset's 120s default: an enforced default would truncate the slower
 	// cases and turn an eval-budgeted comparison into a time-budgeted one
 	// without saying so anywhere in the report.
 	if want := fmt.Sprintf("--time-budget %d", benchTimeBudgetSeconds); !strings.Contains(joined, want) {
@@ -75,7 +75,7 @@ func TestBuildSpecArgs(t *testing.T) {
 }
 
 // TestBuildSpecIROutput pins that the joint-ir case supplies --output-ir:
-// piano-fit hard-errors without it when body-ir or room-ir are active.
+// pianolab fit preset hard-errors without it when body-ir or room-ir are active.
 func TestBuildSpecIROutput(t *testing.T) {
 	opts := matrixOptions{OutDir: "out/optbench", MaxEvals: 100}
 	for _, c := range defaultCases() {

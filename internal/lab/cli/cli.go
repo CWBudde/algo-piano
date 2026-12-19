@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cwbudde/algo-piano/internal/lab/bench"
 	"github.com/cwbudde/algo-piano/internal/lab/dataset"
 	"github.com/cwbudde/algo-piano/internal/lab/diagnostic"
 	"github.com/cwbudde/algo-piano/internal/lab/fit/compact"
@@ -42,6 +43,7 @@ const usage = `pianolab — offline instrument tools
   pianolab listen NAME|DIR [--port PORT]
   pianolab serve [NAME|DIR] [--port PORT]
   pianolab diagnose TOOL [options]
+  pianolab bench [--max-evals 1500] [--seeds 5] [--out-dir DIR] [--report]
 
 Measured sounds: rhodes, glockenspiel, vibraphone-hard, vibraphone-soft,
 or a path to a measured .json.gz bank.
@@ -82,6 +84,8 @@ func run(args []string, out io.Writer) error {
 		return dataset.Run(args, out)
 	case "diagnose":
 		return diagnostic.Run(args, out)
+	case "bench":
+		return bench.Run(args, out)
 	case "ir":
 		return synthesizeIR(args, out)
 	case "fit":

@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"context"
@@ -14,9 +14,9 @@ import (
 	"time"
 )
 
-// fitReport is the subset of cmd/piano-fit's runReport this driver reads. The
-// field names are copied from cmd/piano-fit/output.go; anything else in the
-// file is ignored on purpose so a new piano-fit field cannot break the driver.
+// fitReport is the subset of pianolab fit preset's runReport this driver reads. The
+// field names are copied from internal/lab/fit/dwg/output.go; anything else in the
+// file is ignored on purpose so a new pianolab fit preset field cannot break the driver.
 type fitReport struct {
 	BestScore         float64 `json:"best_score"`
 	BestSimilarity    float64 `json:"best_similarity"`
@@ -92,7 +92,7 @@ func buildPianoFit(dir string) (string, error) {
 	return bin, nil
 }
 
-// executeOne runs a single piano-fit process to completion, tees its combined
+// executeOne runs a single pianolab fit preset process to completion, tees its combined
 // output into run.log and parses the report it wrote.
 func executeOne(bin string, spec runSpec) runOutcome {
 	out := runOutcome{Case: spec.Case, Config: spec.Config, Seed: spec.Seed, Dir: spec.Dir}
@@ -136,7 +136,7 @@ func executeOne(bin string, spec runSpec) runOutcome {
 
 		return out
 	}
-	// A zero exit is not proof the search ran. piano-fit writes a full report
+	// A zero exit is not proof the search ran. pianolab fit preset writes a full report
 	// even when the search never started — a --search halton run whose
 	// dimensionality exceeded the base table used to exit 0 after its single
 	// seed evaluation, with a report that read like a finished run. A cell
@@ -160,7 +160,7 @@ func executeOne(bin string, spec runSpec) runOutcome {
 	return out
 }
 
-// readFitReport parses one piano-fit report JSON.
+// readFitReport parses one pianolab fit preset report JSON.
 func readFitReport(path string) (fitReport, error) {
 	var rep fitReport
 	raw, err := os.ReadFile(path) //nolint:gosec // path is driver-constructed
@@ -208,7 +208,7 @@ func runMatrix(ctx context.Context, bin string, specs []runSpec, jobs int, force
 					continue
 				}
 				if !force {
-					// The marker, not result.json: piano-fit writes an initial
+					// The marker, not result.json: pianolab fit preset writes an initial
 					// report at its first evaluation, so a run that was killed
 					// or crashed leaves a result.json holding the score of a
 					// search that never happened. Resuming against that would
@@ -234,7 +234,7 @@ func runMatrix(ctx context.Context, bin string, specs []runSpec, jobs int, force
 				}
 
 				// Clear any stale completion marker first. --force relaunches a
-				// cell that already has one, and piano-fit rewrites result.json
+				// cell that already has one, and pianolab fit preset rewrites result.json
 				// at its first evaluation, so a replacement run that then dies
 				// would leave a partial report standing behind an old marker
 				// that still calls it complete.
@@ -351,7 +351,7 @@ func evalsMatchBudget(evals, budget int) bool {
 const completionMarker = "complete"
 
 // writeCompletionMarker records that a run finished its whole budget. It is a
-// separate file rather than a field in result.json because piano-fit owns that
+// separate file rather than a field in result.json because pianolab fit preset owns that
 // file and rewrites it throughout the search.
 func writeCompletionMarker(dir string) bool {
 	path := filepath.Join(dir, completionMarker)

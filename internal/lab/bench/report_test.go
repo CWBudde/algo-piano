@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 )
 
 // TestTraceCheckpointsMonotone pins that the checkpoint curve reads the
-// running minimum: piano-fit minimizes, so a convergence curve must never go
+// running minimum: pianolab fit preset minimizes, so a convergence curve must never go
 // back uphill even if a trace record arrives out of order.
 func TestTraceCheckpointsMonotone(t *testing.T) {
 	recs := []traceRecord{
@@ -74,7 +74,7 @@ func TestParseArtifactPath(t *testing.T) {
 }
 
 // fabricated returns an in-memory dataset so the rendering tests never touch
-// the filesystem or build piano-fit.
+// the filesystem or build pianolab fit preset.
 func fabricated() dataset {
 	mk := func(c, cfg string, seed int64, score float64, wall float64, cps ...float64) runRecord {
 		return runRecord{Case: c, Config: cfg, Seed: seed, OK: true, BestScore: score, WallSeconds: wall, Checkpoints: cps}
@@ -215,7 +215,7 @@ func findConfig(t *testing.T, cr caseReport, name string) configStats {
 }
 
 // TestLoadDatasetSkipsIncompleteRuns pins the guard that keeps a truncated
-// search out of a fixed-budget table. piano-fit writes a parseable result.json
+// search out of a fixed-budget table. pianolab fit preset writes a parseable result.json
 // at its first evaluation, so "the file exists" is not evidence that the run
 // spent its budget — without this gate, a killed run would contribute the score
 // it happened to hold when it died.
@@ -324,7 +324,7 @@ func TestTraceSpreadHandlesAFlatLandscape(t *testing.T) {
 }
 
 // TestLoadDatasetSkipsShortRuns pins the guard against a search that exited
-// cleanly without running. piano-fit writes a complete-looking report after its
+// cleanly without running. pianolab fit preset writes a complete-looking report after its
 // single seed evaluation when the sampler cannot produce points at all, so a
 // zero exit code and a parseable report are together still not evidence that a
 // cell spent its budget.

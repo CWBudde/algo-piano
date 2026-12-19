@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"bufio"
@@ -16,8 +16,8 @@ import (
 // table reports the incumbent at.
 var checkpointFractions = []float64{0.10, 0.25, 0.50, 0.75, 1.00}
 
-// traceRecord mirrors one line of piano-fit's --trace JSONL
-// (cmd/piano-fit/trace.go). Best is the incumbent at that moment, which is the
+// traceRecord mirrors one line of pianolab fit preset's --trace JSONL
+// (internal/lab/fit/dwg/trace.go). Best is the incumbent at that moment, which is the
 // only field a convergence curve needs; Aggregate is what the sampler
 // proposed.
 type traceRecord struct {
@@ -138,7 +138,7 @@ func minMax(xs []float64) (float64, float64) {
 // eval budget.
 //
 // The incumbent is read as the running minimum of Best rather than the last
-// record's Best: piano-fit is a MINIMIZER (optimize.go accepts a candidate on
+// record's Best: pianolab fit preset is a MINIMIZER (optimize.go accepts a candidate on
 // `aggregate < bestEval.aggregate`), records arrive from every worker on a
 // lossy queue, and a dropped or out-of-order record must not make the curve
 // appear to go back uphill.
@@ -183,7 +183,7 @@ func traceCheckpoints(recs []traceRecord, budget int, fracs []float64) []float64
 }
 
 // readTrace parses a JSONL trace. A missing file is not an error: tracing is
-// opt-in on the piano-fit side and an older artifact tree may predate it.
+// opt-in on the pianolab fit preset side and an older artifact tree may predate it.
 // traceSpread summarises the proposed objective values in a trace.
 func traceSpread(recs []traceRecord) spreadStats {
 	vals := make([]float64, 0, len(recs))
@@ -200,7 +200,7 @@ func traceSpread(recs []traceRecord) spreadStats {
 	// No filtering. An earlier version trimmed values above 0.75 on the theory
 	// that they were the objective's "current best + 0.8" penalty answers, but
 	// those never reach the trace: every penalty path in the objective returns
-	// before trace.record is called (cmd/piano-fit/optimize.go). Every record
+	// before trace.record is called (internal/lab/fit/dwg/optimize.go). Every record
 	// here is a real evaluation, and 1.0 is a legitimate worst-case score
 	// because the objective sums clamped components. Trimming discarded exactly
 	// the wide tail that tells a flat landscape from a concentrated swarm.
@@ -319,7 +319,7 @@ func loadDataset(outDir string, fallback dataset) (dataset, error) {
 		}
 		rec, exists := byKey[key(c, cfg, seed)]
 		// A run that was killed or crashed part-way still leaves a parseable
-		// result.json — piano-fit writes one at its first evaluation — so
+		// result.json — pianolab fit preset writes one at its first evaluation — so
 		// completion has to be established from something else, or a truncated
 		// search would enter a fixed-budget table as if it had spent the whole
 		// budget. Either the driver's completion marker or an OK row in

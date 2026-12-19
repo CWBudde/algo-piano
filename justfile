@@ -423,7 +423,7 @@ ir-synth output="assets/ir/synth_96k.wav" sample_rate="96000" duration="2.0" mod
         --modes "$modes" \
         --seed "$seed"
 
-# Fit C4 with the unified piano-fit tool (see docs/optimization-workflow.md)
+# Fit C4 with pianolab fit preset (see docs/optimization-workflow.md)
 fit-c4 reference="reference/c4.wav" preset="assets/presets/default.json" output_preset="assets/presets/fitted-c4.json" output_ir="" work_dir="out/fit" optimize="piano,mix" note="60" time_budget="300" max_evals="5000" workers="auto" resume="true" seed="1" sample_rate="48000" extra="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -465,7 +465,7 @@ fit-c4 reference="reference/c4.wav" preset="assets/presets/default.json" output_
     extra="${arg[extra]}"
     mkdir -p "$(dirname "$output_preset")"
     mkdir -p "$work_dir"
-    # piano-fit hard-errors without --output-ir when the body-ir/room-ir groups are
+    # The fitter hard-errors without --output-ir when the body-ir/room-ir groups are
     # active, and ignores it otherwise, so only pass it when set.
     extra_output_ir=()
     if [ -n "$output_ir" ]; then
@@ -592,7 +592,7 @@ fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
     # distance-c4 routes its arguments positionally, so the reference has to be
     # named even though it is the default.
     #
-    # Each piano-fit run above scores with its own per-aspect profile, so none of
+    # Each fit above scores with its own per-aspect profile, so none of
     # those numbers are comparable with each other. Every pass output therefore
     # gets a legacy-v1 distance here, including the attack pass on its own: that
     # is the number the docs quote, and without this call it would not be
@@ -603,10 +603,10 @@ fit-c4-passes time_budget="180" preset="assets/presets/fitted-c4-mayfly.json":
     just distance-c4 "reference/c4.wav" "$out_dir/sustain.json" ""
 # Optimizer benchmark matrix: does the Mayfly search beat trivial controls?
 #
-# Runs cmd/piano-fit as a separate process for every (case, config, seed) cell
-# of the matrix defined in cmd/opt-bench, at a fixed EVALUATION budget so the
+# Runs pianolab fit preset as a separate process for every (case, config, seed) cell
+# of the matrix defined in internal/lab/bench, at a fixed EVALUATION budget so the
 # conditions are comparable independently of machine load. `baseline` is
-# piano-fit as it ships; `random` and `halton` are the control conditions.
+# the fitter as it ships; `random` and `halton` are the control conditions.
 #
 # Deliberately NOT part of `just ci`: 60 runs at 1500 evaluations each costs
 # hours, like `just sweep-sustain-c4` and the fit recipes.
@@ -623,7 +623,7 @@ opt-bench max_evals="1500" seeds="5" jobs="0" out_dir="out/optbench" configs="":
     if [ -n "{{configs}}" ]; then
         extra+=(--configs "{{configs}}")
     fi
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -buildvcs=false ./cmd/opt-bench \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -buildvcs=false ./cmd/pianolab bench \
         --max-evals "{{max_evals}}" \
         --seeds "{{seeds}}" \
         --jobs "{{jobs}}" \
@@ -633,7 +633,7 @@ opt-bench max_evals="1500" seeds="5" jobs="0" out_dir="out/optbench" configs="":
 # Regenerate docs/optimizer-benchmark.md from the artifacts `just opt-bench`
 # left behind. Runs nothing and builds nothing.
 opt-bench-report out_dir="out/optbench" doc="docs/optimizer-benchmark.md":
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -buildvcs=false ./cmd/opt-bench --report --out-dir "{{out_dir}}" --doc "{{doc}}"
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -buildvcs=false ./cmd/pianolab bench --report --out-dir "{{out_dir}}" --doc "{{doc}}"
 
 # Render-free optimizer screening (Stage 0 of the optimizer audit).
 #

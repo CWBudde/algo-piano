@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 )
 
 // baselineConfig and controlConfig name the two conditions the verdict line
-// compares. baseline is piano-fit exactly as it ships; halton is the strongest
+// compares. baseline is pianolab fit preset exactly as it ships; halton is the strongest
 // of the two trivial controls (a low-discrepancy sequence covers the box more
 // evenly than uniform sampling at the same budget), so it is the one the
 // metaheuristic has to beat to justify itself.
@@ -236,8 +236,8 @@ func renderMarkdown(doc benchDoc) string {
 	fmt.Fprintf(&b, "> **Generated.** This document is regenerated from the artifacts under `%s/`.\n", outDir)
 	fmt.Fprintf(&b, "> Do not edit it by hand; run `%s` instead.\n\n", doc.Command)
 
-	b.WriteString("**Lower score is better.** `best_score` is the objective `cmd/piano-fit` *minimizes* ")
-	b.WriteString("(`cmd/piano-fit/optimize.go` accepts a candidate on `evalRes.aggregate < state.bestEval.aggregate`), ")
+	b.WriteString("**Lower score is better.** `best_score` is the objective `pianolab fit preset` *minimizes* ")
+	b.WriteString("(`internal/lab/fit/dwg/optimize.go` accepts a candidate on `evalRes.aggregate < state.bestEval.aggregate`), ")
 	b.WriteString("so a negative delta in the tables below means the row won.\n\n")
 
 	renderCases(&b, doc)
@@ -324,15 +324,15 @@ func renderConvergence(b *strings.Builder, cr caseReport) {
 // renderMethod writes the reproducibility block.
 func renderMethod(b *strings.Builder, doc benchDoc) {
 	b.WriteString("## Method\n\n")
-	b.WriteString("- **Score direction:** lower is better. `cmd/piano-fit` minimizes the aggregate objective; ")
+	b.WriteString("- **Score direction:** lower is better. `pianolab fit preset` minimizes the aggregate objective; ")
 	b.WriteString("`best_score` in each `result.json` is that minimum.\n")
 	fmt.Fprintf(b, "- **Budget:** `--max-evals %d` per run, with `--time-budget %d` pinned wide open. "+
-		"piano-fit enforces a wall-clock deadline unconditionally and defaults it to 120s, so the deadline "+
+		"pianolab fit preset enforces a wall-clock deadline unconditionally and defaults it to 120s, so the deadline "+
 		"has to be disabled explicitly for runs to be comparable by evaluation count rather than by "+
 		"machine speed and load.\n", doc.MaxEvals, benchTimeBudgetSeconds)
-	fmt.Fprintf(b, "- **Seeds:** %s (one independent piano-fit process each; all statistics are medians over these, never a mean of one repeated run).\n",
+	fmt.Fprintf(b, "- **Seeds:** %s (one independent pianolab fit preset process each; all statistics are medians over these, never a mean of one repeated run).\n",
 		formatSeeds(doc.Seeds))
-	fmt.Fprintf(b, "- **piano-fit workers:** `--workers %d`. One worker keeps a run a single search rather than a portfolio of independent Mayfly rounds.\n", doc.Workers)
+	fmt.Fprintf(b, "- **pianolab fit preset workers:** `--workers %d`. One worker keeps a run a single search rather than a portfolio of independent Mayfly rounds.\n", doc.Workers)
 	// Qualified, because an artifact tree can be assembled over several driver
 	// invocations — a re-run of one case, a follow-up at another budget — and
 	// summary.json only records the most recent one. Stating a single number
