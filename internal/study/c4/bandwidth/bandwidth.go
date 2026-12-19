@@ -1,6 +1,6 @@
-// Command c4-bandwidth compares the shipped renderer to a simulated recording
+// Package bandwidth compares the shipped renderer to a simulated recording
 // chain. The experimental conversion is never installed in the piano engine.
-package main
+package bandwidth
 
 import (
 	"encoding/json"
@@ -15,24 +15,24 @@ import (
 	"github.com/cwbudde/algo-piano/internal/c4diag"
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
 	"github.com/cwbudde/algo-piano/internal/gate"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/piano"
 	"github.com/cwbudde/algo-piano/preset"
 )
 
 const rate = c4diag.Rate
 
-func main() {
-	samples := flag.String("samples", "", "Salamander excerpt directory (see docs/multinote-validation.md)")
-	out := flag.String("out", "out/c4-bandwidth", "directory for experimental presets")
-	flag.Parse()
+// Run executes the study step with its own flags.
+func Run(args []string) {
+	fs := flag.NewFlagSet("studies c4 bandwidth", flag.ExitOnError)
+	samples := fs.String("samples", "", "Salamander excerpt directory (see docs/multinote-validation.md)")
+	out := fs.String("out", "out/c4-bandwidth", "directory for experimental presets")
+	_ = fs.Parse(args) // ExitOnError
 	if *samples == "" {
-		flag.Usage()
+		fs.Usage()
 		os.Exit(2)
 	}
-	if err := run(*samples, *out); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	kit.Check(run(*samples, *out))
 }
 
 // Feed the same 48 kHz mono render through a 44.1 kHz recording path and

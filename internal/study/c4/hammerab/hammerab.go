@@ -1,21 +1,19 @@
-// Command hammer-ab isolates fitted contact time at three radiation taps.
-package main
+// Package hammerab isolates fitted contact time at three radiation taps.
+package hammerab
 
 import (
 	"flag"
-	"fmt"
-	"os"
 
 	"github.com/cwbudde/algo-piano/internal/hammerstudy"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 )
 
-func main() {
-	dir := flag.String("out", "out/hammer-ab", "output directory for raw and matched stereo WAVs and onset.json")
-	flag.Parse()
-	if err := run(*dir); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+// Run executes the study step with its own flags.
+func Run(args []string) {
+	fs := flag.NewFlagSet("studies c4 hammer-ab", flag.ExitOnError)
+	dir := fs.String("out", "out/hammer-ab", "output directory for raw and matched stereo WAVs and onset.json")
+	_ = fs.Parse(args) // ExitOnError
+	kit.Check(run(*dir))
 }
 
 func run(dir string) error {

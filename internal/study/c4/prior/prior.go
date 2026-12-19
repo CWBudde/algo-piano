@@ -1,6 +1,6 @@
-// Command piano-modal-prior fits shared modal gain and loss adjustments to
+// Package prior fits shared modal gain and loss adjustments to
 // isolated note recordings. Validation takes never enter the search.
-package main
+package prior
 
 import (
 	"crypto/sha256"
@@ -15,6 +15,7 @@ import (
 
 	"github.com/cwbudde/algo-piano/analysis"
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/piano"
 	"github.com/cwbudde/algo-piano/preset"
 )
@@ -255,13 +256,12 @@ func fitAndValidate(rows []recording, base *piano.Params, output string, w io.Wr
 	return preset.WriteJSON(output, &candidate)
 }
 
-func main() {
-	input := flag.String("preset", "assets/presets/modal-calibrated.json", "baseline modal preset")
-	manifest := flag.String("recordings", "", "JSON recording pairs")
-	output := flag.String("output-preset", "", "destination for a validated preset")
-	flag.Parse()
-	if err := run(*input, *manifest, *output, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+// Run executes the study step with its own flags.
+func Run(args []string) {
+	fs := flag.NewFlagSet("studies c4 modal-prior", flag.ExitOnError)
+	input := fs.String("preset", "assets/presets/modal-calibrated.json", "baseline modal preset")
+	manifest := fs.String("recordings", "", "JSON recording pairs")
+	output := fs.String("output-preset", "", "destination for a validated preset")
+	_ = fs.Parse(args) // ExitOnError
+	kit.Check(run(*input, *manifest, *output, os.Stdout))
 }

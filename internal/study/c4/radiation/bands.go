@@ -1,6 +1,6 @@
 //go:build offline
 
-package main
+package radiation
 
 import "math"
 

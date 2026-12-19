@@ -1,7 +1,7 @@
 //go:build offline
 
-// Command piano-radiation runs the isolated-note DWG decay study.
-package main
+// Package radiation runs the isolated-note DWG decay study.
+package radiation
 
 import (
 	"encoding/json"
@@ -16,6 +16,7 @@ import (
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
 	"github.com/cwbudde/algo-piano/internal/gate"
 	"github.com/cwbudde/algo-piano/internal/render"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/piano"
 	"github.com/cwbudde/algo-piano/preset"
 )
@@ -43,15 +44,9 @@ type record struct {
 	Seconds           float64
 }
 
-func check(e error) {
-	if e != nil {
-		panic(e)
-	}
-}
-
 func resample(x []float64, from, to int) []float64 {
 	a, e := fitcommon.ResampleIfNeeded(x, from, to)
-	check(e)
+	kit.Check(e)
 	return a
 }
 
@@ -151,30 +146,32 @@ func decode(x []float64) model {
 	}
 }
 
-func main() {
-	presetPath := flag.String("preset", "out/finetune/cma-sep-82.json", "DWG preset")
-	refPath := flag.String("ref", "reference/c4.wav", "reference")
-	note := flag.Int("note", 60, "note")
-	vel := flag.Int("velocity", 118, "velocity")
-	cap := flag.Bool("capture", false, "simulate 44.1 kHz recording on the 48 kHz renderer")
-	held := flag.Bool("held", false, "stop at reference length for held notes")
-	load := flag.String("load", "", "study record to replay")
-	out := flag.String("out", "", "output prefix")
-	seed := flag.Int64("seed", 1, "CMA seed")
-	iterations := flag.Int("generations", 0, "CMA generations, zero for replay")
-	sigma := flag.Float64("sigma", .1, "normalized CMA step")
-	ablate := flag.String("ablate", "", "disable bands, eq, board or piano corrections on replay")
-	q := flag.Float64("band-q", 0, "fit a second radiation stage with this Q on a loaded model")
-	anchorDir := flag.String("anchors", "", "add held 48 kHz C2, C3 and C5 at layer 14 to the training loss")
-	flag.Parse()
+// Run executes the study step with its own flags.
+func Run(args []string) {
+	fs := flag.NewFlagSet("studies c4 radiation", flag.ExitOnError)
+	presetPath := fs.String("preset", "out/finetune/cma-sep-82.json", "DWG preset")
+	refPath := fs.String("ref", "reference/c4.wav", "reference")
+	note := fs.Int("note", 60, "note")
+	vel := fs.Int("velocity", 118, "velocity")
+	cap := fs.Bool("capture", false, "simulate 44.1 kHz recording on the 48 kHz renderer")
+	held := fs.Bool("held", false, "stop at reference length for held notes")
+	load := fs.String("load", "", "study record to replay")
+	out := fs.String("out", "", "output prefix")
+	seed := fs.Int64("seed", 1, "CMA seed")
+	iterations := fs.Int("generations", 0, "CMA generations, zero for replay")
+	sigma := fs.Float64("sigma", .1, "normalized CMA step")
+	ablate := fs.String("ablate", "", "disable bands, eq, board or piano corrections on replay")
+	q := fs.Float64("band-q", 0, "fit a second radiation stage with this Q on a loaded model")
+	anchorDir := fs.String("anchors", "", "add held 48 kHz C2, C3 and C5 at layer 14 to the training loss")
+	_ = fs.Parse(args) // ExitOnError
 	anchors := loadAnchors(*anchorDir)
 	supplied := map[string]bool{}
-	flag.Visit(func(f *flag.Flag) { supplied[f.Name] = true })
+	fs.Visit(func(f *flag.Flag) { supplied[f.Name] = true })
 	var best record
 	if *load != "" {
 		f, e := os.ReadFile(*load)
-		check(e)
-		check(json.Unmarshal(f, &best))
+		kit.Check(e)
+		kit.Check(json.Unmarshal(f, &best))
 		*presetPath = best.Preset
 		if !supplied["note"] && best.Note != 0 {
 			*note = best.Note
@@ -196,7 +193,7 @@ func main() {
 		panic("invalid settings")
 	}
 	p, e := preset.LoadJSON(*presetPath)
-	check(e)
+	kit.Check(e)
 	piano.ApplyDefaultRoomIR(p)
 	if *ablate != "" {
 		if best.Model == nil || *iterations > 0 {
@@ -221,14 +218,14 @@ func main() {
 		}
 	}
 	ref, sr, e := fitcommon.ReadWAVMono(*refPath)
-	check(e)
+	kit.Check(e)
 	ref = resample(ref, sr, rate)
 	length := 0
 	if *held {
 		length = len(ref)
 	}
 	spec, e := gate.LoadSpec("assets/thresholds/c4.json")
-	check(e)
+	kit.Check(e)
 	evaluations := 0
 	var audio []float64
 	score := func(m *model) float64 {
@@ -237,7 +234,7 @@ func main() {
 		sec := time.Since(start).Seconds()
 		metrics := analysis.CompareWithOptions(ref, y, rate, analysis.Options{MIDINote: *note})
 		breaches, _, _, e := gate.Evaluate(spec, metrics)
-		check(e)
+		kit.Check(e)
 		rise := metrics.AttackRiseDiffMS
 		if !metrics.AttackAvailable {
 			rise = 150
@@ -304,15 +301,15 @@ func main() {
 		c.ObjectiveFunc = func(x []float64) float64 { m := trial(x); return score(&m) }
 		c.ObjectiveFunc(c.InitialMean)
 		_, e = cma.Optimize(c)
-		check(e)
+		kit.Check(e)
 	}
 	best.Evaluations = evaluations
 	best.Note, best.Velocity, best.Held = *note, *vel, *held
 	best.Reference, best.Parent, best.AnchorTraining = *refPath, *load, len(anchors) > 0
 	if *out != "" {
 		b, e := json.MarshalIndent(best, "", "  ")
-		check(e)
-		check(os.WriteFile(*out+".json", b, 0o644))
+		kit.Check(e)
+		kit.Check(os.WriteFile(*out+".json", b, 0o644))
 		var peak float64
 		for _, s := range audio {
 			peak = max(peak, math.Abs(s))
@@ -324,7 +321,7 @@ func main() {
 		for i, s := range audio {
 			wav[i] = float32(.9 * s / peak)
 		}
-		check(fitcommon.WriteMonoFloat32WAV(*out+".wav", wav, rate))
+		kit.Check(fitcommon.WriteMonoFloat32WAV(*out+".wav", wav, rate))
 	}
 	fmt.Printf("%s,%t,%d,%d,%d,%g,%g,%g,%g,%g,%g,%g,%d\n", *presetPath, *cap, *note, *vel, evaluations, best.Metrics.Score, best.Metrics.SpectralRMSEDB, best.Metrics.TimeRMSE, best.Metrics.EnvelopeRMSEDB, best.Metrics.DecayDiffDBPerS, best.Metrics.AttackRiseDiffMS, best.Seconds, len(audio))
 }

@@ -1,6 +1,6 @@
 //go:build offline
 
-package main
+package radiation
 
 import (
 	"math"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/cwbudde/algo-piano/analysis"
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/piano"
 )
 
@@ -23,7 +24,7 @@ func loadAnchors(dir string) []anchor {
 	var result []anchor
 	for i, name := range []string{"C2v14.wav", "C3v14.wav", "C5v14.wav"} {
 		x, sr, err := fitcommon.ReadWAVMono(filepath.Join(dir, name))
-		check(err)
+		kit.Check(err)
 		if sr != rate || len(x) != rate*7/2 {
 			panic("anchors must be 3.5 s at 48 kHz")
 		}

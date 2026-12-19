@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/cwbudde/algo-piano/internal/study/bridge"
+	"github.com/cwbudde/algo-piano/internal/study/c4"
 	"github.com/cwbudde/algo-piano/internal/study/compactbank"
 	"github.com/cwbudde/algo-piano/internal/study/decay"
 	"github.com/cwbudde/algo-piano/internal/study/globalfit"
@@ -25,6 +26,7 @@ import (
 var studies = map[string]map[string]func(args []string){
 	"overlay":  kit.OverlaySteps,
 	"bridge":   bridge.Steps,
+	"c4":       c4.Steps,
 	"compact":  compactbank.Steps,
 	"struck":   struck.Steps,
 	"decay":    decay.Steps,

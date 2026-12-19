@@ -1,7 +1,7 @@
 //go:build offline
 
-// Command bridge-reference compares forward radiation and a passive board.
-package main
+// Package bridge compares forward radiation and a passive board.
+package bridge
 
 import (
 	"flag"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/cwbudde/algo-piano/analysis"
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/piano"
 	"github.com/cwbudde/algo-piano/preset"
 )
@@ -25,23 +26,19 @@ type take struct {
 	ref            []float64
 }
 
-func check(err error) {
-	if err != nil {
-		panic(err)
-	}
-}
-
-func main() {
-	samples := flag.String("samples", "", "Salamander excerpt directory (docs/multinote-validation.md)")
-	out := flag.String("out", "out/bridge", "listening WAV directory")
-	flag.Parse()
+// Run executes the study step with its own flags.
+func Run(args []string) {
+	fs := flag.NewFlagSet("studies c4 bridge", flag.ExitOnError)
+	samples := fs.String("samples", "", "Salamander excerpt directory (docs/multinote-validation.md)")
+	out := fs.String("out", "out/bridge", "listening WAV directory")
+	_ = fs.Parse(args) // ExitOnError
 	if *samples == "" {
-		flag.Usage()
+		fs.Usage()
 		os.Exit(2)
 	}
-	check(os.MkdirAll(*out, 0755))
+	kit.Check(os.MkdirAll(*out, 0755))
 	p, err := preset.LoadJSON("assets/presets/default.json")
-	check(err)
+	kit.Check(err)
 	// Disable the parallel sympathetic and interval networks in both arms
 	// so only the experimental bridge can energize the unstruck strings.
 	p.ResonanceEnabled = false
@@ -51,7 +48,7 @@ func main() {
 		for l, v := range []int{100, 108, 118} {
 			name := fmt.Sprintf("%sv%d", []string{"C2", "A2", "C3", "C4", "C5", "A5"}[i], 13+l)
 			x, sr, e := fitcommon.ReadWAVMono(filepath.Join(*samples, name+".wav"))
-			check(e)
+			kit.Check(e)
 			if sr != rate || len(x) < rate*7/2 {
 				panic("expected 3.5 s at 48 kHz")
 			}
@@ -97,7 +94,7 @@ func main() {
 				for j, s := range y {
 					wav[j] = float32(gain * s)
 				}
-				check(fitcommon.WriteMonoFloat32WAV(filepath.Join(*out, t.label+"-"+arm+".wav"), wav, rate))
+				kit.Check(fitcommon.WriteMonoFloat32WAV(filepath.Join(*out, t.label+"-"+arm+".wav"), wav, rate))
 			}
 		}
 	}

@@ -1,7 +1,7 @@
 //go:build offline
 
-// Command contact-reference compares hammer substeps for isolated C4 strikes.
-package main
+// Package contact compares hammer substeps for isolated C4 strikes.
+package contact
 
 import (
 	"encoding/json"
@@ -16,6 +16,7 @@ import (
 	"github.com/cwbudde/algo-piano/analysis"
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
 	"github.com/cwbudde/algo-piano/internal/hammerstudy"
+	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/piano"
 )
 
@@ -28,13 +29,12 @@ type result struct {
 	RenderFactor float64    `json:"wall_seconds_per_audio_second"`
 }
 
-func main() {
-	dir := flag.String("out", "out/contact-reference", "output directory for convergence reports and stereo WAVs")
-	flag.Parse()
-	if err := run(*dir); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+// Run executes the study step with its own flags.
+func Run(args []string) {
+	fs := flag.NewFlagSet("studies c4 contact", flag.ExitOnError)
+	dir := fs.String("out", "out/contact-reference", "output directory for convergence reports and stereo WAVs")
+	_ = fs.Parse(args) // ExitOnError
+	kit.Check(run(*dir))
 }
 
 func run(dir string) error {
