@@ -6031,3 +6031,116 @@ It does not establish the cause of the original recording mismatch.
 Keep the fitted parameters and player unchanged. The next test would
 replay identical force histories at the same contact patch on both
 assemblies and compare the affected modes' excitation and decay.
+
+### What changes when both assemblies receive the same hammer force?
+
+Use the [attack study](#where-does-the-extra-attack-brightness-enter-the-model)
+panel, calibration, solver and 100 ms window. Reuse the private
+LOW_ROOT, LOW_ZIP and decoder setup. The forces come from the coupled
+simulation. ETI provides only the recorded output.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpReplay'
+HARP_REPLAY=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpReplay$' -v
+```
+
+**Replay.** At every substep record the change in hammer momentum
+and the spatial distribution of the impulse. Zero-displacement
+probe coordinates in the contact calculation recover the coefficients
+of the pressure patches, including the derivative of the contact
+width. This preserves the timing and distribution of repeated contact
+as well. Apply that history to both assemblies using each receiver's
+own mode shapes, mass and shortening Jacobian. Leave magnetic feedback,
+the circuit and the existing losses active. Repeat with the retuned
+assembly supplying the history. Check each self-replay against its
+original line signal before downsampling.
+
+**Modal accounting.** For each higher mode, take the squared magnitude
+of the projected impulse train at its eigenfrequency in mass-normalized
+coordinates. Compare this ideal undamped excitation with the actual
+squared envelope at the end of the last loaded substep, using the
+solver's convention `M ((v + d q)² + (ω q)²)` for mass M and linear
+decay rate d. Multiply by squared mass-normalized tip shape to obtain
+the projected squared velocity envelope. Sum over modes, then repeat
+50 ms later to measure attenuation in the coupled simulation.
+
+For a separate estimate of the linear loss contribution, average
+each projected envelope squared times `exp(−2 d t)` from release to
+100 ms. The difference from the individual simulated band powers
+also includes the contact interval, taper, nonlinear loss, feedback
+and band limits. Compare the power of the summed traces with the sum
+of their powers to measure interference. The final comparison includes
+all remaining modes in the simulated 2–6 kHz tip signal.
+
+Use both the full set of modes in 2–6 kHz and a narrower group within
+5% of the retuned mode with the largest vertical tip shape above
+3 kHz. Apply the same frequency limits to both assemblies. Grouping
+avoids assuming one-to-one mode identity when resonances split or the
+strongest mode switches.
+
+**The brightness increase survives identical forcing.** On F3–D♯4,
+tip velocity rose on all 44 reserved strikes with either force history.
+The table gives paired median changes in 2–6 kHz level, in dB. Line
+voltage is before any gain normalization. The first row reproduces
+the previous simulation with each geometry driving its own hammer.
+
+| Hammer history | Tip, all 44 | Tip, rank 41 | Line, all 44 | Line, rank 41 |
+|---|---:|---:|---:|---:|
+| Each assembly's own | +3.25 | +4.19 | +1.95 | +1.71 |
+| Original for both | +3.47 | +3.89 | +2.26 | +1.69 |
+| Retuned for both | +3.44 | +3.93 | +2.21 | +1.69 |
+
+**The same excitation produces more tip motion.** For the upper
+group (centers 3417–5721 Hz) at rank 41, the median change in
+undamped excitation was −0.03 dB with the original history. The
+change in projected squared velocity per unit of release energy was
++4.40 dB. The leading mode's median share of that projected squared
+velocity rose from 63.8% to over 99.9% before interference. Across
+all modes in 2–6 kHz the corresponding gain was +3.93 dB.
+
+For example, on B♭3 at rank 41 the original assembly distributed
+most of the upper response across 4358, 4423 and 4482 Hz. Their
+mass-normalized vertical tip shapes were 33.9, 51.7 and 40.5
+kg^(−1/2). The retuned assembly concentrated it at 4419 Hz with a tip
+shape of 74.7 kg^(−1/2). The upper group's excitation changed by
+−0.03 dB while its projection increased by 4.40 dB.
+
+For a breakdown that adds up, use **means** of paired dB changes
+with the original force history and the upper group. The last contribution
+includes interference with modes outside this group.
+
+| Contribution to tip velocity change | All 44 | Rank 41 |
+|---|---:|---:|
+| Undamped excitation | −0.22 | −0.07 |
+| Change from ideal excitation to release | 0.00 | 0.00 |
+| Tip projection per unit of release energy | +4.28 | +4.27 |
+| Linear free decay estimate | −0.10 | −0.13 |
+| Remaining change in individual band powers | +0.02 | +0.01 |
+| Interference within the upper group | −0.15 | −0.10 |
+| Including the remaining modes | −0.63 | −0.36 |
+| **Total, before rounding** | **+3.19** | **+3.62** |
+
+**Decay depends on register.** With the original force history,
+median upper-group attenuation over 50 ms went from 1.90 to 1.82 dB
+at rank 41. On F3 alone the retuned group lost an extra 2.11 dB.
+Across ranks, the photographed F3–G♯3 keys lost 0.35 dB more in
+paired median, while the extrapolated A3–D♯4 keys lost 0.19 dB
+less. Tip projection increased on all 16 and all 28 strikes
+respectively. A uniform reduction in damping cannot explain the
+brightness increase.
+
+**Checks and limits.** The 144 strikes include eight on D3–D♯3 and
+92 unchanged controls. The maximum self-replay error was below
+2 × 10⁻¹⁴ relative RMS. With the original force history, doubling
+substeps and separately doubling beam resolution gave median rank-41
+tip increases of 3.88 and 3.90 dB. Upper-group projection gains were
+4.40 and 4.43 dB. Public tests cover impulse conservation, replay,
+free decay, tip projection and constructive and destructive interference.
+
+This identifies redistribution among modes in the simulated assembly.
+The replay prescribes an external load, so the receiving hammer cannot
+respond to the changed motion. The recordings do not establish which
+set of modes is physically correct. Keep the hammer, loss and pickup
+parameters fixed. The next comparison would check whether ETI resolves
+the predicted neighboring peaks or a single strong resonance, allowing
+for pickup harmonics and the recording noise floor.

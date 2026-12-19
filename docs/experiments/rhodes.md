@@ -152,6 +152,16 @@ output. The pickup and circuit reduced the increase. Only the output
 can be compared with ETI, where median absolute error rose from 2.55
 to 3.75 dB. The mechanical cause remains open.
 
+[Replaying identical hammer forces](../../scripts/struck-study/README.md#what-changes-when-both-assemblies-receive-the-same-hammer-force)
+through both assemblies increased retuned 2–6 kHz tip velocity on
+all 44 F3–D♯4 strikes with either force history. At rank 41, the
+original force history gave a median increase of 3.89 dB. The upper
+resonances received nearly the same total excitation (−0.03 dB),
+but the motion concentrated in a mode with a much larger vertical
+tip response. Changes in early decay varied by key. The next question
+is whether the recordings support the predicted concentration or
+show several neighboring peaks.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),
