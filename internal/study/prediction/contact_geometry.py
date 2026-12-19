@@ -131,24 +131,39 @@ def report(d):
     print("D7 wire separation Hz", delta, "first cancellation ms", 500/delta)
 
 
-def recording_d7(directory):
-    """Check each microphone and the late floor independently of any fit."""
-    import subprocess
-    import numpy as np
-
+def strikes_d7(directory):
     for layer in ("pp", "mf", "ff"):
         path = directory / f"Piano.{layer}.D7.aiff"
-        buf = subprocess.check_output([
-            "ffmpeg", "-v", "error", "-i", path, "-af", "highpass=f=155,highpass=f=155",
-            "-ar", "48000", "-ac", "2", "-f", "f32le", "-"])
-        x = np.frombuffer(buf, "<f4").astype(float).reshape(-1, 2)
-        # Reproduce the 2 ms mono onset detector and 8 ms pre-roll.
-        blocks = x[:96000].mean(axis=1).reshape(-1, 96)
-        e = np.mean(blocks**2, axis=1)
-        active = e >= .23**2*e.max()
-        onset = np.flatnonzero(active[2:] & active[1:-1] & active[:-2])[0]
-        start = 96*max(0, onset-4)
+        x = treble_audio(path, filtered=True)
+        yield layer, x, treble_start(x)
 
+
+def treble_audio(path, *, filtered):
+    import subprocess
+    import numpy as np
+    filters = ["-af", "highpass=f=155,highpass=f=155"] if filtered else []
+    buf = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-threads", "1", "-filter_threads", "1", "-i", path, *filters,
+        "-ar", "48000", "-ac", "2", "-f", "f32le", "-"])
+    return np.frombuffer(buf, "<f4").astype(float).reshape(-1, 2)
+
+
+def treble_start(x):
+    import numpy as np
+    # Reproduce the 2 ms mono onset detector and 8 ms pre-roll.
+    blocks = x[:96000].mean(axis=1).reshape(-1, 96)
+    e = np.mean(blocks**2, axis=1)
+    active = e >= .23**2*e.max()
+    onset = np.flatnonzero(active[2:] & active[1:-1] & active[:-2])[0]
+    start = 96*max(0, onset-4)
+    return start
+
+
+def recording_d7(directory):
+    """Check each microphone and the late floor independently of any fit."""
+    import numpy as np
+
+    for layer, x, start in strikes_d7(directory):
         def frames(offset):
             window = np.hanning(4096)[:, None]
             return np.array([abs(np.fft.rfft(x[i:i+4096]*window, axis=0))[:1024]**2

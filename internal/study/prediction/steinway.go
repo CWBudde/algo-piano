@@ -121,8 +121,8 @@ func runSteinway(dir, central string, trace string, selected []int) {
 	kit.Check(binary.Write(h, binary.LittleEndian, a.Data))
 	fmt.Fprintf(os.Stderr, "Iowa mono SHA256 %x\n", h.Sum(nil))
 	switch trace {
-	case "contact-geometry":
-		runGeometry(a, spectra, selected)
+	case "contact-geometry", "contact-mechanisms":
+		runGeometry(a, spectra, selected, trace == "contact-mechanisms")
 		return
 	case "restrike", "restrike-energy", "contact-audit", "contact-joint", "contact-stereo", "contact-both":
 		runRestrike(a, spectra, trace, selected)

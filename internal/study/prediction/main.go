@@ -44,9 +44,10 @@ func main() {
 	resonance := flag.Bool("bridge-resonance", false, "fit a shared resonant mode along the Steinway bridge")
 	jointLoss := flag.Bool("joint-loss", false, "jointly identify string damping and resonant bridge on Steinway")
 	bb4 := flag.Bool("bb4-contact", false, "isolate the corrected Steinway B-flat 4 calibration changes")
+	contactMechanisms := flag.Bool("contact-mechanisms", false, "trace Steinway mechanical attack, unison spacing and bass mass scale")
 	contactGeometry := flag.Bool("contact-geometry", false, "trace Steinway joint-reference contact and geometry sensitivities")
 	contactBoth := flag.Bool("contact-both", false, "jointly refine Steinway mechanics after stereo-aware calibration")
-	contactValidation := flag.Bool("contact-validation", false, "use the fresh six-key panel with -contact-joint, -contact-stereo, -contact-both or -contact-geometry")
+	contactValidation := flag.Bool("contact-validation", false, "use the fresh six-key panel with -contact-joint, -contact-stereo, -contact-both, -contact-geometry or -contact-mechanisms")
 	contactJoint := flag.Bool("contact-joint", false, "jointly revisit Steinway unison, bridge and damping after board calibration")
 	contactStereo := flag.Bool("contact-stereo", false, "fit Steinway contact using mono and microphone-power spectra")
 	audit := flag.Bool("contact-audit", false, "repeat energy and held strike measurements with the frozen Steinway calibration")
@@ -78,13 +79,13 @@ func main() {
 	}
 	traces := 0
 	trace := ""
-	for name, on := range map[string]bool{"treble": *treble, "unison": *unison, "symmetric": *symmetric, "interaction": *interaction, "tuned-bridge": *tunedBridge, "bridge-range": *bridgeRange, "bridge-validation": *bridgeValidation, "beats": *beats, "beats-validation": *beatValidation, "impedance": *impedance, "bridge-resonance": *resonance, "joint-loss": *jointLoss, "g6-contact": *g6Contact, "g6-speed": *g6Speed, "g6-felt": *g6Felt, "g6-mass": *g6Mass, "g6-axis": *g6Axis, "beat-profile": *pulse, "beat-envelope": *envelope, "shared-poles": *poles, "g6-component": *component, "mic-fir": *micFIR, "mic-radiation": *radiation, "g6-wires": *wires, "g6-gap-wires": *gapWires, "g6-mechanics": *mechanics, "g6-joint": *g6Joint, "g6-radiation": *g6Radiation, "hammer-feedback": *feedback, "restrike": *restrike, "restrike-energy": *energy, "contact-audit": *audit, "bb4-contact": *bb4, "contact-joint": *contactJoint, "contact-stereo": *contactStereo, "contact-both": *contactBoth, "contact-geometry": *contactGeometry} {
+	for name, on := range map[string]bool{"treble": *treble, "unison": *unison, "symmetric": *symmetric, "interaction": *interaction, "tuned-bridge": *tunedBridge, "bridge-range": *bridgeRange, "bridge-validation": *bridgeValidation, "beats": *beats, "beats-validation": *beatValidation, "impedance": *impedance, "bridge-resonance": *resonance, "joint-loss": *jointLoss, "g6-contact": *g6Contact, "g6-speed": *g6Speed, "g6-felt": *g6Felt, "g6-mass": *g6Mass, "g6-axis": *g6Axis, "beat-profile": *pulse, "beat-envelope": *envelope, "shared-poles": *poles, "g6-component": *component, "mic-fir": *micFIR, "mic-radiation": *radiation, "g6-wires": *wires, "g6-gap-wires": *gapWires, "g6-mechanics": *mechanics, "g6-joint": *g6Joint, "g6-radiation": *g6Radiation, "hammer-feedback": *feedback, "restrike": *restrike, "restrike-energy": *energy, "contact-audit": *audit, "bb4-contact": *bb4, "contact-joint": *contactJoint, "contact-stereo": *contactStereo, "contact-both": *contactBoth, "contact-geometry": *contactGeometry, "contact-mechanisms": *contactMechanisms} {
 		if on {
 			traces++
 			trace = name
 		}
 	}
-	if *steinway != "" && traces <= 1 && modes == 1 && flag.NArg() <= 1 && (!*contactValidation || *contactJoint || *contactStereo || *contactBoth || *contactGeometry) {
+	if *steinway != "" && traces <= 1 && modes == 1 && flag.NArg() <= 1 && (!*contactValidation || *contactJoint || *contactStereo || *contactBoth || *contactGeometry || *contactMechanisms) {
 		selected := traceKeys(trace)
 		if *contactValidation {
 			selected = contactValidationKeys
@@ -93,7 +94,7 @@ func main() {
 		return
 	}
 	if flag.NArg() != 1 || modes > 1 || *steinway != "" || traces > 0 || *contactValidation {
-		fmt.Fprintln(os.Stderr, "usage: prediction [-treble | -unison | -symmetric | -interaction | -tuned-bridge | -bridge-range | -bridge-validation | -beats | -beats-validation | -impedance | -bridge-resonance | -joint-loss | -g6-contact | -g6-speed | -g6-felt | -g6-mass | -g6-axis | -beat-profile | -beat-envelope | -shared-poles | -g6-component | -mic-fir | -mic-radiation | -g6-wires | -g6-gap-wires | -g6-mechanics | -g6-joint | -g6-radiation | -hammer-feedback | -restrike | -restrike-energy | -contact-audit | -bb4-contact | -contact-joint | -contact-stereo | -contact-both | -contact-geometry] [-contact-validation] -steinway AIFF_DIR [CENTRAL_CACHE]")
+		fmt.Fprintln(os.Stderr, "usage: prediction [-treble | -unison | -symmetric | -interaction | -tuned-bridge | -bridge-range | -bridge-validation | -beats | -beats-validation | -impedance | -bridge-resonance | -joint-loss | -g6-contact | -g6-speed | -g6-felt | -g6-mass | -g6-axis | -beat-profile | -beat-envelope | -shared-poles | -g6-component | -mic-fir | -mic-radiation | -g6-wires | -g6-gap-wires | -g6-mechanics | -g6-joint | -g6-radiation | -hammer-feedback | -restrike | -restrike-energy | -contact-audit | -bb4-contact | -contact-joint | -contact-stereo | -contact-both | -contact-geometry | -contact-mechanisms] [-contact-validation] -steinway AIFF_DIR [CENTRAL_CACHE]")
 		fmt.Fprintln(os.Stderr, "       prediction [-stages | -shared DIR | -identify | -joint | -compare | -excitation | -bass | -independent META_DIR | -combined META_DIR | -moderator META_DIR | -spatial META_DIR | -matched-meta META_DIR] /path/to/raw.npy")
 		os.Exit(2)
 	}

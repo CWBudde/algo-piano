@@ -47,6 +47,7 @@ type Refinement struct {
 	Recheck       bool                                  // revisit joint mechanical choices with the final board fixed
 	TraceFit      func(stage string, fit []JointResult) // post-selection only
 	TraceGeometry func(GeometryProbe)
+	Mechanisms    *MechanismStudy
 	TraceEnergy   func(EnergyProbe)
 	TraceRestrike func(RestrikeProbe)
 	TraceContact  func(ContactProbe)
@@ -124,6 +125,11 @@ func Independent(keys []TrainingKey, target int, arms []Refinement) ([][]JointRe
 		}
 		if cfg.TraceFit != nil {
 			reportFit(cfg.Name, panel, b, target, cfg.TraceFit)
+		}
+		if cfg.Mechanisms != nil {
+			for _, k := range panel {
+				cfg.Mechanisms.trace(k, b, target)
+			}
 		}
 		if cfg.TraceGeometry != nil {
 			for _, k := range panel {
