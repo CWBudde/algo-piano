@@ -71,6 +71,9 @@ func iowaTake(path string, k, l int, mono []float64, selected []int) [][]float64
 }
 
 func traceKeys(mode string) []int {
+	if mode == "d7-bridge" {
+		return []int{95, 96, 97, 98, 99, 100, 101}
+	}
 	if mode == "hammer-feedback" {
 		return append(slices.Clone(panel), traceKeys("g6-feedback")...)
 	}
@@ -121,6 +124,9 @@ func runSteinway(dir, central string, trace string, selected []int) {
 	kit.Check(binary.Write(h, binary.LittleEndian, a.Data))
 	fmt.Fprintf(os.Stderr, "Iowa mono SHA256 %x\n", h.Sum(nil))
 	switch trace {
+	case "d7-bridge":
+		runD7Bridge(a, spectra, selected)
+		return
 	case "contact-geometry", "contact-mechanisms":
 		runGeometry(a, spectra, selected, trace == "contact-mechanisms")
 		return

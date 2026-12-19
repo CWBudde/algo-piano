@@ -440,6 +440,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       Polarization and sympathetic coupling are plausible. The recordings
       cannot separate string motion from board and room response. The
       later ff forecast still fails. Keep the physical reference.
+- [x] [Couple D7 and six neighbors through a passive bridge](docs/experiments/d7-bridge.md).
+      Both solvers excite the unstruck key. At the selected mf and ff
+      setting the bridge dissipates about 85% of wire work and the six
+      observed components do not emerge. All 900 energy checks passed.
+      Keep the shared resistive load out of playback.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including

@@ -44,25 +44,26 @@ type Objective func(int, []float64) (float64, float64)
 
 // Refinement configures the calibration and optional physical strip.
 type Refinement struct {
-	Recheck       bool                                  // revisit joint mechanical choices with the final board fixed
-	TraceFit      func(stage string, fit []JointResult) // post-selection only
-	TraceGeometry func(GeometryProbe)
-	Mechanisms    *MechanismStudy
-	TraceEnergy   func(EnergyProbe)
-	TraceRestrike func(RestrikeProbe)
-	TraceContact  func(ContactProbe)
-	TraceDecay    func(DecayProbe)
-	EndpointLoss  func(int, *EndpointTrace) float64
-	SwellAudit    func(int, float64, []float64) float64 // post-selection error only
-	WireLoss      []Objective
-	EnvelopeLoss  func([][]float64, float64, Objective) Objective
-	BeatLoss      func([][]float64, float64, Objective) Objective
-	WireStudy     string
-	Spatial       bool
-	Moderator     bool
-	Name          string
-	Loss          []Objective
-	Scale         map[int]float64
+	Recheck          bool                                  // revisit joint mechanical choices with the final board fixed
+	TraceFit         func(stage string, fit []JointResult) // post-selection only
+	TraceGeometry    func(GeometryProbe)
+	TraceSympathetic func(SympatheticProbe)
+	Mechanisms       *MechanismStudy
+	TraceEnergy      func(EnergyProbe)
+	TraceRestrike    func(RestrikeProbe)
+	TraceContact     func(ContactProbe)
+	TraceDecay       func(DecayProbe)
+	EndpointLoss     func(int, *EndpointTrace) float64
+	SwellAudit       func(int, float64, []float64) float64 // post-selection error only
+	WireLoss         []Objective
+	EnvelopeLoss     func([][]float64, float64, Objective) Objective
+	BeatLoss         func([][]float64, float64, Objective) Objective
+	WireStudy        string
+	Spatial          bool
+	Moderator        bool
+	Name             string
+	Loss             []Objective
+	Scale            map[int]float64
 }
 
 // Independent gives each refinement a copy of the same sequential fit.
@@ -125,6 +126,9 @@ func Independent(keys []TrainingKey, target int, arms []Refinement) ([][]JointRe
 		}
 		if cfg.TraceFit != nil {
 			reportFit(cfg.Name, panel, b, target, cfg.TraceFit)
+		}
+		if cfg.TraceSympathetic != nil {
+			traceSympathetic(panel, b, target, cfg.TraceSympathetic)
 		}
 		if cfg.Mechanisms != nil {
 			for _, k := range panel {
