@@ -6258,3 +6258,84 @@ themselves establish the number of mechanical modes. The next check
 would test whether their phase differences follow the fundamental
 across strikes and time before changing mechanical losses or geometry.
 The player and fitted parameters are unchanged.
+
+### Do the ETI companions track fundamental phase?
+
+Yes, most clearly on B♭3. Each companion has a repeatable phase
+relationship to the central peak and the fundamental. On this key the
+relationship also survives into a separate time window. The electrical
+recording alone cannot tell us where the coupling happens.
+
+Use the [peak study](#does-eti-resolve-the-predicted-neighboring-resonances)
+inputs (`LOW_ROOT`, `LOW_ZIP` and the decoder on `PATH`). No new fits
+or audio files are produced.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpClosure$'
+HARP_CLOSURE=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpClosure$' -v
+```
+
+**Selection.** Reuse the opening 0–120 ms detections from ranks
+30–42 on all 11 keys. Of 143 takes, 89 had the recurring peak and
+56 also had a companion. The previous count kept the spacing closest
+to one fundamental. Here keep the strongest qualifying companion
+on each side within the same ±8 Hz tolerance. There were 32 takes
+with both sides, giving 88 pairs from the 56 strikes. The two sides
+of a strike share a peak and are dependent.
+
+**Measurement.** Project the recording onto each measured frequency
+with a Blackman window centered in time. Use the measured low harmonic
+pitch for H1. For each pair compute the wrapped angle
+`φ(high) − φ(low) − φ(H1)`, called phase closure. If the spacing
+equals H1, shifting the time origin cancels out. Frequencies are
+measured independently so a mismatch can accumulate phase. Constant
+positive recording gain cancels. The concentration R is the length
+of the mean unit vector across strikes of one key and side. It reaches
+one when all angles coincide. A fixed phase offset is allowed.
+
+**Controls.** Shuffle the higher line across strikes of the same key
+and side 19,999 times. First use the recorded onset as reference.
+Then subtract n times the H1 phase from the lower line and n+1 times
+from the higher one before shuffling, with n the rounded median
+lower frequency divided by pitch (median of ratios). This keeps the
+observed closure and reduces sensitivity to strike timing. Both
+comparisons are descriptive. Ranks are ordered by level and may
+share systematic trends. Synthetic checks recover a known phase
+offset over a 200-fold gain change, reject dispersed phases at exact
+spacing, and show that a repeatable onset can give high R even for
+a detuned pair. Its 2 Hz mismatch gives 86.4° drift over 120 ms.
+
+All groups with at least five strikes are shown. The side is relative
+to the recurring peak. The two shuffle columns give mean R.
+
+| Key | Side | Strikes | Mean closure | R | Onset shuffle | H1 shuffle | Both peaks at 120–240 ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| F♯3 | lower | 8 | +63.6° | 0.9991 | 0.314 | 0.373 | 0 |
+| G♯3 | lower | 5 | −114.4° | 0.9997 | 0.596 | 0.641 | 0 |
+| G♯3 | upper | 6 | −105.2° | 0.9894 | 0.357 | 0.367 | 1 |
+| B♭3 | lower | 11 | −108.9° | 0.9997 | 0.275 | 0.276 | 7 |
+| B♭3 | upper | 12 | +79.5° | 0.9985 | 0.261 | 0.259 | 12 |
+| C4 | lower | 5 | +71.4° | 0.9975 | 0.730 | 0.869 | 0 |
+| C♯4 | lower | 11 | −106.4° | 0.9984 | 0.292 | 0.288 | 0 |
+| C♯4 | upper | 12 | +67.0° | 0.9983 | 0.278 | 0.262 | 0 |
+
+**Persistence.** Redetect both peaks independently within 8 Hz of
+their opening frequencies in the nonoverlapping 120–240 ms window,
+using the same level, local floor and harmonic gates. Do not select
+again on spacing or phase. On B♭3 the median absolute closure change
+was 1.7° below and 1.4° above. All 19 surviving pairs changed by
+less than 10°. Only one pair elsewhere passed the later gates
+(G♯3, 8.4°). C♯4 supports repeatability across strikes only.
+Its peaks could have faded or moved outside the gates.
+
+**Physical interpretation.** When both companions qualified, the
+median angular separation between their closures was 172.0° on
+B♭3 and 173.4° on C♯4 (11 strikes each). G♯3 gave 13.2° in four
+strikes. A single fixed phase rule would miss this difference.
+Treat the peaks as a linked family when counting possible resonances.
+Pickup mixing is plausible, but shared excitation or coupling in the
+mechanical system could also preserve phase. The measurements give
+no reason to add an independent mechanical pole for each companion.
+Keep the model unchanged. A useful next test would compare these
+two-sided phase patterns before and after the existing pickup on
+identical simulated motion.

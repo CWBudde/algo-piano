@@ -172,6 +172,15 @@ a companion one fundamental away occur in 12 of the top 13 ranks.
 Pickup mixing could account for that spacing. The number of
 mechanical modes remains uncertain.
 
+The [phase check](../../scripts/struck-study/README.md#do-the-eti-companions-track-fundamental-phase)
+found both companions on 11 strikes each of B♭3 and C♯4. Their
+phase differences relative to the fundamental repeated across
+strikes. On B♭3 the median change into the next 120 ms was under
+2° on each side. No C♯4 pair met the same detection criteria in
+that window. The two sides had nearly opposite phase relationships
+on those keys and similar ones on G♯3. Treat each group as linked
+until we can separate pickup mixing from mechanical coupling.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),
