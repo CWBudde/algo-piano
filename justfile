@@ -71,7 +71,7 @@ render-octave root="60" out_dir="out/octave" preset="assets/presets/default.json
     for note in $(seq "$start" "$end"); do
         out="$out_dir/note_$note.wav"
         echo "Rendering $out"
-        go run ./cmd/piano-render \
+        go run ./cmd/pianolab render preset --overwrite \
             --preset "$preset" \
             --note "$note" \
             --velocity "$velocity" \
@@ -416,7 +416,7 @@ ir-synth output="assets/ir/synth_96k.wav" sample_rate="96000" duration="2.0" mod
     duration="${duration_raw#duration=}"
     modes="${modes_raw#modes=}"
     seed="${seed_raw#seed=}"
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/ir-synth \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/pianolab ir --overwrite \
         --output "$output" \
         --sample-rate "$sample_rate" \
         --duration "$duration" \

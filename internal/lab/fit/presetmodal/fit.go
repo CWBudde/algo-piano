@@ -1,10 +1,12 @@
-package main
+// Package presetmodal calibrates the modal knobs of a preset to its DWG sound.
+package presetmodal
 
 import (
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"math"
 	"math/rand"
 	"os"
@@ -94,40 +96,62 @@ var matchWindows = []windowSpec{
 
 const modalKnobDims = 6
 
-func main() {
-	basePreset := flag.String("preset", "assets/presets/default.json", "DWG reference preset JSON path")
-	outputPreset := flag.String("output-preset", "assets/presets/modal-calibrated.json", "Path to write calibrated modal preset JSON")
-	reportPath := flag.String("report", "", "Optional report JSON path (default: <output-preset>.report.json)")
-	notesRaw := flag.String("notes", "36,48,60,72,84", "Comma-separated MIDI notes to match")
-	velocity := flag.Int("velocity", 118, "Velocity used for calibration renders")
-	releaseAfter := flag.Float64("release-after", 3.2, "Seconds before NoteOff during calibration renders")
-	sampleRate := flag.Int("sample-rate", 48000, "Render/analysis sample rate")
-	decayDBFS := flag.Float64("decay-dbfs", -90.0, "Auto-stop threshold in dBFS")
-	decayHoldBlocks := flag.Int("decay-hold-blocks", 6, "Consecutive below-threshold blocks required to stop")
-	decayRelative := flag.Bool("decay-relative", true, "Stop the auto-decay render N dB below the render's OWN running peak rather than N dB below full scale. "+
+// Run calibrates the modal knobs of a preset against its DWG renders.
+// Arguments omit the command name.
+func Run(args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("pianolab fit preset-modal", flag.ContinueOnError)
+	fs.SetOutput(out)
+	basePreset := fs.String("preset", "assets/presets/default.json", "DWG reference preset JSON path")
+	outputPreset := fs.String("output-preset", "assets/presets/modal-calibrated.json", "Path to write calibrated modal preset JSON")
+	reportPath := fs.String("report", "", "Optional report JSON path (default: <output-preset>.report.json)")
+	notesRaw := fs.String("notes", "36,48,60,72,84", "Comma-separated MIDI notes to match")
+	velocity := fs.Int("velocity", 118, "Velocity used for calibration renders")
+	releaseAfter := fs.Float64("release-after", 3.2, "Seconds before NoteOff during calibration renders")
+	sampleRate := fs.Int("sample-rate", 48000, "Render/analysis sample rate")
+	decayDBFS := fs.Float64("decay-dbfs", -90.0, "Auto-stop threshold in dBFS")
+	decayHoldBlocks := fs.Int("decay-hold-blocks", 6, "Consecutive below-threshold blocks required to stop")
+	decayRelative := fs.Bool("decay-relative", true, "Stop the auto-decay render N dB below the render's OWN running peak rather than N dB below full scale. "+
 		"Relative makes the render length independent of the absolute output level, which is what makes output_gain score-invariant; "+
 		"false restores the pre-2026-08-22 absolute threshold so numbers measured under it can be reproduced")
-	minDuration := flag.Float64("min-duration", 2.0, "Minimum render duration in seconds")
-	maxDuration := flag.Float64("max-duration", 14.0, "Maximum render duration in seconds")
-	blockSize := flag.Int("render-block-size", 128, "Render block size")
-	iters := flag.Int("iters", 120, "Evaluation budget for Mayfly objective before local refinement")
-	mayflyVariant := flag.String("mayfly-variant", "desma", "Mayfly variant: ma|desma|olce|eobbma|gsasma|mpma|aoblmoa")
-	mayflyPop := flag.Int("mayfly-pop", 10, "Male/female population size per Mayfly run")
-	noResonance := flag.Bool("no-resonance", false, "Disable sympathetic resonance during calibration (faster evals)")
-	seed := flag.Int64("seed", 1, "Random seed")
-	flag.Parse()
+	minDuration := fs.Float64("min-duration", 2.0, "Minimum render duration in seconds")
+	maxDuration := fs.Float64("max-duration", 14.0, "Maximum render duration in seconds")
+	blockSize := fs.Int("render-block-size", 128, "Render block size")
+	iters := fs.Int("iters", 120, "Evaluation budget for Mayfly objective before local refinement")
+	mayflyVariant := fs.String("mayfly-variant", "desma", "Mayfly variant: ma|desma|olce|eobbma|gsasma|mpma|aoblmoa")
+	mayflyPop := fs.Int("mayfly-pop", 10, "Male/female population size per Mayfly run")
+	noResonance := fs.Bool("no-resonance", false, "Disable sympathetic resonance during calibration (faster evals)")
+	seed := fs.Int64("seed", 1, "Random seed")
+	overwrite := fs.Bool("overwrite", false, "Replace an existing preset and report")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	if *reportPath == "" {
+		*reportPath = *outputPreset + ".report.json"
+	}
+	if !*overwrite {
+		for _, path := range []string{*outputPreset, *reportPath} {
+			if _, err := os.Lstat(path); err == nil {
+				return fmt.Errorf("keeping existing file %s, choose a new output path", path)
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+	}
 
 	if *sampleRate < 8000 {
-		die("sample-rate must be >= 8000")
+		return errors.New("sample-rate must be >= 8000")
 	}
 	if *velocity < 1 || *velocity > 127 {
-		die("velocity must be in [1,127]")
+		return errors.New("velocity must be in [1,127]")
 	}
 	if *releaseAfter < 0.05 {
-		die("release-after must be >= 0.05")
+		return errors.New("release-after must be >= 0.05")
 	}
 	if *iters < 1 {
-		die("iters must be >= 1")
+		return errors.New("iters must be >= 1")
 	}
 	if *mayflyPop < 2 {
 		*mayflyPop = 2
@@ -136,10 +160,10 @@ func main() {
 		*decayHoldBlocks = 1
 	}
 	if *minDuration <= 0 {
-		die("min-duration must be > 0")
+		return errors.New("min-duration must be > 0")
 	}
 	if *maxDuration < *minDuration {
-		die("max-duration must be >= min-duration")
+		return errors.New("max-duration must be >= min-duration")
 	}
 	if *blockSize < 16 {
 		*blockSize = 16
@@ -147,12 +171,12 @@ func main() {
 
 	notes, err := parseNotes(*notesRaw)
 	if err != nil {
-		die("notes: %v", err)
+		return fmt.Errorf("notes: %w", err)
 	}
 
 	base, err := preset.LoadJSON(*basePreset)
 	if err != nil {
-		die("load preset: %v", err)
+		return fmt.Errorf("load preset: %w", err)
 	}
 	// --no-resonance is a calibration-speed knob, not a model change: it
 	// silences the sympathetic resonance on both sides of the match — the DWG
@@ -161,8 +185,8 @@ func main() {
 	// preset's own setting and restore it before the output is written,
 	// otherwise a staged pipeline that disables resonance for the cheap early
 	// stages would hand every later stage a preset with resonance permanently
-	// switched off. This mirrors cmd/piano-fit exactly; the two fitting tools
-	// are meant to share these semantics.
+	// switched off. This mirrors pianolab fit preset exactly; the two fitting
+	// tools are meant to share these semantics.
 	presetResonance := base.ResonanceEnabled
 	if *noResonance {
 		base.ResonanceEnabled = false
@@ -180,10 +204,11 @@ func main() {
 		releaseAfter:   *releaseAfter,
 	}
 
+	printf := func(format string, args ...any) { _, _ = fmt.Fprintf(out, format, args...) }
 	start := time.Now()
 
 	// Build DWG references once.
-	fmt.Printf("Rendering DWG references for notes: %v\n", notes)
+	printf("Rendering DWG references for notes: %v\n", notes)
 	refParams := cloneParams(base)
 	refParams.StringModel = piano.StringModelDWG
 	references := make(map[int][]float64, len(notes))
@@ -191,7 +216,7 @@ func main() {
 		rs.note = n
 		mono, err := renderNote(refParams, rs)
 		if err != nil {
-			die("render DWG reference note %d: %v", n, err)
+			return fmt.Errorf("render DWG reference note %d: %w", n, err)
 		}
 		references[n] = mono
 	}
@@ -200,10 +225,10 @@ func main() {
 	best := initialKnobs(base)
 	bestScore, _, err := evaluateKnobs(base, best, notes, references, rs)
 	if err != nil {
-		die("initial evaluation failed: %v", err)
+		return fmt.Errorf("initial evaluation failed: %w", err)
 	}
 	evals := 1
-	fmt.Printf("Initial score=%.4f knobs=%+v\n", bestScore, best)
+	printf("Initial score=%.4f knobs=%+v\n", bestScore, best)
 
 	variant := strings.ToLower(strings.TrimSpace(*mayflyVariant))
 	mayflyBudget := *iters
@@ -216,7 +241,7 @@ func main() {
 	expensiveEvals := 0
 	cfg, err := newMayflyConfig(variant, *mayflyPop, modalKnobDims, mayflyIters)
 	if err != nil {
-		die("mayfly setup failed: %v", err)
+		return fmt.Errorf("mayfly setup failed: %w", err)
 	}
 	cfg.Rand = rng
 	cfg.ObjectiveFunc = func(pos []float64) float64 {
@@ -229,28 +254,28 @@ func main() {
 		score, _, evalErr := evaluateKnobs(base, cand, notes, references, rs)
 		if evalErr != nil || !isFiniteFloat(score) {
 			if expensiveEvals%progressEvery == 0 {
-				fmt.Printf("Progress eval=%d/%d score=%.4f\n", expensiveEvals, mayflyBudget, bestScore)
+				printf("Progress eval=%d/%d score=%.4f\n", expensiveEvals, mayflyBudget, bestScore)
 			}
 			return 10.0
 		}
 		if score < bestScore {
 			best = cand
 			bestScore = score
-			fmt.Printf("Improved eval=%d/%d score=%.4f knobs=%+v\n", expensiveEvals, mayflyBudget, bestScore, best)
+			printf("Improved eval=%d/%d score=%.4f knobs=%+v\n", expensiveEvals, mayflyBudget, bestScore, best)
 		} else if expensiveEvals%progressEvery == 0 {
-			fmt.Printf("Progress eval=%d/%d score=%.4f\n", expensiveEvals, mayflyBudget, bestScore)
+			printf("Progress eval=%d/%d score=%.4f\n", expensiveEvals, mayflyBudget, bestScore)
 		}
 		return score
 	}
 	res, err := runMayfly(cfg)
 	if err != nil {
-		die("mayfly optimization failed: %v", err)
+		return fmt.Errorf("mayfly optimization failed: %w", err)
 	}
 	if res != nil && res.FuncEvalCount > objectiveCalls {
 		objectiveCalls = res.FuncEvalCount
 	}
 	evals += expensiveEvals
-	fmt.Printf("Mayfly done variant=%s pop=%d iterations=%d evals=%d objective-calls=%d best=%.4f\n", variant, *mayflyPop, mayflyIters, expensiveEvals, objectiveCalls, bestScore)
+	printf("Mayfly done variant=%s pop=%d iterations=%d evals=%d objective-calls=%d best=%.4f\n", variant, *mayflyPop, mayflyIters, expensiveEvals, objectiveCalls, bestScore)
 
 	// Lightweight coordinate refinement.
 	best, bestScore, refinedEvals := refineLocally(base, best, bestScore, notes, references, rs)
@@ -259,18 +284,15 @@ func main() {
 	// Final per-note metrics for report.
 	_, perNote, err := evaluateKnobs(base, best, notes, references, rs)
 	if err != nil {
-		die("final evaluation failed: %v", err)
+		return fmt.Errorf("final evaluation failed: %w", err)
 	}
 
 	outParams := finalizeOutputParams(base, best, presetResonance)
 
 	if err := writePreset(*outputPreset, outParams); err != nil {
-		die("write output preset: %v", err)
+		return fmt.Errorf("write output preset: %w", err)
 	}
 
-	if *reportPath == "" {
-		*reportPath = *outputPreset + ".report.json"
-	}
 	report := calibrationReport{
 		ProfileVersion: "modal-calibration-v1",
 		TimestampUTC:   time.Now().UTC().Format(time.RFC3339),
@@ -291,10 +313,11 @@ func main() {
 		ElapsedSec:              time.Since(start).Seconds(),
 	}
 	if err := writeJSON(*reportPath, report); err != nil {
-		die("write report: %v", err)
+		return fmt.Errorf("write report: %w", err)
 	}
 
-	fmt.Printf("Done evals=%d score=%.4f output=%s report=%s\n", evals, bestScore, *outputPreset, *reportPath)
+	printf("Done evals=%d score=%.4f output=%s report=%s\n", evals, bestScore, *outputPreset, *reportPath)
+	return nil
 }
 
 func evaluateKnobs(base *piano.Params, knobs knobSet, notes []int, refs map[int][]float64, rs renderSettings) (float64, []noteCalibration, error) {
@@ -802,9 +825,4 @@ func maxInt(a int, b int) int {
 		return a
 	}
 	return b
-}
-
-func die(format string, args ...any) {
-	fmt.Fprintf(os.Stderr, format+"\n", args...)
-	os.Exit(1)
 }

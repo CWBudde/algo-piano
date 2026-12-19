@@ -1,12 +1,8 @@
 # Binaries
 bin/
-piano-render
-piano-fit-fast
-piano-fit
-!piano-fit/
-!piano-fit-fast/
-!piano-render/
 /piano-wasm
+/pianolab
+/studies
 *.exe
 *.exe~
 *.dll

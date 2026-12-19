@@ -15,6 +15,7 @@ import (
 	"github.com/cwbudde/algo-piano/internal/lab/diagnostic"
 	"github.com/cwbudde/algo-piano/internal/lab/fit/compact"
 	"github.com/cwbudde/algo-piano/internal/lab/fit/dwg"
+	"github.com/cwbudde/algo-piano/internal/lab/fit/presetmodal"
 	"github.com/cwbudde/algo-piano/scripts"
 )
 
@@ -23,6 +24,7 @@ const usage = `pianolab — offline instrument tools
   pianolab render demo SOUND [--model MODEL] [--out demo.mp3]
   pianolab render midi SOUND FILE.mid [--model MODEL] [--out performance.mp3]
   pianolab render note SOUND [--note A3] [--velocity 80] [--out note.wav]
+  pianolab render preset [--preset FILE] [--note 69] [--output output.wav] [options]
   Fitted piano renders accept --dynamics balanced|normalized|measured (default balanced).
   pianolab dataset list | inspect NAME | fetch NAME | prepare NAME
   pianolab fit DATASET [--modes 144] [--jobs 1] [--out BANK.json.gz]
@@ -30,6 +32,8 @@ const usage = `pianolab — offline instrument tools
   pianolab fit compact --ref AUDIO --out PREFIX [options]
   pianolab fit dwg --reference AUDIO --output-preset FILE [options]
   pianolab fit preset --reference AUDIO --output-preset FILE [options]
+  pianolab fit preset-modal [--preset FILE] [--output-preset FILE] [options]
+  pianolab ir [--output FILE] [options]
   pianolab evaluate SOUND [--note A3] [--velocity 80] AUDIO
   pianolab evaluate DATASET --holdout velocity [--modes 144] [--out DIR]
   pianolab sweep DATASET [--modes 16,32,64,144] [--holdout velocity] [--out DIR]
@@ -51,13 +55,22 @@ Use --help after a command for its flags. Put audio inputs after all flags.
 
 // fits are the solvers with their own flags. Any other name is a dataset.
 var fits = map[string]func(args []string, out io.Writer) error{
-	"compact": compact.Run,
-	"dwg":     dwg.Run,
-	"preset":  dwg.RunPreset,
+	"compact":      compact.Run,
+	"dwg":          dwg.Run,
+	"preset":       dwg.RunPreset,
+	"preset-modal": presetmodal.Run,
 }
 
 // Run executes one command. Arguments exclude argv[0].
 func Run(args []string, out io.Writer) error {
+	err := run(args, out)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil
+	}
+	return err
+}
+
+func run(args []string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "help" || help(args[0]) {
 		_, err := io.WriteString(out, usage)
 		return err
@@ -69,19 +82,20 @@ func Run(args []string, out io.Writer) error {
 		return dataset.Run(args, out)
 	case "diagnose":
 		return diagnostic.Run(args, out)
+	case "ir":
+		return synthesizeIR(args, out)
 	case "fit":
 		if len(args) > 0 && fits[args[0]] != nil {
-			err := fits[args[0]](args[1:], out)
-			if errors.Is(err, flag.ErrHelp) {
-				return nil
-			}
-			return err
+			return fits[args[0]](args[1:], out)
 		}
 	}
 	if command == "render" {
 		if len(args) == 0 || help(args[0]) {
 			_, err := io.WriteString(out, usage)
 			return err
+		}
+		if args[0] == "preset" {
+			return renderPreset(args[1:], out)
 		}
 		if args[0] != "note" && args[0] != "demo" && args[0] != "midi" {
 			return fmt.Errorf("unknown render command %q", args[0])
@@ -115,9 +129,6 @@ func Run(args []string, out io.Writer) error {
 		err = evaluate(fs, sound, args)
 	default:
 		return fmt.Errorf("unknown command %q", command)
-	}
-	if errors.Is(err, flag.ErrHelp) {
-		return nil
 	}
 	return err
 }
