@@ -475,6 +475,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       the tension fit and strengthens the weaker D7 components at mf.
       At ff the fit retains the previous coupling. Error across the
       panel remains 5.50% above isolation. Keep playback unchanged.
+- [x] [Include D7 spectral complexity in the directional fit](docs/experiments/d7-complexity.md).
+      The combined fit recovers more structure and narrows the coupling
+      angle range from 28.1° to 11.7°. The ff holdout still reaches only
+      7.85% residual structure against 43.41% recorded. Whole-note error
+      rises 0.21% against the previous combined fit. Keep playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including

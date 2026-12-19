@@ -29,6 +29,7 @@ recording scores and runtime measurements answer different questions.
 | Can two string polarizations explain D7? | [Two directions on the shared bridge](d7-polar.md) compares sustain and the strength and spacing of the predicted D7 components. |
 | Can independent wire tensions recover the three D7 pairs? | [D7 unison tuning](d7-tension.md) compares component spacing, strength and decay across held dynamics. |
 | Can the weaker D7 components reach the output? | [Directional coupling and radiation](d7-direction.md) separates mechanical transfer from the acoustic contribution of each polarization. |
+| Does the scoring rule suppress weaker D7 components? | [Fitting D7 complexity](d7-complexity.md) compares their strength, level, decay and parameter consistency across training splits. |
 | Why did soft G6 get worse? | [Soft G6](soft-g6.md) separates quiet-frame sensitivity from mistimed beating. |
 | Can hammer geometry explain the swell? | [G6 contact](g6-contact.md) compares wire forces and held-out predictions with shared tuning and damping. |
 | Does hammer speed explain the gap limit? | [G6 speed sweep](g6-speed.md) tests nine curves on the same held-out strike. |
