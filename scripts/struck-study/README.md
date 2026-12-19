@@ -5761,3 +5761,73 @@ The absolute lengths remain uncertain. Before adopting the
 progression, check whether the existing tuning weights can
 recover pitch without losing the decay improvement. No playback
 parameters changed.
+
+### Can the existing tuning weights recover pitch after lengthening the bars?
+
+**Retuning procedure.** Keep the [photograph-based lengths](#does-a-photograph-based-length-progression-improve-decay),
+all damping coefficients, mount properties and tuning masses fixed.
+Only the 13 changed keys get new positions. Each has a 0.1618 g
+tuning weight in the register fit. Leave E3 and the 22 lower controls
+below D3 untouched. Use the same private inputs as the length study.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^Test(HarpRetunePole|SpringTravel)$'
+HARP_RETUNE=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpRetune$' -v
+```
+
+Target A4 = 440 Hz equal temperament using the real part of the
+two-plane fundamental pole before pitch normalization. On the
+48-element mesh, scan eight intervals and bisect sign changes
+over the [existing travel range](#tune-by-moving-the-spring).
+Use the same selected positions to check both bending models and
+the finer mesh. No recordings enter the tuning objective.
+
+All 13 poles reached the 0.001 cent solver tolerance at 48 elements.
+The median absolute error against equal temperament was 0.444 cents
+with the old bars, 5.447 with the new bars and 0.00055 after retuning.
+The earlier 5.99 cents measured the change relative to the original
+model, which was already slightly sharp on these upper notes.
+
+From F3 through D♯4 the weights moved 0.298–0.460 mm toward the
+block. At D3 and D♯3 the movements were −0.029 and +0.003 mm
+respectively, positive toward the tip. All new centers were
+81.69–85.30% along the exposed tine, inside the assumed 78–96%
+range. These are point-mass simulation results. Actual coil travel,
+positioning precision and lengths on the ETI Rhodes are unmeasured.
+
+**Resolution check.** Replaying the same weight positions at 96
+elements without retuning gave a median absolute error of 0.384
+cents and a maximum of 1.889 cents at A3. Eleven of 13 were within
+one cent. A3 and C♯4 were the exceptions. Both were already sharp
+on that mesh with the original geometry (+2.33 and +1.95 cents).
+The revised and retuned model stayed within 0.65 cents of the
+original model on every changed key at that resolution. The
+0.001 cent figure describes the solver tolerance only.
+
+**Decay after retuning.** Reuse the same inferred ETI excursions,
+rank pair, nominal pitch normalization for attenuation and
+0.55–2.15 s window as above. The table gives median absolute error
+in linear attenuation in dB over ten eligible keys E3–D♯4. The
+unchanged E3 anchor is included. Each row uses the same three
+geometries and positions. Only the two-plane model drove tuning.
+
+| Bending model | Nonlinear loss | Original | Longer bars | Longer bars retuned |
+|---|---|---:|---:|---:|
+| One plane | Quadratic drag | 4.385 | 2.293 | 2.303 |
+| One plane | Energy law | 3.024 | 1.044 | 1.044 |
+| Two planes | Quadratic drag | 4.748 | 2.375 | 2.383 |
+| Two planes | Energy law | 3.377 | 1.139 | 1.136 |
+
+The retuned two-plane errors at 96 elements were 2.380 and 1.133 dB.
+Across both resolutions and both laws, all nine eligible notes
+above E3 still improved relative to the original. All nine still
+decayed too fast. The median paired increase in error from moving
+the weights was under 0.004 dB on these nine in the two-plane model.
+D♯3 still worsened relative to the original, and D3 still depended
+on the assumed law. At 3.95 s just four pairs qualified across
+D3–D♯4, with three improvements and one tie.
+
+The tuning weights can compensate for the modeled pitch change
+while preserving the decay improvement. This result is limited to
+the fundamental. It leaves the higher partials and attack untested.
+Playback and the stored fits remain unchanged.

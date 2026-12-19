@@ -129,6 +129,14 @@ quadratic drag and from 3.38 to 1.14 dB under the energy law.
 The predicted pitch fell by about six cents. D♯3 got worse, and
 the extrapolation above G♯3 still needs independent verification.
 
+[Moving the existing tuning weights](../../scripts/struck-study/README.md#can-the-existing-tuning-weights-recover-pitch-after-lengthening-the-bars)
+recovered pitch on all 13 changed keys within the assumed travel.
+Replaying the positions on a finer mesh gave a median pitch error
+of 0.38 cents and a maximum of 1.89 cents. The two-plane decay
+errors stayed at 2.38 and 1.14 dB after retuning. All nine eligible
+notes above E3 retained their improvement, though their fundamentals
+still faded too quickly.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),
