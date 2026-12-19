@@ -1,5 +1,3 @@
-//go:build pianostudy || (js && wasm && pianoweb)
-
 package piano
 
 import "github.com/cwbudde/algo-piano/internal/physicalfit"

@@ -50,3 +50,12 @@ func (b *NativeBank) New(rate int) *Engine {
 	e.useBank(b.sound, b.rows)
 	return e
 }
+
+// DecodeKeyboard loads one C3–B5 CPB1 bank without the acoustic outer keys.
+func DecodeKeyboard(sound string, data []byte) (*NativeBank, error) {
+	rows, err := decodeWebBank(sound, data)
+	if err != nil {
+		return nil, err
+	}
+	return &NativeBank{sound, MinNote, rows[:]}, nil
+}
