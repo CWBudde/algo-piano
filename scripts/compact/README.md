@@ -141,3 +141,25 @@ Mean spectral error was 56.68%, attack error 58.01%, log error 12.21 dB and
 decay error 3.67 dB. The same six-note benchmark took 31.62 ms versus
 34.57 ms for the previous bank in this run. The installed outer bank is
 897,044 bytes.
+
+### Optional Spectral compression
+
+The engine reads original CPB1 banks and opt-in CPB2 banks. Both use the
+same `compact` model ID. To pack a calibrated single-strike sweep, run
+
+```sh
+python3 scripts/compact/spectral.py baseline.bin.gz sweep/ output.bin.gz
+```
+
+Supply the 2048-point CPB1 bank as the baseline. Place each lower-budget
+bank in the sweep directory as `N.bin.gz`, together with `N.csv` for every
+budget including 2048. Each headerless row lists overall, attack and decay
+errors in percent in bank key order. All inputs must share the same ordered
+keys, credits and single-strike mapping. The packer retains each chosen
+row's velocity calibration and prints the selected budget per MIDI note.
+
+The default tolerance is 0.3 percentage points per metric before quantization.
+Recheck the decoded output, especially quiet tails. CPB2 stores two signed
+10-bit components per control with a separate scale per oscillator. Timing
+deltas and the low eight and high two bits are grouped into separate streams.
+The original Mark II bank remains CPB1.

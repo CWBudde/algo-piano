@@ -16,7 +16,8 @@ import (
 type keyBank map[int][3]voice
 type bankReader struct {
 	*bufio.Reader
-	err error
+	err    error
+	packed *packedControls
 }
 
 // Retain the first read error. Counts are bounded before allocation.
@@ -43,7 +44,8 @@ func decodeForPlayback(data []byte, sound string) (keyBank, error) {
 		Voices, Rows uint16
 	}
 	r.read(&h)
-	if string(h.Magic[:]) != "CPB1" || h.Rows == 0 || h.Rows > 88 || h.Voices == 0 || h.Voices > 3*h.Rows {
+	version := string(h.Magic[:])
+	if (version != "CPB1" && version != "CPB2") || h.Rows == 0 || h.Rows > 88 || h.Voices == 0 || h.Voices > 3*h.Rows {
 		return nil, fmt.Errorf("invalid Compact header")
 	}
 	type ref struct {
@@ -59,6 +61,11 @@ func decodeForPlayback(data []byte, sound string) (keyBank, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
+	if version == "CPB2" {
+		if err := r.readPacked(); err != nil {
+			return nil, err
+		}
+	}
 	voices := make([]voice, h.Voices)
 	for i := range voices {
 		v, err := r.strike()
@@ -69,6 +76,9 @@ func decodeForPlayback(data []byte, sound string) (keyBank, error) {
 			rollOffMetaNoise(&v)
 		}
 		voices[i] = v
+	}
+	if p := r.packed; p != nil && (p.deltas.Len() != 0 || p.pos != len(p.low)) {
+		return nil, fmt.Errorf("unused CPB2 data")
 	}
 	if _, err := r.ReadByte(); err != io.EOF {
 		if err == nil {
@@ -171,8 +181,12 @@ func (r *bankReader) trajectory(last, rate int) (mode, error) {
 		return mode{}, fmt.Errorf("invalid trajectory")
 	}
 	m.Index = make([]int, n)
+	var deltas io.ByteReader = r.Reader
+	if r.packed != nil {
+		deltas = r.packed.deltas
+	}
 	for k := 1; k < int(n); k++ {
-		delta, err := binary.ReadUvarint(r.Reader)
+		delta, err := binary.ReadUvarint(deltas)
 		if err != nil {
 			return mode{}, err
 		}
@@ -186,6 +200,13 @@ func (r *bankReader) trajectory(last, rate int) (mode, error) {
 	}
 	var scale float32
 	r.read(&scale)
+	if r.packed != nil {
+		if r.err != nil {
+			return mode{}, r.err
+		}
+		m.Controls = make([][2]float32, n)
+		return m, r.packed.decode(m.Controls, scale)
+	}
 	encoded := make([]uint16, 2*int(n))
 	r.read(encoded)
 	if r.err != nil {

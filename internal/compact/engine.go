@@ -150,6 +150,15 @@ func (e *Engine) NoteOn(note, velocity int) {
 	velocity, gain := e.Strike(note, velocity)
 	row := &e.bank[note-e.first]
 	k, a, b := layers(row, velocity)
+	// References to the same decoded strike share modes, timing and noise seed.
+	// Mix their gains once, keeping the louder layer's damper cutoff.
+	left, right := &row[k], &row[k+1]
+	if a > 0 && b > 0 && len(left.Modes) > 0 && len(right.Modes) > 0 && &left.Modes[0] == &right.Modes[0] {
+		level := max(a, b)
+		e.start(i, note, left, level, gain*(a*left.Scale+b*right.Scale)/level)
+		e.keys[i+1] = strike{}
+		return
+	}
 	e.start(i, note, &row[k], a, gain*row[k].Scale)
 	e.start(i+1, note, &row[k+1], b, gain*row[k+1].Scale)
 }
