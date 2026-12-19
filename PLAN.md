@@ -465,6 +465,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       Sustain improves, but the simulated components are too close
       and weak. Error stays 6.57% above isolation. Retain the isolated
       reference and keep playback unchanged.
+- [x] [Calibrate D7 wire tensions independently with both polarizations](docs/experiments/d7-tension.md).
+      The predicted group spans 25.4 Hz with mf held out and 13.3 Hz
+      with ff held out. The recorded group spans 26.7 Hz across both.
+      Whole-note error rises 0.50% against the two-axis control.
+      Keep the isolated reference and leave playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
