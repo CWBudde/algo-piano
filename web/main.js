@@ -5,7 +5,7 @@ import { createBanks } from './banks.js?v=3';
 import { createDynamics } from './dynamics.js?v=7';
 import { createDemo } from './demo.js?v=groove-1';
 import { createSpectrum } from './spectrum.js?v=4';
-import { renderModel } from './model-diagram.js?v=5';
+import { renderModel } from './model-diagram.js?v=6';
 
 const banks = createBanks((model, sound, bytes) =>
     model === 'dwg-hybrid' ? wasmInstallHybrid(sound, bytes) : wasmLoadBank(model, sound, bytes));
@@ -205,7 +205,7 @@ async function init() {
         // Only warm models that have banks for the standard piano set.
         const models = Array.from(document.getElementById('string-model').options, o => o.value);
         if (studyEnabled && hybridSounds.length && typeof wasmInstallHybrid === 'function') {
-            document.getElementById('string-model').add(new Option('DWG Hybrid', 'dwg-hybrid'), 2);
+            document.getElementById('string-model').add(new Option('Resonator Hybrid', 'dwg-hybrid'), 2);
             physicalVoices['dwg-hybrid'] = {
                 defaults: { resonance_gain: 0.00003 }, overrides: {}, coupling: 'off',
                 live: { voice_gain: 1, brightness: 0 }
@@ -354,7 +354,7 @@ function setStringModel(next, sound = pianoSound) {
         option.disabled = !available(option.value,sound,studyEnabled,hybridSounds);
         if (option.value === 'dwg-hybrid') option.hidden = option.disabled;
     }
-    select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'DWG Hybrid' : 'DWG';
+    select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'Resonator Hybrid' : 'DWG';
     document.getElementById('dynamics').hidden = harpsichord(sound);
     for (const id of ['sustain-pedal','damper-toggle','sustain-level']) {
         document.getElementById(id).disabled = harpsichord(sound) || sound === 'pianet';

@@ -53,3 +53,11 @@ test('disabled output effects are marked in processing order', () => {
     assert.deepEqual(off({}), [['Reverb', true], ['Volume', false], ['Limiter', false]]);
     assert.deepEqual(off({ reverb: true, limiter: false }), [['Reverb', false], ['Volume', false], ['Limiter', true]]);
 });
+
+test('Resonator Hybrid keeps the streaming and Combined selection IDs', () => {
+    for (const mkII of [false, true]) {
+        assert.deepEqual(titles({ model: 'dwg-hybrid', mkII })[1], ['Resonator Hybrid']);
+    }
+    assert.deepEqual(titles({ model: 'dwg', study: true, harp: true })[1], ['Resonator Hybrid']);
+    assert.deepEqual(titles({ model: 'dwg', study: true, harp: false })[1], ['DWG']);
+});

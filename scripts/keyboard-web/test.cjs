@@ -59,7 +59,7 @@ const { existsSync, readFileSync } = require('node:fs');
         } else {
             assert.ok(data.equals(strike));
         }
-        assert.equal(await p.textContent('#tone-heading'),'DWG Hybrid · Steinway B');
+        assert.equal(await p.textContent('#tone-heading'),'Resonator Hybrid · Steinway B');
         assert.equal(await p.isDisabled('#coupling-mode'),true);
         assert.equal(await p.locator('#hammer_stiffness_scale').count(),0);
         assert.equal(await p.locator('#modal_modes').count(),0);
@@ -90,7 +90,7 @@ const { existsSync, readFileSync } = require('node:fs');
                 assert.ok(bank.subarray(8,8+strike.length).equals(strike));
                 assert.ok(bank.subarray(8+strike.length).equals(readFileSync(meta+'experiments/longfit/refit.gz')));
             } else assert.ok(bank.equals(strike));
-            assert.equal(await p.textContent('#tone-heading'),'DWG Hybrid · Meta Upright');
+            assert.equal(await p.textContent('#tone-heading'),'Resonator Hybrid · Meta Upright');
             assert.notDeepEqual(await curve(),steinway);
             for (const model of ['modal','dwg','dwg-hybrid']) {
                 await select('string-model',model);
@@ -116,7 +116,7 @@ const { existsSync, readFileSync } = require('node:fs');
         for(const sound of ['harpsi-french','harpsi-english-normal','harpsi-english-lute','harpsi-italian-stop1','harpsi-unk','pianet','cp80','wurlitzer','steinway']){
             await select('piano-sound',sound);
             const harp = sound.startsWith('harpsi');
-            assert.equal(await p.textContent('#string-model option[value=dwg]'),harp?'DWG Hybrid':'DWG');
+            assert.equal(await p.textContent('#string-model option[value=dwg]'),harp?'Resonator Hybrid':'DWG');
             assert.equal(await p.isDisabled('#string-model option[value=compact]'), false);
             for(const model of ['modal','dwg','compact']){
                 await select('string-model',model);

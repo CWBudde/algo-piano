@@ -11,7 +11,7 @@ Browser-based piano demo using WebAssembly and a main-thread audio callback.
 ```
 
 The script builds the player with the `pianoweb` tag and stages 21 gzip-compressed banks
-and five paired DWG Hybrid banks as `web/dist/banks/*.bank`. Serve these files
+and five paired Resonator Hybrid banks as `web/dist/banks/*.bank`. Serve these files
 as binary data. The player decodes gzip itself. Deploy the entire `web`
 directory together, as the Pages workflow does.
 
@@ -20,7 +20,7 @@ fetches only the selected sound and model from this directory. A worker
 prepares it off the audio thread and the page caches the last three choices.
 
 The browser requests Modal Steinway B alongside the WASM module. Once the
-keyboard is ready it fetches the remaining Modal, DWG and Compact banks one at a time at low
+keyboard is ready it fetches the remaining Modal, DWG and Spectral banks one at a time at low
 priority. A selection starts its own request immediately or joins one in
 progress. Before audio starts, the player also decodes the background banks.
 During audio rendering it keeps newly downloaded banks compressed until
@@ -28,7 +28,7 @@ selected to avoid interrupting playback. Each decoded bank stays available
 for the page session. Native instruments still embed their banks.
 
 On any of the five acoustic pianos, including **Steinway B**, choose
-**DWG Hybrid** to load the refined strike and sustain fit on demand. The HYB1 file contains a four-byte magic, a little-endian uint32
+**Resonator Hybrid** to load the refined strike and sustain fit on demand. The HYB1 file contains a four-byte magic, a little-endian uint32
 strike length, then the gzip strike and sustain banks. See the [recording credits and licenses](../compact/README.md#recording-credits) for all five sources.
 
 ### Serve Locally
@@ -42,11 +42,11 @@ Then open: http://localhost:8080
 ## Playing the piano
 
 The demo starts with **Model** set to **Modal** and **Sound** set to
-**Steinway B**. Choose Modal, DWG or Compact for any of the five acoustic pianos.
+**Steinway B**. Choose Modal, DWG or Spectral for any of the five acoustic pianos.
 
 The selector groups acoustic pianos, electric pianos and harpsichords.
-**Rhodes Mark II** offers Modal and DWG Hybrid with one strike per pitch and
-velocity-dependent level. Select DWG Hybrid to load the refined fit on demand.
+**Rhodes Mark II** offers Modal and Resonator Hybrid with one strike per pitch and
+velocity-dependent level. Select Resonator Hybrid to load the refined fit on demand.
 It preserves the first 100 ms of the Hybrid strike and blends into the refitted
 sustain over 28 ms where the fit was retained. Both banks use 52 measured pitches and 21
 interpolated pitches (F4–C♯6). It adapts high-quality audio previews from Tim
@@ -54,23 +54,23 @@ Kahn’s [C_S Fender Rhodes Mark II](https://freesound.org/people/tim.kahn/packs
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The compressed
 bank includes the individual recording titles and source links.
 
-**Yamaha CP80** and **Hohner Pianet T** support Modal, DWG and Compact.
+**Yamaha CP80** and **Hohner Pianet T** support Modal, DWG and Spectral.
 Both use fitted adaptations of Greg Sullivan’s E-Pianos credited below.
 Pianet T has no sustain pedal. The five **Harpsichords** use Modal, DWG
-Hybrid and Compact fits of the [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
+Hybrid and Spectral fits of the [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). They use a
 fixed pluck level and release when the key is lifted.
 
-Choose **Sound → Wurlitzer EP203W** for Modal or Compact. If DWG is
+Choose **Sound → Wurlitzer EP203W** for Modal or Spectral. If DWG is
 selected, the demo switches to Modal. Modal blends four velocity layers
-with up to 144 modes each. Compact uses the study’s three-anchor bank
+with up to 144 modes each. Spectral uses the study’s three-anchor bank
 with 24 partials. Both fits use Greg Sullivan’s
 [E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos),
 SFZ by kinwie ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
 
 Choose **Sound → Rhodes Mark I** to play the Rhodes or press **Demo**
 with that sound selected. All three Rhodes models are fitted from Jeff Learman’s [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)
-([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Choose **Modal**, **DWG** or **Compact** under Model.
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Choose **Modal**, **DWG** or **Spectral** under Model.
 Selecting an acoustic piano restores
 the previous acoustic model.
 
@@ -80,7 +80,7 @@ renders up to 144 damped modes. The Modal voice supports 24 simultaneous
 strikes, continuous sustain, voice gain, brightness and shared output effects.
 The Demo button plays the usual web arrangement.
 
-Compact uses the standard Compact controls and **Partial levels** panel.
+Spectral uses the standard Spectral controls and **Partial levels** panel.
 For DWG and Modal, open **Rhodes settings** below the main controls.
 DWG and Modal remember separate edits until reload and share voice gain
 and brightness. Committing a
@@ -221,28 +221,30 @@ and transport, and `node web/model-diagram.test.mjs` to check the model view. Th
 
 ## Models and sounds
 
-### Compact
+### Spectral
 
-Compact synthesizes all five acoustic pianos and Rhodes from multi-note fits. **Yamaha C3**,
+The editor calls this model Spectral. Saved settings and bank filenames still use `compact`.
+
+Spectral synthesizes all five acoustic pianos and Rhodes from multi-note fits. **Yamaha C3**,
 **Kawai Grand** and **Meta Upright** use the C3–B5 rows of the
-[full-range Compact fits](../compact/README.md), with only the required
+[full-range Spectral fits](../compact/README.md), with only the required
 recorded pitches included in the web build. The earlier
 [single-C4 fit](../docs/overnight-fit.md) is no longer a menu option.
 
-**Rhodes Mark I** uses a [Compact bank](../internal/compact/rhodes.bin.gz)
+**Rhodes Mark I** uses a [Spectral bank](../internal/compact/rhodes.bin.gz)
 fitted from the same jRhodes3d mono strikes as the other Rhodes models.
 The recorded roots are MIDI 50, 55, 59, 62, 65, 71, 76 and 81. Each has
 three six-second fits with 12 oscillators, 1024 complex envelope points
 and 32 diffuse bands. After the Steinway refinement below, the fitter
 estimates diffuse power accounting for the fitted harmonics. The
-[Compact Rhodes study](../scripts/struck-study/compact-rhodes.md)
+[Spectral Rhodes study](../scripts/struck-study/compact-rhodes.md)
 describes the selected joint32_half fit. The 118 KiB binary bank stores
 scaled half-precision envelopes and 8-bit logarithmic noise levels.
 The engine expands them once on first selection. The recordings use
 the prepared Rhodes onsets and no high-pass filter. The 36 keys follow
 the Modal pitch zones. Each key has separate gain, polarity and correlation
 calibration over the first 200 ms. The hard layer captures the recorded
-bark through its harmonic envelopes. Compact has no separate bark curve.
+bark through its harmonic envelopes. Spectral has no separate bark curve.
 
 **Steinway B** uses three individually fitted strikes per key, from the
 [University of Iowa Steinway Model B](https://theremin.music.uiowa.edu/MISpiano.html)
@@ -263,7 +265,7 @@ The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
 normalized dot product after alignment. This keeps the crossfade level
 consistent. The three relative levels are 26%, 55% and 100% as auditioned.
-For all six Compact voices, seed changes take effect on the next strike.
+For all six Spectral voices, seed changes take effect on the next strike.
 
 **Yamaha C5** uses a [separate bank](../internal/compact/salamander.bin.gz)
 fitted from Alexander Holm’s [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander/)
@@ -281,7 +283,7 @@ noise bands. B5 uses C6. The bank stores each fit once and a separate
 scale and correlation for every playable key and layer. The same 200 ms
 RMS targets and velocity curve apply to both pianos.
 
-The [acoustic Compact study](../scripts/compact/README.md) compares residual
+The [acoustic Spectral study](../scripts/compact/README.md) compares residual
 band counts and explains the shared binary format used for all six sounds.
 
 **Original refinement and listening comparison**. Steinway B and Yamaha C5 started from version B from
@@ -348,7 +350,7 @@ Use Resonance gain to adjust this response. The Coupling selector
 controls the separate interval network.
 
 DWG and Modal already capture the instrument body in their fits. Their
-separate stereo room impulse response stays muted in the demo. Compact
+separate stereo room impulse response stays muted in the demo. Spectral
 has no room convolution stage. Use Reverb in Output for all three models.
 
 The main controls work during playback. **Voice gain** (0.01–5×) adjusts

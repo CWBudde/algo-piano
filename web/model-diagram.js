@@ -44,7 +44,7 @@ export function modelStages(state) {
     if (mkII && model === 'dwg-hybrid') {
         return [
             step('Strike', 'Velocity sets the level of one fitted strike per key'),
-            step('DWG Hybrid', 'Spectral feedback and 32 corrective modes with refined sustain'),
+            step('Resonator Hybrid', 'Spectral feedback and 32 corrective modes with refined sustain'),
             step('Damper', 'Fades released keys unless the pedal holds them'),
             { boxes: [tone] }, end
         ];
@@ -52,14 +52,14 @@ export function modelStages(state) {
     if (model === 'dwg-hybrid') {
         return [
             step('Strike', 'Velocity blends three measured layers with a 128 ms attack residual'),
-            step('DWG Hybrid', 'Streaming spectral feedback and 32 corrective modes per layer'),
+            step('Resonator Hybrid', 'Streaming spectral feedback and 32 corrective modes per layer'),
             bridge(state), { boxes: [tone] }, end
         ];
     }
     if (state.study && model !== 'compact') {
         const voice = model === 'modal'
             ? (state.harp ? step('Dual decay', 'Weighted modes with a phase-coherent pluck') : step('Modes', 'Measured partials with individual decay'))
-            : (state.harp ? step('DWG Hybrid', 'Filtered delay loop and 32 corrective modes') : step('DWG', 'Three feedback strings with fitted excitation'));
+            : (state.harp ? step('Resonator Hybrid', 'Filtered delay loop and 32 corrective modes') : step('DWG', 'Three feedback strings with fitted excitation'));
         return [
             step(state.harp ? 'Pluck' : 'Strike', state.harp ? 'Fixed touch for each key' : 'Velocity blends fitted strike layers'),
             voice,
