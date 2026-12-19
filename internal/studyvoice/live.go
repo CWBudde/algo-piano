@@ -181,10 +181,21 @@ func (l *Live) action(index int, gain float64) {
 		if index != root {
 			ratio := math.Exp2(float64(index-root) / 12)
 			step *= ratio
-			if ratio < 1 && l.bank.Sound == "harpsi-italian-stop1" {
-				// The Italian C3 action falls by roughly 48 dB/s. Restore
-				// the decay lost to slower playback without changing pitch.
-				decay = math.Exp(-48 * math.Ln10 / 20 * (1 - ratio) / l.rate)
+			if ratio < 1 {
+				// Slowing the C3 action stretches its tail. Compensate in
+				// proportion to the slowdown, using each stop's C3 decay.
+				var dbPerSecond float64
+				switch l.bank.Sound {
+				case "harpsi-italian-stop1":
+					dbPerSecond = 48
+				case "harpsi-english-normal":
+					dbPerSecond = 90
+				case "harpsi-english-lute":
+					dbPerSecond = 72
+				}
+				if dbPerSecond > 0 {
+					decay = math.Exp(-dbPerSecond * math.Ln10 / 20 * (1 - ratio) / l.rate)
+				}
 			}
 			index = root
 		}

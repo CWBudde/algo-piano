@@ -93,14 +93,23 @@ func TestNativeReleaseFollowsKey(t *testing.T) {
 	}
 }
 
-func TestItalianBassRelease(t *testing.T) {
+func TestHarpsichordBassRelease(t *testing.T) {
 	// A sustained action isolates the fade from the sample's own decay.
 	data := make([]float32, 96000)
 	for i := range data {
 		data[i] = 1
 	}
 	for _, rate := range []int{44100, 48000, 96000} {
-		for _, sound := range []string{"harpsi-italian-stop1", "harpsi-french"} {
+		for _, tc := range []struct {
+			sound            string
+			minTail, maxTail float32
+		}{
+			{"harpsi-italian-stop1", .012, .014},
+			{"harpsi-english-normal", .00027, .00029},
+			{"harpsi-english-lute", .0014, .0015},
+			{"harpsi-french", 1, 1},
+		} {
+			sound := tc.sound
 			b := &Bank{Sound: sound}
 			b.Actions[48] = data
 			l := b.NewNative(rate)
@@ -115,8 +124,8 @@ func TestItalianBassRelease(t *testing.T) {
 				if out[0] != 1 || tail < last || (key == 48 || sound == "harpsi-french") && tail != 1 {
 					t.Fatalf("%s %d Hz key %d: onset %g, one-second tail %g", sound, rate, key, out[0], tail)
 				}
-				if sound == "harpsi-italian-stop1" && key == 21 && !(tail > 0 && tail < .02) {
-					t.Fatalf("A0 release still at %g after one second at %d Hz", tail, rate)
+				if key == 21 && !(tail >= tc.minTail && tail <= tc.maxTail) {
+					t.Fatalf("%s A0 release at %g after one second at %d Hz", sound, tail, rate)
 				}
 				last = tail
 			}
