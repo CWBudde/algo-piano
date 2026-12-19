@@ -236,3 +236,6 @@ func (l *Live) Mix(out []float32) {
 		}
 	}
 }
+
+// Reset silences active strikes and releases without rebuilding the bank.
+func (l *Live) Reset() { clear(l.voices[:]); clear(l.keyGain[:]); l.pedal = 0 }

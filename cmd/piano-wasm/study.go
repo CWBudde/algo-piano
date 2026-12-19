@@ -8,12 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
+
 	"strings"
 	"syscall/js"
 	"unsafe"
 
-	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/compact"
 	"github.com/cwbudde/algo-piano/internal/hybrid"
 	"github.com/cwbudde/algo-piano/internal/measured"
@@ -101,7 +100,7 @@ func init() {
 					return nil
 				}
 				compactPiano.Reset()
-				return &compactStudy{Live: current.NewLive(rate), harp: strings.HasPrefix(sound, "harpsi-"), pedal: sound == "cp80"}
+				return &studyvoice.Compact{Engine: compactPiano, Live: current.NewLive(rate), Harp: strings.HasPrefix(sound, "harpsi-"), Pedal: sound == "cp80"}
 			}
 			return current.NewLive(rate)
 		}
@@ -174,45 +173,4 @@ func copySamples(a js.Value) []float32 {
 	v := make([]float32, a.Length()/4)
 	js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&v[0])), a.Length()), a)
 	return v
-}
-
-// The existing Compact engine owns all partials and dynamics. The fitted
-// voice supplies only action sounds and shares the selected output effects.
-type compactStudy struct {
-	*studyvoice.Live
-	harp, pedal bool
-}
-
-func (c *compactStudy) DynamicsResponse() *dynamics.Response { return &compactPiano.Response }
-
-func (c *compactStudy) NoteOn(key, v int) {
-	if v <= 0 || key < 48 || key > 83 {
-		return
-	}
-	gain := .045
-	if c.harp {
-		v = 80
-	} else {
-		gain = 3000. / 32768 * math.Pow(10, compactPiano.DynamicsDB(key, v)/20)
-	}
-	c.Live.Hold(key, gain)
-	compactPiano.NoteOn(key, v)
-}
-
-func (c *compactStudy) NoteOff(key int) {
-	compactPiano.NoteOff(key)
-	c.Live.NoteOff(key)
-}
-
-func (c *compactStudy) Sustain(depth float64) {
-	if !c.pedal {
-		compactPiano.Sustain(0)
-		return
-	}
-	c.Live.Sustain(depth)
-}
-
-func (c *compactStudy) Render(out []float32) {
-	compactPiano.Render(out)
-	c.Live.Mix(out)
 }
