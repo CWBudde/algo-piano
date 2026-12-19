@@ -29,6 +29,7 @@ const usage = `pianolab — offline instrument tools
   pianolab fit NAME [options] --out BANK.json.gz AUDIO...
   pianolab fit compact --ref AUDIO --out PREFIX [options]
   pianolab fit dwg --reference AUDIO --output-preset FILE [options]
+  pianolab fit preset --reference AUDIO --output-preset FILE [options]
   pianolab evaluate SOUND [--note A3] [--velocity 80] AUDIO
   pianolab evaluate DATASET --holdout velocity [--modes 144] [--out DIR]
   pianolab sweep DATASET [--modes 16,32,64,144] [--holdout velocity] [--out DIR]
@@ -48,6 +49,13 @@ Use --baseline original to compare a candidate with the dataset recordings.
 Use --help after a command for its flags. Put audio inputs after all flags.
 `
 
+// fits are the solvers with their own flags. Any other name is a dataset.
+var fits = map[string]func(args []string, out io.Writer) error{
+	"compact": compact.Run,
+	"dwg":     dwg.Run,
+	"preset":  dwg.RunPreset,
+}
+
 // Run executes one command. Arguments exclude argv[0].
 func Run(args []string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "help" || help(args[0]) {
@@ -62,12 +70,8 @@ func Run(args []string, out io.Writer) error {
 	case "diagnose":
 		return diagnostic.Run(args, out)
 	case "fit":
-		if len(args) > 0 && (args[0] == "dwg" || args[0] == "compact") {
-			run := compact.Run
-			if args[0] == "dwg" {
-				run = dwg.Run
-			}
-			err := run(args[1:], out)
+		if len(args) > 0 && fits[args[0]] != nil {
+			err := fits[args[0]](args[1:], out)
 			if errors.Is(err, flag.ErrHelp) {
 				return nil
 			}

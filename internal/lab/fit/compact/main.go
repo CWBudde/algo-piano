@@ -72,18 +72,9 @@ type result struct {
 	StoredFloats       int
 }
 
-// Run fits with fresh output paths for pianolab. Arguments omit the command name.
-func Run(args []string, out io.Writer) error { return run(args, out, false) }
-
-// RunStandalone retains the legacy piano-study defaults and overwrite behavior.
-func RunStandalone(args []string, out io.Writer) error { return run(args, out, true) }
-
-func run(args []string, stdout io.Writer, standalone bool) (err error) {
-	name := "pianolab fit compact"
-	if standalone {
-		name = "piano-study"
-	}
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+// Run fits one strike. Arguments omit the command name.
+func Run(args []string, stdout io.Writer) (err error) {
+	fs := flag.NewFlagSet("pianolab fit compact", flag.ContinueOnError)
 	fs.SetOutput(stdout)
 	defer func() {
 		if v := recover(); v != nil {
@@ -98,6 +89,7 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	ref := fs.String("ref", "reference/c4.wav", "evaluation recording")
 	train := fs.String("train", "", "fit recording (default evaluation recording)")
 	out := fs.String("out", "", "output path prefix for voice, WAV and report")
+	overwrite := fs.Bool("overwrite", false, "replace existing outputs")
 	load := fs.String("load", "", "render an exported voice instead of fitting")
 	note := fs.Int("note", 60, "evaluation MIDI pitch")
 	source := fs.Int("source-note", 60, "fit MIDI pitch")
@@ -142,7 +134,7 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	if *note < 21 || *note > 108 || *source < 21 || *source > 108 || *hop < 32 || *hop > 8192 || *bands < 0 || *bands > 256 || *modes < 1 || *modes > 128 {
 		return fmt.Errorf("invalid model settings")
 	}
-	if !standalone && *out != "" {
+	if !*overwrite && *out != "" {
 		for _, suffix := range []string{".wav", ".voice.json", ".json"} {
 			path := *out + suffix
 			if _, err := os.Lstat(path); err == nil {

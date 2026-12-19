@@ -340,7 +340,7 @@ func renderMethod(b *strings.Builder, doc benchDoc) {
 	fmt.Fprintf(b, "- **Driver parallelism:** %d concurrent runs in the most recent driver invocation. "+
 		"A tree assembled over several invocations may have used other values; parallelism affects wall "+
 		"time only, never the eval-budgeted scores.\n", doc.Jobs)
-	fmt.Fprintf(b, "- **Binary:** `go build -tags %s -buildvcs=false -o <work>/piano-fit ./cmd/piano-fit`.\n", doc.BuildTags)
+	fmt.Fprintf(b, "- **Binary:** `go build -tags %s -buildvcs=false -o <work>/pianolab ./cmd/pianolab`.\n", doc.BuildTags)
 	if doc.Reference != "" {
 		fmt.Fprintf(b, "- **Reference:** `%s`.\n", doc.Reference)
 	}

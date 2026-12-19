@@ -270,6 +270,7 @@ func buildSpec(c benchCase, cfg benchConfig, seed int64, opts matrixOptions) run
 	tracePath := filepath.Join(dir, "trace.jsonl")
 
 	args := []string{
+		"fit", "preset", "--overwrite",
 		"--workers", "1",
 		"--resume=false",
 		"--max-evals", strconv.Itoa(opts.MaxEvals),

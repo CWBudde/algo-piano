@@ -284,7 +284,7 @@ sweep-sustain-c4 preset="out/passes/attack.json" reference="reference/c4.wav" ou
         exit 1
     fi
     mkdir -p "$(dirname "$out")"
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/piano-fit \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/pianolab fit preset --overwrite \
         --sweep \
         --pass sustain \
         --preset "$preset" \
@@ -379,7 +379,7 @@ fit-sustain-constrained-c4 preset="out/passes/attack-sample17.json" reference="r
         extra_thresholds=(--gate-thresholds "$thresholds")
     fi
     mkdir -p "$(dirname "$output_preset")"
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -tags asm ./cmd/piano-fit \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -tags asm ./cmd/pianolab fit preset --overwrite \
         --pass sustain \
         --preset "$preset" \
         --reference "$reference" \
@@ -476,7 +476,7 @@ fit-c4 reference="reference/c4.wav" preset="assets/presets/default.json" output_
     if [ -n "$extra" ]; then
         read -r -a extra_args <<< "$extra"
     fi
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -tags asm ./cmd/piano-fit \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run -tags asm ./cmd/pianolab fit preset --overwrite \
         --reference "$reference" \
         --preset "$preset" \
         --output-preset "$output_preset" \

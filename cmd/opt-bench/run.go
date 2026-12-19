@@ -81,12 +81,12 @@ func buildPianoFit(dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("build dir: %w", err)
 	}
-	bin := filepath.Join(dir, "piano-fit")
-	cmd := exec.Command("go", "build", "-tags", "asm", "-buildvcs=false", "-o", bin, "./cmd/piano-fit")
+	bin := filepath.Join(dir, "pianolab")
+	cmd := exec.Command("go", "build", "-tags", "asm", "-buildvcs=false", "-o", bin, "./cmd/pianolab")
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("build piano-fit: %w", err)
+		return "", fmt.Errorf("build pianolab: %w", err)
 	}
 
 	return bin, nil

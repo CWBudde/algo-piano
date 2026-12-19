@@ -57,7 +57,7 @@ func main() {
 func parseFlags() options {
 	var opts options
 	flag.StringVar(&opts.outDir, "out-dir", "out/optbench", "Root directory for run artifacts and summary.json")
-	flag.StringVar(&opts.buildDir, "build-dir", "out/optbench/bin", "Directory the piano-fit binary is built into")
+	flag.StringVar(&opts.buildDir, "build-dir", "out/optbench/bin", "Directory the pianolab binary is built into")
 	flag.StringVar(&opts.docPath, "doc", "docs/optimizer-benchmark.md", "Markdown document --report writes")
 	flag.StringVar(&opts.configs, "configs", "", "Optional JSON file with extra search configurations to append to the matrix")
 	flag.StringVar(&opts.cases, "cases", "",
@@ -122,7 +122,7 @@ func runBench(opts options) error {
 
 	// --dry-run must not build anything, so the binary path is only a label
 	// here. It is the same path a real run would use.
-	bin := filepath.Join(opts.buildDir, "piano-fit")
+	bin := filepath.Join(opts.buildDir, "pianolab")
 	matOpts := matrixOptions{
 		OutDir:    opts.outDir,
 		MaxEvals:  opts.maxEvals,
@@ -132,7 +132,7 @@ func runBench(opts options) error {
 	specs := expandMatrix(cases, configs, seeds, matOpts)
 
 	if opts.dryRun {
-		fmt.Printf("# go build -tags %s -buildvcs=false -o %s ./cmd/piano-fit\n", buildTags, bin)
+		fmt.Printf("# go build -tags %s -buildvcs=false -o %s ./cmd/pianolab\n", buildTags, bin)
 		fmt.Printf("# %d runs = %d cases x %d configs x %d seeds, %d concurrent\n",
 			len(specs), len(cases), len(configs), len(seeds), jobs)
 		for _, spec := range specs {

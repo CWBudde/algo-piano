@@ -60,29 +60,26 @@ func validateOptimizerFlags(f optimizerFlags) error {
 	return nil
 }
 
-// Run fits with fresh output paths for pianolab. Arguments omit the command name.
+// Run fits a DWG preset. Arguments omit the command name.
 func Run(args []string, out io.Writer) error { return run(args, out, false) }
 
-// RunStandalone retains the legacy piano-fit defaults and overwrite behavior.
-func RunStandalone(args []string, out io.Writer) error { return run(args, out, true) }
+// RunPreset fits a preset of either string model.
+func RunPreset(args []string, out io.Writer) error { return run(args, out, true) }
 
-func run(args []string, stdout io.Writer, standalone bool) (err error) {
-	name := "pianolab fit dwg"
-	if standalone {
-		name = "piano-fit"
+func run(args []string, stdout io.Writer, anyModel bool) (err error) {
+	name, presetDefault := "pianolab fit dwg", "out/dwg.json"
+	if anyModel {
+		name, presetDefault = "pianolab fit preset", "out/preset.json"
 	}
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(stdout)
-	presetDefault := "out/dwg.json"
-	if standalone {
-		presetDefault = "assets/presets/fitted-c4.json"
-	}
 
 	referencePath := fs.String("reference", "reference/c4.wav", "Reference WAV path")
 	presetPath := fs.String("preset", "assets/presets/default.json", "Base preset JSON path")
 	outputIR := fs.String("output-ir", "", "Path to write best synthesized IR WAV (required when body-ir or room-ir groups active)")
 	bodyTransferPath := fs.String("body-transfer", "", "Offline body-modal-transfer-v1 JSON; selects deterministic structural body rendering")
 	outputPreset := fs.String("output-preset", presetDefault, "Path to write best fitted preset JSON")
+	overwrite := fs.Bool("overwrite", false, "Replace existing outputs, as needed to resume a search in place")
 	reportPath := fs.String("report", "", "Optional report JSON path (default: <output-preset>.report.json)")
 	workDir := fs.String("work-dir", "", "Directory for temporary candidates")
 	optimize := fs.String("optimize", "piano,mix", "Comma-separated knob groups to optimize: piano, coupling, body-ir, room-ir, mix")
@@ -313,7 +310,7 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	}); err != nil {
 		return err
 	}
-	if !standalone {
+	if !*overwrite {
 		paths := []string{*cpuProfile}
 		if *sweep {
 			if *sweepOut == "" {
@@ -416,7 +413,7 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	// Fall back to the shipped IR as the *room* stage of the radiation path, so
 	// fitting never silently selects the legacy single-IR path as its default.
 	piano.ApplyDefaultRoomIR(baseParams)
-	if !standalone && baseParams.StringModel != piano.StringModelDWG {
+	if !anyModel && baseParams.StringModel != piano.StringModelDWG {
 		return fmt.Errorf("fit dwg requires a DWG preset, got %q", baseParams.StringModel)
 	}
 	// --no-resonance is an optimization-speed knob, not a model change: it
@@ -540,7 +537,7 @@ func run(args []string, stdout io.Writer, standalone bool) (err error) {
 	}
 
 	if !*sweep && *workDir == "" {
-		*workDir, err = os.MkdirTemp("", "piano-fit-")
+		*workDir, err = os.MkdirTemp("", "pianolab-fit-")
 		if err != nil {
 			return err
 		}

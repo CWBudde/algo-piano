@@ -93,8 +93,8 @@ func TestBuildSpecIROutput(t *testing.T) {
 // TestCommandLine checks the dry-run rendering is copy-pasteable.
 func TestCommandLine(t *testing.T) {
 	spec := buildSpec(defaultCases()[2], defaultConfigs()[1], 3, matrixOptions{OutDir: "out/optbench", MaxEvals: 42})
-	line := spec.commandLine("out/optbench/bin/piano-fit")
-	if !strings.HasPrefix(line, "out/optbench/bin/piano-fit ") {
+	line := spec.commandLine("out/optbench/bin/pianolab")
+	if !strings.HasPrefix(line, "out/optbench/bin/pianolab ") {
 		t.Fatalf("command line does not start with the binary: %q", line)
 	}
 	if !strings.Contains(line, "--optimize piano,mix") {
