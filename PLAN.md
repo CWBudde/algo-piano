@@ -1,465 +1,578 @@
-# PLAN.md — Implementation status
-
-Checked items have verification evidence below. Original measurements in task descriptions describe the starting point. Supporting records:
-
-- [ARCHITECTURE.md](ARCHITECTURE.md) — engine design, coupling and resonance stability, known limits
-- [BENCHMARKS.md](BENCHMARKS.md) — CPU and memory measurements, SIMD and denormal lessons
-- [docs/optimization-workflow.md](docs/optimization-workflow.md) — fitting pipeline, metrics, the C4 gate
-- [docs/optimizer-audit.md](docs/optimizer-audit.md) — whether the search earns its evaluation budget
-- [docs/plans/2026-08-23-phase11-5-body-ir.md](docs/plans/2026-08-23-phase11-5-body-ir.md) — body-IR attribution
-- [goal.md](goal.md), [research.md](research.md) — the original design choices and literature
-
-History is in git. Three evidence records were removed from the tree in `65e2738` and are still readable with
-`git show 65e2738^:docs/plans/<file>`: `2026-08-21-phase8b-metrics.md`,
-`2026-08-23-modal-core-profile.md` and `2026-08-23-resonance-and-coupling.md`.
-
-**All code in this repo is written in Go.** Prefer block processing (64/128 frames) everywhere except where
-sample-accurate state is required.
-
-## Remaining work
-
-- **4.9** — The target remains open. The best feasible four-stage replay measured 0.4332 and 23.65 dB against targets below 0.25 and 10 dB. The shipped gate remains at 0.4837 and 28.25 dB.
-- **7.2** — Direct transfer validation needs matched recordings with the receiving strings silently held and damped. The available isolated notes support only frequency-band comparisons.
-
-## Verification record
-
-- **1.1–1.2** — `just gate-c4` passed all five unchanged fences. Before the double-decay fit, rise measured 25.8 ms against 25.5 ms, spectral RMSE 31.5 dB and high-band RMSE 32.0 dB. The revoiced preset measured 24.8 ms, 28.25 dB and 28.08 dB respectively. See `piano/upper_partials_test.go` and `piano/onset_test.go`.
-- **1.3** — The measured 44.1/48 kHz stability bounds are 0.0007991/0.0008155 at the bridge, with 120-second decay slope roots of 0.000923/0.000959. Register compensation is on the radiation path. See `piano/resonance.go`.
-- **1.4** — `TestKeyboardStringScale` exercises both cores across all 88 notes. These register curves are model defaults pending multi-note calibration.
-- **2.1** — The [paired body audit](docs/plans/2026-08-23-phase11-5-body-ir.md) records the level and coloration of the shipped WAV. The default uses explicit body and room paths.
-- **2.2** — Both fitters call `preset.WriteJSON`. `TestMatchedSetAndZeroRoundTrip` covers matched IR paths, limiter, per-string values and explicit zeros. `TestUnisonAndDampingOverridesBothCores` checks the renderer.
-- **3.1–3.4** — [Current CPU sweep](BENCHMARKS.md#voice-cost-per-block-and-polyphony-sweep) and [quality calibration](BENCHMARKS.md#v1-profile-decision-and-current-quality-calibration). DWG is primary and the high-accuracy reference. `piano-render --profile low-cpu` selects modal at eight partials.
-- **4.1** — `piano-modal-fit --no-resonance` ran 169 evaluations across MIDI 36/48/60/72/84. Score improved from 0.5675 to 0.5389. The modal preset scales crossfeed independently of bridge damping through its fitted `unison_crossfeed` (0.0112117). The new norm generation includes all 12 presets. [Double-decay fit](docs/double-decay-fit.md) covers all five tracked DWG presets. All five tighter gate limits pass.
-- **4.2** — [Ten time-budget runs](docs/optimization-workflow.md#two-machine-sustain-check-2026-12-12) yielded seven feasible winners and three constraint failures. None beat sample 17. The sustain pass remains outside the shipping chain.
-- **4.3** — Retired the inharmonicity stage from `just fit-c4-passes` after replaying both pass outputs. Legacy score regressed from 0.4952 to 0.5301.
-- **4.4** — [72 multi-note renders](docs/multinote-validation.md) support keeping the default body and room pair. Both fitted rooms exceeded the C4 spectral limit.
-- **4.5** — [Register priors](cmd/piano-modal-prior/README.md) reduced the parameter count from 18 to 12. All six held-out scores improved, with mean balanced-v2 distance falling from 0.66966 to 0.63566.
-- **4.6–4.7** — [Physical coupling calibration](docs/optimization-workflow.md#calibrate-physical-coupling-across-notes) favoured static coupling at both validation velocities. The held-note data cannot establish pedal-down interval transfer. [Offline fitting](docs/optimization-workflow.md#fit-string-settings-from-a-recording) measured C4 T60 of 10.404 s.
-- **4.8** — [Current calibration](docs/optimizer-audit.md#renderer-and-search-update) covers 12 C4 renders. Stage 4 enables warm starts. All 60 [matrix runs](docs/optimizer-audit.md#updated-matrix) reached 1,500 evaluations. DESMA won three cases and Halton won attack.
-- **4.9** — [Full staged replay](docs/optimization-workflow.md#c4-pipeline-replay-december-2026) covers the four planned stages and final polish. The final polish exceeded the spectral limit. Constrained stage 3 passed with less than 0.00000006 of time RMSE margin. Local artifacts are in `out/stages-20261212/` (ignored).
-- **4.10** — [Gate attribution](docs/c4-attribution.md) reproduced the archived split and traced 15.24 dB of the shipped error to sustained energy above 22.05 kHz. The [six hammer renders](docs/hammer-ab.md) showed that shorter contact raised the early treble fraction while reducing level. The listener preferred the fitted 1.58 setting.
-- **4.11** — The [bandwidth experiment](docs/c4-bandwidth.md) reached 0.43684 and 23.65 dB on C4 with 7.37% minimum gate margin. Both metrics regressed on all eight held-out takes. No change shipped.
-- **5.1–5.2** — `TestConvolverNonUniform` checks the split at the original tolerance. See [measurements](BENCHMARKS.md#convolver-cost) and [web checks](web/README.md) for callback timing and browser pedal behavior.
-- **5.3** — The modal group flushes every 128 advanced samples. `TestModalFlushSurvivesLongProcessCalls` checks actual engine state through 48,001 frames.
-- **5.4** — [Convolver extraction](docs/convolution.md) preserved both stereo hashes and allocation counts. Public aliases keep source compatibility. Reflection reports the new defining package.
-- **6.1–6.2** — `TestMechanicalNoise` and `TestOutputLimiter` cover opt-in release/pedal bursts and post-gain clipping. Both default off.
-- **7.1** — The [contact study](docs/contact-reference.md) compared 24 renders. The 2× and 4× impulses converged, but the hard strike lost treble and the soft dry rise shortened.
-- **7.2–7.3** — The [passive bridge study](docs/bridge-reference.md) includes six 60-second pedal tests, 18 recorded takes and matched listening files. A second polarization worsened held-out late decay. Both mechanisms remain offline.
-
-## Working order
-
-The groups are ordered so they can be worked straight through: each is blocked only by the groups above it.
-
-1. **Change the renderer first.** Anything that alters rendered output lands before anything that measures or
-   fits rendered output (groups 1–2).
-2. **Freeze the parameter surface next.** A knob has to exist before a fit can search it (group 2).
-3. **Decide the core before fitting.** The two string cores are 0.83–0.84 apart, so this is a choice between
-   two audibly different instruments, and fitting a core that may not ship is waste (group 3).
-4. **Fit, then harden, then polish** (groups 4–6).
-
-Place a new item by these gates, not by the topic it came from.
-
----
-
-## 1. Model gaps
-
-Every item here changes rendered output and so invalidates fitted presets. All of it lands before group 4.
-
-### 1.1 Close the high-frequency deficiency
-
-- [x] Make the model keep the high-frequency energy the reference has. In the sustain/decay phase, energy
-      above 3 kHz drops 20–60 dB faster than in `reference/c4.wav`. The C4 gate reads `spectral_rmse_db`
-      77.35 against a fence of 78.3 (99% of budget), with the high band (2 kHz and up) at 82.1 dB.
-  - This is a model deficiency, not a fitting one: **no further re-fit will close it**, and the fence in
-    `assets/thresholds/c4.json` must not be loosened for it. That file's own rule: the next thing that
-    touches this metric has to improve the model, not the number.
-  - `high_freq_damping` (`[0.0, 0.6]`) already exposes the one-pole in the DWG loop and scales the
-    order/frequency terms in `modalDecay`. Having the knob did not close the gap.
-  - `resonance_gain` is no way out either: the whole knob is worth 1.2 dB of `spectral_rmse_db`.
-  - Diagnose with `cmd/spectral-compare` (see "Inspecting one preset by time window and band" in
-    `docs/optimization-workflow.md`).
-
-### 1.2 Slow the onset down to a realistic rise
-
-- [x] The synthesized onset is far too abrupt: every candidate preset rises in about 1 ms against the
-      reference's 25.5 ms, so `attack_rise_diff_ms` sits at 24.2–24.5 ms across the whole preset population.
-      No choice of norm creates a gradient the raw metric does not have (`analysis/norms.go`); the attack
-      noise burst improved the 0–20 ms spectral energy but not the rise time.
-
-### 1.3 Restore the register tilt of sympathetic resonance
-
-- [x] The unity-peak normalisation of `noteResonator` is correct, but it removed sympathetic level unevenly:
-      −45.3 dB at A0, −38.0 at MIDI 36, −26.1 at C4, −14.2 at MIDI 84, −8.3 at MIDI 96. Interleaving the loop
-      with rendering took back 13.3 dB (DWG) / 13.0 dB (modal). Recover the rest with wider resonator
-      bandwidths, more partials, or per-target injection scaling.
-  - **Not by raising `resonance_gain`.** No scalar has that shape, and there is no headroom: the shipped
-    0.00025 sits 2.96x under the critical gain of 0.000741, and that ratio _is_ the safety margin.
-    `maxResonanceGain` = 0.00037 enforces it.
-  - Any of these mechanisms changes the loop, so re-derive the critical gain at 44.1 kHz as well as 48 kHz
-    (44.1 kHz binds), using the method documented at `maxResonanceGain` in `piano/resonance.go`.
-
-### 1.4 Dispersion and loss mapping across the keyboard
-
-- [x] Improve dispersion/loss mapping across the keyboard. It belongs here and not in polish because it
-      changes multi-note timbre: any multi-note fit run before it would have to be re-run afterwards.
-
-**Done when:** the attack transient and the high band match the reference's character, sympathetic resonance
-level is recovered with a measured stability margin rather than a louder scalar, and dispersion/loss follow one
-deliberate keyboard-wide mapping.
-
----
-
-## 2. Radiation chain and parameter surface
-
-**The last group that moves the sound or adds knobs.** After it, the renderer and the parameter set are frozen
-for the fitting work in group 4.
-
-### 2.1 Ship a body IR asset
-
-- [x] **Ship a body IR asset** and give `assets/presets/default.json` a `body_ir_wav_path`. The dual-IR path
-      exists and is fenced by `piano/radiation_test.go`, but there is no shipped body IR and picking one is a
-      separate modelling decision.
-  - The analytical seed must not be selected unchanged: it raises RMS by about 26.8 dB and worsens equal-RMS
-    overall spectral error by about 5.9 dB.
-  - Structural artifacts (`just generate-body-transfer`) must pass the same paired identity/equal-RMS audit
-    (`just audit-body-ir`) before one is chosen here. Method and caveats:
-    `docs/plans/2026-08-23-phase11-5-body-ir.md`.
-
-### 2.2 Complete the `Params` schema
-
-- [x] Unison block: per-note detune map and per-string gains. Today `defaultUnisonForNote` hardcodes both and
-      presets carry only the global `unison_detune_scale`. That one scale is shared by the 2-string and
-      3-string registers, which is also why multi-note fits should stay within notes 48 and 60 until this
-      lands.
-- [x] Global block: IR set selection. Presets can name individual files (`ir_wav_path`, `body_ir_wav_path`,
-      `room_ir_wav_path`), but there is no notion of a matched set.
-- [x] Global block: optional limiter settings (consumed by **6.2**)
-- [x] Preset round-trip test (load → serialize → load) covering the new fields.
-      `cmd/piano-fit/preset_roundtrip_test.go` covers some existing ones.
-  - Check that a deliberate zero survives for every field. `high_freq_damping: 0` does not, although the fit
-    knob's range starts at 0: `piano/ringing.go` and `piano/modal_group.go` gate on `> 0`, so zero silently
-    becomes the 0.05 default, and the writers in `cmd/piano-fit/output.go` and `cmd/piano-modal-fit/main.go`
-    drop it with `omitempty`. The same fault was fixed for `resonance_gain` and `bridge_coupling`.
-
-**Done when:** the shipped default preset renders through a real body IR and the `Params` schema round-trips
-every field a fit can reach.
-
----
-
-## 3. Benchmarks, core profile and the v1 core decision (`PIANO-406`)
-
-**This group decides which instrument group 4 fits.** The evidence is in BENCHMARKS.md ("Modal partials:
-quality vs CPU", "Retained heap") and in `git show 65e2738^:docs/plans/2026-08-23-modal-core-profile.md`.
-
-### 3.1 Re-measure the polyphony sweep
-
-- [x] **Re-measure "Voice cost per block and polyphony sweep"** in BENCHMARKS.md under the same discipline
-      used for the partials sweep (separate invocations, quiet machine, load average recorded) and either
-      correct the recorded table or explain the disagreement. On a quiet machine modal is 36–39% cheaper than
-      DWG; the recorded table, taken at load average 8–13, says 6–25% more expensive. Load should blur a 25%
-      effect, not reverse its sign, and that is unexplained. **This is the one remaining CPU input to the
-      decision.** The modal hot path has changed since both readings (unison crossfeed and bridge coupling),
-      so neither table describes the current code.
-
-### 3.2 Put a scale on the modal quality difference
-
-- [x] **Calibrate an acceptance threshold for `partial_level_rmse_db`, or run a listening test**, so the
-      quality half of the `modal_partials` sweep can be closed on evidence rather than on a difference
-      measurement with no scale attached. The CPU half is answered; the quality half only shows that
-      lower-partial renders _differ_ from the same core at 32 partials.
-
-### 3.3 Adopt the shipping rule
-
-- [x] **Then adopt the shipping rule:** "low CPU" defaults to the modal core, "high accuracy" defaults to DWG,
-      with DWG kept as the high-accuracy reference for regression checks. One thing about its shape is already
-      settled by measurement, on the CPU axis alone: a "low CPU" profile must **not** be implemented by
-      lowering `modal_partials` — ~55% of the cost at 8 partials is a fixed floor, so 8→4 buys only 19–23% and
-      8→1 only 38–40%. If adopted, it is adopted as "low CPU ⇒ modal core at the default 8 partials", with the
-      partial count left alone. Memory does not decide it either (324 KiB DWG against 281 KiB modal).
-
-### 3.4 Decide the primary string core for v1
-
-- [x] Decide: primary string core for v1. **3.1–3.3** have to close first. The cores do not agree (distance
-      0.83–0.84), so this is a choice between two audibly different instruments, not between two
-      implementations of one.
-  - DWG (matches `goal.md`)
-  - Modal bank (supported by `research.md` for stability/alias control)
-
-**Done when:** the low-CPU/high-accuracy profile rule is adopted on measurements that do not contradict each
-other, and the v1 core is chosen.
-
----
-
-## 4. Fitting pipeline against the corrected renderer
-
-**Everything here is invalidated if any of groups 1–3 lands afterwards**, which is the whole reason for this
-ordering.
-
-**Recording inputs** — [Salamander source and preparation](docs/multinote-validation.md) cover six pitches and three velocities. Keep the original `reference/c4.wav` for the regression gate and final pipeline.
-
-### 4.1 Re-fit and re-voice the shipped presets
-
-- [x] Re-fit `assets/presets/modal-calibrated.json` without resonance and re-derive the norms with that preset back in the corpus.
-- [x] Re-voice modal crossfeed through the fitted `unison_crossfeed`. Keep the shared `modalCrossfeedScale` at 0.08 because it also scales bridge damping.
-- [x] Re-voice the tracked fitted presets for double decay, preserve explicit zero bridge coupling and rebaseline `assets/thresholds/c4.json`.
-
-### 4.2 Sustain/decay pass
-
-The pass fits loss/damper behaviour to match decay slope and envelope shape. The evidence is in
-`docs/optimization-workflow.md` ("Measured results", "Sensitivity and Pareto sweep over the sustain knobs",
-"Constrained sustain re-fit", "Constraining what the gate measures"), and it stands as follows:
-
-- The unconstrained pass **regresses** the comparable score and breaches `time_rmse`, so it stays out of the
-  shipping chain. It buys exactly what `decay-v1` weights and pays with time RMSE, spectral and partial level.
-- `just sweep-sustain-c4` (2093 deterministic evals: a 9-point one-at-a-time scan per knob plus 2048 Halton
-  points over the 5-D box) proved a **non-regressing region exists** — 22 of 2092 sampled points, 12 of which
-  also clear the gate cap — so the trade-off is a property of the search, not of the knob set or of the string
-  model. Sample #17 reaches it by moving a single knob (`unison_detune_scale`). Scope, honestly: 2048 samples
-  in 5-D is ~4.6 effective grid levels per axis and the region is ~1% of sampled points, so the sweep shows the
-  region is non-empty, not that it is large.
-- `just fit-sustain-constrained-c4` (a `legacy-v1` floor plus `--gate-thresholds`) makes a gate PASS **a
-  property of the method** rather than of how many evaluations the wall clock bought. The floor-only twin
-  control — same seed, budget, machine and floor, only the raw fence removed — lands 5.4% past the spectral
-  cap. The fence is binding, not slack, and the un-gated metrics are where the payment shows.
-- The current gate preset `assets/presets/fitted-c4-mayfly.json` was produced by this constrained recipe.
-
-- [x] Establish whether the constrained+gated recipe beats sweep sample #17 on `decay-v1` by a margin that
-      survives across seeds and machines. Two seeds on one machine is not a distribution, and the gains
-      measured so far (0.0024 and 0.0139) are real but small.
-  - **Constrain against the seed you started from**, not against the pass baseline. A run with the floor at
-    the pass baseline reached a better `decay-v1` and failed the gate on `spectral_rmse_db`.
-  - Promoting a result means replacing the tracked gate baseline preset **and** re-baselining
-    `assets/thresholds/c4.json` against it — a separate change with its own evidence requirements, which must
-    not ride along with a commit that builds tooling.
-
-### 4.3 Inharmonicity pass
-
-- [x] Give the pass leverage at C4, or retire it on the evidence. It is marginally **negative** (legacy score
-      0.5214 → 0.5234) and leaves partial-frequency RMSE unmoved at 36.6 cents. Its three knobs
-      (`per_note.*.inharmonicity`, `per_note.*.strike_position`, `unison_detune_scale`) cannot close a
-      ~37-cent gap at C4 with their current bounds and scaling; that is the blocker
-      (`per_note.*.inharmonicity` is searched over `[0, 0.6]` in `cmd/piano-fit/knobs.go`, and
-      `assets/presets/default.json` already sits at 0.6 for note 60). Because it does not help, the
-      `attack` → `inharmonicity` chain that `just fit-c4-passes` produces is slightly worse than the attack
-      pass alone.
-
-### 4.4 IR selection
-
-- [x] Compare both fitted rooms against the existing rooms on multiple notes before selecting the default. The two comparison WAVs under `assets/ir/fitted/` are now included in the repository file set.
-
-### 4.5 Shared global priors for modal fitting
-
-- [x] Define a register-wise prior parameterization for mode gain/damping
-- [x] Fit per-note deviations against the priors to cut parameter count
-- [x] Verify fit quality does not regress against the current per-note profiles
-
-### 4.6 Calibrate the physical coupling knobs
-
-- [x] Define and exercise a multi-note calibration workflow for `coupling_amount`, harmonic falloff, detune sigma, distance exponent and maximum neighbours.
-
-### 4.7 Offline fitting helpers (approved)
-
-- [x] Helper that fits decay times from recordings to loss parameters
-- [x] Helper that fits inharmonicity targets from recordings to dispersion
-- [x] CLI entrypoint wiring both helpers with reproducible output artifacts
-- [x] Document the workflow alongside the existing fitting tools
-
-### 4.8 Prepare the search for the full run
-
-The optimizer is fit to run 4.9; the objective, not the search, is what to fix first
-(`docs/optimizer-audit.md`).
-
-- [x] Re-measure spectral saturation once group 1 has landed. At the audit the winner was pinned at the clamp
-      under `attack-v1`, `decay-v1` and `legacy-v1` alike, so a fifth to a third of the weight carried no
-      gradient. If the spectral term comes back inside its norm, the search has more signal than anything
-      measured so far, and the round-length and warm-start items are worth re-testing against it.
-- [x] Correct round accounting and repeat the matrix. `TestRoundBudgetIncludesInitializationAndOffspring` verifies initialization, crossover, mutants and elite evaluations.
-- [x] Use `--mayfly-warm-start` for the joint IR fit (stage 4 below). It was the largest single win measured
-      there (0.513 → 0.494).
-
-### 4.9 Re-run the full optimization pipeline
-
-Deliberately the last planned pipeline replay before targeted follow-up. Running it before the renderer, parameter surface, core profile, individual
-passes, body-IR selection and coupling calibration above are settled would produce presets that immediately need
-another full run. The commands are in `docs/optimization-workflow.md`.
-
-- [x] Stage 1: piano,mix with new hammer noise + level fix
-- [x] Stage 2: body-ir,mix with Kirchhoff plate modes
-- [x] Stage 3: piano,mix re-tune
-- [x] Stage 4: joint optimization
-- [ ] Target: `legacy-v1` score < 0.25 and spectral RMSE < 10 dB. The gate preset now measures 0.4837
-      and 28.25 dB; older, lower numbers come from an earlier renderer and metric generation and do not compare.
-
-**Done when:** `modal-calibrated.json` is re-fitted with the norm corpus re-derived alongside it, the sustain
-pass either ships behind the gate or is retired on evidence, the inharmonicity pass has leverage or is retired, a
-default synthetic IR is selected on multi-note validation, coupling strength can be calibrated from multi-note
-recordings, and the four-stage pipeline has been re-run with C4 distance and its sub-metrics stable across the
-changes.
-
-
-### 4.10 Attribute the remaining C4 spectral error
-
-Start with the shipped gate preset and the constrained stage-3 candidate from the December replay. Recreate
-that candidate from the documented recipe if the local artifacts are unavailable. Keep the current
-48 kHz C4 gate inputs, preset and thresholds unchanged.
-
-- [x] Add a reproducible diagnostic that reports contributions to the existing spectral metric by time
-      window (attack, sustain, and post-release) and frequency band. Use the same alignment, weighting and
-      denominator as the gate; squared contributions must sum back to the full-spectrum result. Keep
-      pre-/post-22.05 kHz bins separate to distinguish the reference bandwidth from the audible-band gap.
-- [x] Run paired, level-matched comparisons of the two presets. For dominant cells, inspect partial
-      frequencies and levels, and compare dry versus body/room output to separate string/excitation error
-      from radiation-chain coloration. Use the archived replay split (17.59 dB below 22.05 kHz and
-      13.65 dB above for unconstrained stage 3) as a cross-check, not an acceptance threshold.
-- [x] Record the largest contributors, a reproducible command and the evidence for the first model
-      hypothesis to test. No new fit or baseline promotion is needed to close this step.
-
-**First listening hypothesis: the hammer impulse is too soft.** Start with the listener's observation on
-the shipped C4 fit, not a change to the overall rise-time target. The fitted `hammer_contact_time_scale`
-is about 1.58. Use `cmd/spectral-compare` for its existing 0–20 ms view, alongside listening; that view is
-not the additive gate attribution above.
-
-- [x] Render a small A/B set at MIDI 60, velocity 118 and 48 kHz: current contact time versus 1.0,
-      first dry, then with body only and with body plus room. Keep every other parameter fixed, including
-      attack-noise level/color and note timing. Save both unmodified WAVs for metrics and listening copies
-      level-matched on the sustain so the onset is not normalized away. Listen and compare the first
-      0–5 ms and 5–20 ms separately before changing the model.
-- [x] If the existing render tools cannot export those paths with identical excitation and settings, add
-      a small offline diagnostic command or flags that generate the six labeled WAVs plus a machine-readable
-      onset report. Reuse the production render path; do not introduce new synthesis parameters or change
-      any defaults for the diagnostic.
-
-### 4.11 Test a targeted model change, then re-fit
-
-Start after 4.10 identifies a dominant contributor. Change one mechanism at a time; don't broaden the
-search or relax the gate to compensate for a renderer deficiency.
-
-- [x] Choose one evidence-backed change (for example onset excitation, high-partial decay, or body
-      response, depending on 4.10) and compare it with the unchanged renderer at fixed preset settings.
-      Require a measurable improvement in the targeted time/band cell and in full-spectrum RMSE.
-- [x] Re-fit the affected parameters with the same seeds and budget for control and candidate. Replay the
-      exported candidate with resonance restored, check all five existing C4 limits with practical margin
-      over rerun variability, and spot-check held-out pitches and velocities against the shipped model.
-- [x] Record the comparison and keep the shipped preset unless the candidate passes the unchanged gate
-      and improves both target metrics without a held-out regression. Keep 4.9 open until the original
-      targets are actually met; treat any preset promotion or gate re-baseline as a separate review.
-
----
-
-## 5. Performance and web/demo hardening
-
-Nothing here is meant to change the rendered signal, so it is safe to run after the fits are in.
-
-### 5.1 Non-uniform partitioned convolution
-
-- [x] Small early partitions to cut convolver latency
-- [x] Larger late partitions for throughput on long IRs
-- [x] Correctness test against direct convolution at the existing error bound (relative 1e-05,
-      `internal/convolution/convolver_test.go`)
-- [x] Benchmark against the uniform scheme at equal IR length and block size. The baseline to beat is in
-      BENCHMARKS.md: a one-second room IR costs 0.91 ms per 128-frame callback at partition 128 and 0.40 ms at
-      a uniform 1024.
-
-### 5.2 Web/demo compatibility
-
-- [x] Keep the JS/WASM note + pedal API stable. `cmd/piano-wasm/export_contract_test.go` pins the export names
-      against the `web/` call sites; what is missing is the behavioural half.
-- [x] Verify no UI/playability regressions after the physical pedal semantics replaced the timer-based release.
-
-### 5.3 Denormal flush on a fixed stride
-
-- [x] Run `flushDenormalModes` on a fixed sample stride instead of once per `Process` call (or bound the
-      supported block length), then un-skip `TestModalFlushSurvivesLongProcessCalls` in
-      `piano/denormal_test.go`. The realtime path is unaffected, but a 48000-frame call costs about 2x per frame
-      what a 128-frame call does. See "Denormal flush" in BENCHMARKS.md.
-
-
-### 5.4 Extract the body and room convolver without changing the sound
-
-The root `piano` package has 20 production Go files and 43 test files. Split along a dependency boundary,
-not to reduce the file count. Do this as a separate mechanical change; it need not block 4.10 or 4.11.
-
-- [x] Move the partitioned convolution implementation and its focused tests/benchmarks to
-      `internal/convolution`. Keep the dependency one-way: the internal package processes audio blocks
-      and never imports `piano`; preset policy, default-IR selection and engine routing stay in `piano`.
-- [x] Keep existing public constructors, types and methods in `piano` source-compatible, and keep the
-      JS/WASM contract unchanged. Leave engine-level integration tests in `piano` with the users of the API.
-- [x] Compare pre/post stereo output for the shipped C4 fit and a representative pedal render, and run
-      the existing convolver correctness, callback allocation, benchmark and WASM contract checks.
-      Require unchanged render output and no material callback time or allocation regression.
-- [x] Leave the engine, hammer, DWG/modal string models and sympathetic resonance together for now.
-      Consider splitting another subsystem only after this extraction shows a concrete benefit.
-
-**Done when:** convolver latency and throughput are decided by measurement rather than by one uniform partition
-size, the web demo is verified against the current engine API with no playability regression, and the
-convolver is independently testable without changes to sound, compatibility or realtime cost.
-
----
-
-## 6. Polish (only after the core is solid)
-
-Everything here is additive and none of it is a prerequisite for anything above.
-
-- [x] **6.1** Add key-off / pedal noise (small synthesized bursts or tiny samples)
-- [x] **6.2** Add an engine-side output limiter configurable through presets. The web layer retains its own limiter.
-
-
----
-
-## 7. Offline physical-reference renderer
-
-Keep the shipped DWG and low-CPU paths unchanged. Make this opt-in and measure render time; it does not
-have to meet the realtime budget. Run the existing 4.10 diagnostics first. Compare each increment with the
-same baseline and do not promote it just because it reduces one C4 metric. Physical-model reference:
-[Chabassier, Chaigne & Joly, *Time domain simulation of a piano*, Part 1](https://www.numdam.org/articles/10.1051/m2an/2013136/).
-
-### 7.1 Resolve hammer–string contact more finely
-
-- [x] If the 4.10 dry comparison points to contact, compare the current integrator with local contact
-      substeps (e.g. 2× and 4×) in the offline path. Exchange force and displacement consistently with the
-      string model; aggregate the substep impulse back to the audio-rate update rather than merely
-      oversampling the finished waveform.
-- [x] Check convergence of contact duration, integrated force and initial partial energy at soft, medium
-      and hard strikes. Listen to level-matched dry and full renders; inspect the first 0–5 ms and
-      5–20 ms separately. Keep the existing attack-noise controls fixed and preserve the overall rise
-      and decay. If the dry result is already convincing, defer this prototype and carry the evidence to 7.2.
-
-### 7.2 Give the bridge and body a two-way coupling
-
-- [x] Start with a passive, frequency-dependent bridge admittance for a small bank of soundboard modes.
-      Feed string force into the bridge and return bridge motion to the string boundary. Test this against
-      the existing forward body IR at matched level; avoid counting the same body modes again through that IR.
-- [x] Verify stable energy decay at 44.1 and 48 kHz, including long pedal-down tails. Compare beating,
-      partial decay slopes and near/far frequency-band energy across low, middle and high registers.
-      Keep room radiation outside the feedback path.
-- [ ] Validate near-/far-note energy transfer directly against matched recordings with the receiving keys
-      silently held versus damped. The isolated-note band measurements cannot establish this.
-
-### 7.3 Evaluate a second transverse string polarization
-
-- [x] Only if 7.2 leaves a repeatable late-decay mismatch, prototype a second polarization on one
-      note or unison group. Couple the two directions at the bridge; identify independent decay rates
-      against isolated recordings rather than fitting both directions from the C4 aggregate score alone.
-- [x] Compare against the one-polarization bridge model on held-out notes and strikes. Expand past the
-      prototype only if the late tail or beating improves audibly and measurably.
-
-**Acceptance:** a reproducible offline A/B harness with fixed and fitted comparisons, listening WAVs,
-held-out notes/velocities, per-stage measurements and render-time factors. Keep the existing engine,
-presets and C4 gate as the shipping baseline. Record failed hypotheses as well as improvements.
-
----
-
-## Later / revisit when
-
-Not scheduled. Each entry names what would bring it back.
-
-- **Upstream SIMD.** Revisit the direct `algo-vecmath` dependency if `algo-dsp` ships its modal oscillator
-  layer (its Phase 41), or if `VEC-306` (arm64 NEON `RotateDecay*`) is really implemented and arm64 becomes a
-  target. Until then arm64 runs the generic scalar kernel and gets no SIMD gain.
-- **Bringing the two cores together.** Their distance is dominated by the DWG excitation, which fills only
-  4–25% of the delay line. Closing it needs a distributed excitation or a loop filter with real bandwidth.
-  Either one changes the sound and belongs in group 1 if picked up.
-- **Double decay in the modal core.** Not observable there because notes decay 9–15 times per unison beat
-  cycle. That is a modal decay-rate question, not a coupling one.
-- **Modal crossfeed residual.** Whole-render energy stays within 0.9995–1.0073x of the uncoupled render. It
-  is bounded by test, not by construction, because Jensen's inequality does not close on modal state.
+# Predictive keyboard instrument modelling
+
+## Goal
+
+Build a playable physical piano whose behaviour we can predict from its construction,
+the player's actions and the current vibration of the instrument. Use recordings to
+estimate those properties and test the predictions. A useful model should explain
+what happens when the player strikes at an unseen speed, repeats a ringing note,
+changes the pedal or voices the hammer differently.
+
+Give each electric piano and harpsichord its own physical model. Keep all existing
+synthesis engines available as instruments, fitting tools and reference points.
+Offer live synthesis and prerendered playback independently of the choice of engine.
+
+This is a roadmap. The milestones below are proposed work. They do not change
+shipping defaults, authorize asset replacement or grant permission to publish banks.
+
+## Starting point
+
+The current fitted acoustic paths all synthesize audio live. They use three timbre
+anchors at MIDI 32, 80 and 127. Those positions can be assignments to recordings
+labelled soft, medium and hard. They need not be measured hammer velocities.
+Below 32 the softest fitted profile is reused with level scaling. The DWG hammer
+pulse can still vary. Balanced Dynamics calibrates loudness separately from timbre.
+
+| Existing engine | What it computes | What to keep and improve |
+| --- | --- | --- |
+| [DWG](piano/fitted.go) | Dispersive, lossy string loops with fitted spatial excitation and a simplified hammer pulse | Preserve the fitted voice. Reuse the string solver for two-way contact and physically constrained excitation. |
+| [Modal](piano/modal_group.go) | Damped resonators with shared frequencies and losses, layer-specific complex excitation and nominal hammer compensation | Preserve the measured voice. Add a solver whose modes, forces and pickup positions follow the instrument geometry. |
+| [Resonator Hybrid](internal/hybrid/README.md) | Spectral feedback, reconstructed attack, corrective resonators and a separately fitted sustain where available | Preserve attack quality, phase-aware velocity blending and sustain behaviour. Measure which corrections earn their cost. |
+| [Spectral](internal/compact/engine.go) (Compact) | Oscillators with time-varying envelopes and shaped noise | Keep the expressive measured envelopes. Tune oscillator, envelope and noise budgets independently against quality and CPU. |
+
+Some instruments use different playback paths under the same labels. CP80, Pianet T
+and harpsichord Modal and DWG-family banks prepare complete strikes in the
+[web worker](web/study-worker.js) or [native decoder](keyboard/bank.go).
+The [strike player](internal/studyvoice/live.go) then transposes and blends them.
+Rhodes Mark II has only one source dynamic. Its velocity curve cannot establish how
+the real instrument changes timbre with playing force.
+
+- [x] Rename DWG Hybrid to **Resonator Hybrid** in web and VST3 source,
+      diagrams, docs and comparison tools. Keep conventional DWG, the Combined
+      harpsichord selection, bank identifiers and host parameter IDs. Verified
+      with web tests, local Firefox playback and plugin tests.
+- [ ] Verify a rebuilt release against old host sessions and automation before
+      deployment. The source rename does not update installed binaries.
+
+## Architecture
+
+Keep four decisions separate.
+
+| Decision | Example |
+| --- | --- |
+| Instrument and configuration | Acoustic grand, upright, Rhodes Mark II, French harpsichord with a selected stop |
+| Source of parameters | Physical construction, measured fit or physical fit with a documented residual |
+| Solver or synthesis engine | Waveguide, modal, Resonator Hybrid or Spectral |
+| Playback | Live or prerendered |
+
+Expose supported combinations explicitly. A physical instrument may use a dedicated
+solver. Share DSP primitives, event handling, fitting infrastructure and diagnostics
+where the mechanisms agree. Each instrument owns its excitation, vibrating elements,
+coupling, damping, radiation or pickup and meaningful controls.
+
+Keep production DSP in Go, shared by native, WASM and the VST3 adapter. Separate
+immutable instrument descriptions and prepared data from mutable voice and shared
+instrument state. Apply key, pedal and control events at their sample offsets within
+a block. Keep fitting, decoding, allocation of large buffers and cache generation
+off the audio thread. Provide repeatable offline renders through the same DSP.
+
+## 1. Establish a prediction benchmark first
+
+Start with the **Meta Upright**. It has four independently recorded dynamic layers
+per key. The [previous study](scripts/steinway-physical/globalfit/README.md)
+held out layer 2 on 75 keys and assumed MIDI 56. The [full-range results](scripts/steinway-physical/full-range/README.md)
+report mean one-second spectral errors of 0.22105 for DWG and about 0.10276 for
+Modal, with median absolute level error of 1.48 dB after calibration. These are
+historical comparisons under that protocol. Recompute baselines for new splits.
+
+- [x] Freeze the [pilot protocol](internal/study/prediction/README.md), prepared
+      input hash, six keys, four velocity assignments, preprocessing and metrics.
+- [x] Rotate all four held-out strikes on each key. Separate interior from soft
+      and hard predictions. Reserve keys 36, 59, 69 and 86 for later validation.
+- [x] Refit five pilot arms per fold using only the other three recordings.
+      Record [all 120 predictions](internal/study/prediction/results.csv), parameter
+      counts, deterministic search budgets and fitting times. Fitted Modal had
+      the lowest spectral error on 23 of 24 strikes. Neither single-string
+      prototype is ready to replace a shipping voice.
+- [ ] Evaluate noisy C7 and higher soft takes separately. Obtain independent
+      repeats where possible. This source has only one take per cell.
+- [ ] Match radiation and signal paths, check the reduced DWG fit against the
+      full search, measure playback cost and establish repeatability and listening
+      margins before choosing a solver. Keep final validation keys out of tuning.
+
+| Experiment | Question |
+| --- | --- |
+| Current fitted DWG | How well does spatial excitation interpolation predict a new strike? |
+| Current fitted Modal | How well do shared poles and measured excitation generalize? |
+| Physical hammer and DWG | Can contact and string motion explain the velocity dependence? |
+| Physical hammer and Modal | Can a constrained modal solver predict the same behaviour? |
+| Physical model with limited correction | How much residual correction closes a repeatable gap on unseen data? |
+
+**Decision** — Publish a reproducible internal comparison by register and dynamic,
+including failures. Set acceptance margins from baseline repeatability and listening
+before selecting a solver. Retain both solvers if they have complementary strengths.
+A better fit to the training strikes alone does not qualify a model for promotion.
+
+## 2. Learn from all available dynamics
+
+- [ ] Extend the [dataset pipeline](internal/lab/dataset/README.md) to describe
+      arbitrary, uneven velocity grids per key, repeat takes, pedal state, microphone,
+      tuning, recording gain, root pitch, substitutions, source rights and confidence.
+      Keep original recordings immutable and retain the gain needed to undo normalization.
+- [ ] Distinguish measured hammer speed, MIDI velocity, playback zones and ordinal
+      dynamics. Estimate a monotone mapping when speeds are unknown. Report uncertainty.
+      Group transpositions and derivatives with their source when splitting data.
+- [ ] Inventory dense datasets, including the full Salamander Yamaha C5 source.
+      Verify how many distinct strikes and pitches each contains. Use all valid training
+      layers, including repeats. Add a dense velocity holdout alongside the Meta pilot.
+- [ ] Fit physical properties jointly across velocities. Estimate one continuous
+      hammer launch law and shared contact parameters per region with bounded local
+      deviations. Increasing the number of recordings should improve the estimate
+      without requiring an equally large runtime bank.
+- [ ] For measured engines, replace fixed triples in fitters, file formats, decoders,
+      dynamics and playback with versioned per-key grids. Preserve phase alignment,
+      correlation compensation and engine-specific sustain blending. Select adjacent
+      entries at note-on. Allow explicit reduction only after measuring the error.
+- [ ] Test one, two, three and many irregular layers, including missing keys and
+      unequal layer counts. Check anchor recovery, smoothness at boundaries, very
+      soft notes, extrapolation and legacy bank compatibility. Label inferred dynamics
+      for single-layer instruments. Preserve independent loudness and timbre controls
+      and apply the [level correction](dynamics/dynamics.go) once.
+
+**Exit** — Demonstrate a fit using every valid training velocity from a dense source,
+compare with a three-anchor baseline on identical unseen takes and sweep MIDI 1–127.
+Report timbre and level separately. Verify legacy presets still reproduce their sound.
+
+## 3. Build the physical acoustic piano
+
+### [Meta Upright follow-up](internal/study/prediction/followup.md)
+
+- [x] Test one, two and three detuned strings under a shared hammer. Spectral
+      error fell slightly. The envelope diagnostic worsened on 23 of 24 changed
+      predictions. Accurate beating remains open.
+- [x] Test one-way bridge and soundboard radiation on both solvers. This gave
+      the largest incremental improvement, concentrated in the bass.
+- [x] Compare five elastic and dissipative contact settings. Attack error improved
+      in 38 of 48 predictions. Across all three experiments mean spectral error
+      fell from 0.49287 to 0.44713. The [results](internal/study/prediction/stages.csv)
+      cover isolated strikes only. The production models are unchanged.
+
+### [Shared soundboard experiment](internal/study/prediction/shared.md)
+
+- [x] Test bidirectional, frequency-dependent bridge feedback between wires of
+      a single note. Verify transfer and decay with synthetic impulses.
+- [x] Fit one radiation response across six keys and both solvers per withheld
+      velocity. This produced the largest average gain but regressed on C4.
+- [x] Compare four hammer substeps, finite strike width and felt relaxation.
+      Mean attack error barely changed. The string remains at audio rate.
+- [x] Render and verify a synchronized private comparison of source and four
+      stages in both solvers. [All scores](internal/study/prediction/shared.csv)
+      cover 24 strikes. Overall mean error fell from 0.44713 to 0.42852.
+- [x] [Diagnose the C4 regression](internal/study/strikecheck/README.md).
+      At velocity 80 the shared board overemphasized the fundamental. The last
+      ten frames accounted for 87% of the added DWG error.
+- [x] Screen the first four partials of 24 strikes for stable frequency pairs.
+      Synthetic pairs were recoverable, but no source pair passed the stability
+      checks. The C4 model missed the distinct decay rates across partials.
+- [ ] Assess listening preference and validate realistic beating before adopting
+      changes. Individual wire tuning and losses remain unresolved.
+
+### [Damping, radiation and unison identification](internal/study/prediction/identification.md)
+
+- [x] Fit a passive frequency-dependent loss curve to training partials in
+      both solvers. Median absolute partial decay error fell from 5.76 to
+      4.63 dB/s, while overall spectral error increased.
+- [x] Refit shared radiation against causal short-time spectra with string
+      parameters frozen. C4 at velocity 80 improved in both solvers.
+- [x] Jointly search wire count, detuning and bridge load across velocities.
+      [All 192 scores](internal/study/prediction/identification.csv) reproduced.
+      Final spectral error was 0.43395 versus 0.42852 for the control.
+      Multi-wire fits chose zero feedback. Keep the existing voices and leave
+      physical coupling validation open.
+
+### [Joint fitting and adjacent-key regularization](internal/study/prediction/joint.md)
+
+- [x] Alternate string damping and hammer excitation updates with shared
+      soundboard fitting. Held-out spectral error fell from 0.43395 to 0.40023.
+- [x] Compare against an equally budgeted search with adjacent-key priors.
+      Mean error fell to 0.39530, almost entirely due to soft E6. Median
+      partial decay error increased from 3.08 to 4.74 dB/s. Keep experimental.
+      [All 144 predictions](internal/study/prediction/joint.csv) reproduced.
+
+### [Independent decay and soundboard experiments](internal/study/prediction/comparison.md)
+
+- [x] Include partial decay in both joint optimization blocks. Median slope
+      error fell from 4.55 to 3.46 dB/s. Spectral error rose by 1.1%.
+- [x] Probe the radiation limits and test separate viscous and structural
+      damping with fixed mechanics. A 900 Hz cutoff beat 1200 Hz in every
+      training fold. The alternative's mean held-out gain depended on soft E♭2.
+      [All 144 predictions](internal/study/prediction/comparison.csv) reproduced.
+      Keep the unregularized joint baseline for further comparisons.
+
+### [Hammer excitation pilot](internal/study/prediction/excitation.md)
+
+- [x] Couple hammer, strings and bridge at 192 kHz with the joint board
+      fixed. Held-out attack error fell from 0.57256 to 0.57186.
+- [x] Fit a common strength for two fixed relaxation timescales. Attack error
+      reached 0.56590 and overall spectral error remained close to baseline.
+- [x] Estimate mass and width on six pilot keys. Attack error reached 0.56167
+      but overall error rose from 0.40023 to 0.40851. Keep experimental.
+      [All 192 predictions](internal/study/prediction/excitation.csv) reproduced.
+
+### [E♭2 and E2 diagnosis](internal/study/prediction/bass.md)
+
+- [x] Audit the original stereo WAVs, preparation, upright construction
+      hypotheses and the fitted signal path. Verify 84 source recordings
+      and 16 baseline predictions. Stereo cancellation affects the target.
+      The largest tested model sensitivity was hammer stiffness. The
+      recordings alone cannot establish a mechanical fault.
+
+### [Independent bass follow-ups](internal/study/prediction/independent.md)
+
+All three tests started from the same joint-fit initialization. Each fold
+withheld one velocity across all training keys and excluded MIDI 36, 59,
+69 and 86. [All 192 predictions](internal/study/prediction/independent.csv)
+cover six pilot keys and both physical solvers.
+
+- [x] Fit against stereo channel powers. Stereo-power error fell from
+      0.42140 to 0.37875, but mono error rose from 0.40023 to 0.42716.
+- [x] Give weak overtones more weight with compressed third-octave bands.
+      Mean mono error fell to 0.39161. The gain came from the extreme
+      velocities. Interpolation was slightly worse.
+- [x] Constrain hammer stiffness around a smooth 84-key trend. The E♭2–E2
+      attack brightness error gap fell from 14.93 to 7.45 dB. Mean mono
+      error fell to 0.39295, with the overall gain concentrated on E6.
+- [x] [Combine balanced weighting and bounded stiffness](internal/study/prediction/combined.md).
+      The recordings calibrate one set of mechanics per key across training
+      velocities. Each prediction drives the physical solver with a new hammer
+      speed. Mean spectral error fell to 0.38841 and the bass error gap to
+      7.23 dB. Almost all the improvement over the joint control came at
+      the extremes. Use this as a research reference for isolated strikes.
+- [x] [Test a separate moderator felt strip](internal/study/prediction/moderator.md)
+      in series with hammer felt. Medium-velocity E♭2 brightness error fell
+      from +14.32 to +8.56 dB, but the strip darkened E2 too much. Overall
+      spectral error rose to 0.40207. Keep the combined control as reference.
+      The recording does not identify the actual felt arrangement.
+- [x] [Test spatially varying soundboard radiation and bridge response](internal/study/prediction/spatial.md).
+      Compare uniform and position-dependent local modes, then add passive
+      feedback. Spectral error fell 0.28% to 0.38732, mostly on E2 and E6.
+      The mean absolute E♭2–E2 brightness error gap stayed near 7.3 dB.
+      The recording cannot identify rib geometry or microphone response.
+      Keep the combined reference.
+- [x] [Repeat the bass and board diagnosis on Steinway B](internal/study/prediction/steinway.md).
+      Match three dynamics and 81 calibration keys on both instruments.
+      At nominal 80 the recorded E♭2 minus E2 brightness contrast reversed
+      (+5.76 dB grand, −7.73 dB upright). The combined fit predicted a
+      positive contrast on both. Local feedback barely changed the result.
+      The recordings cannot isolate construction from playing and capture.
+- [x] [Diagnose Steinway treble decay](internal/study/prediction/treble.md).
+      The first E6 fundamental dip occurs around 256–299 ms in the recordings
+      and 469 ms in the soft and medium predictions. Mono cancellation
+      deepens the dip. The background floor did not explain the error.
+      Removing detuning, bridge feedback or frequency-dependent loss hurt
+      sustain. Wider symmetric spacing brought the second dip too early.
+
+### [Steinway unison experiments](internal/study/prediction/unison.md)
+
+Each experiment starts independently from the combined fit. The E6 control
+sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
+
+- [x] Fit individual wire offsets across training velocities. E6 errors fell
+      to 0.4302 and 0.2710. The mean first and second dip timing errors
+      fell from 128 and 199 ms to 43 and 100 ms.
+- [x] Test unequal hammer contact through per-wire clearances. E6 errors
+      fell to 0.6053 and 0.4558. Soft and medium fits hit the gap limit.
+- [x] Test reciprocal weighted bridge feedback. E6 errors fell to 0.5025
+      and 0.3927. The first dip depth improved most in this test.
+- [x] [Compare fine symmetric and independent tuning](internal/study/prediction/symmetric.md).
+      Equal spacing recovered 76% of the E6 mono improvement and 63% of
+      the stereo improvement. Independent tuning won both metrics for
+      all six E6 predictions. C4 showed no material advantage.
+- [x] [Fit contact and bridge coupling after tuning](internal/study/prediction/interaction.md).
+      E6 mean sustain errors rose to 0.6696 mono and 0.3426 stereo.
+      Maximum hammer gaps more than doubled soft-strike error before
+      bridge fitting.
+- [x] [Refit the bridge after tuning with zero hammer clearances](internal/study/prediction/tuned-bridge.md).
+      E6 sustain errors fell to 0.3083 mono and 0.2370 stereo. Second
+      dip timing error rose from 100 to 156 ms. C4 and B♭4 were unchanged.
+- [x] [Extend bridge strength and participation](internal/study/prediction/bridge-range.md).
+      E6 chose strengths 8 and 6 on two folds. Both lost the second dip.
+- [x] Jointly refine tuning and bridge parameters. E6 mono sustain error
+      fell to 0.2985, channel-power error rose to 0.2634.
+- [x] Validate on six additional three-wire keys. Joint fitting reduced
+      mean errors by 6.7% and 8.0% versus the bounded bridge reference,
+      with fewer detectable beating minima.
+- [x] [Refine jointly within the original limits](internal/study/prediction/beats.md).
+      Retained both dips on all six E6 predictions and reduced six-key
+      sustain errors by 6.2% and 7.1%. Use as the study reference.
+- [x] [Test an explicit timing and depth penalty](internal/study/prediction/beats.md).
+      E6 dip depth improved, but soft sustain worsened and the six-key
+      dip penalty fell only slightly. Keep it as a diagnostic.
+- [x] [Test shared passive bridge impedance across seven treble keys](internal/study/prediction/impedance.md).
+      Three gain anchors and one shared pole raised held-out sustain
+      errors by 2.4% mono and 3.8% against channel power. Dip counts
+      were unchanged. Retain the independent bounded fit.
+- [x] [Fit a shared bridge resonance with spatial participation](internal/study/prediction/resonance.md).
+      A single mode increased F6 versus G♭6 contrast in all three folds.
+      Seven-key sustain errors fell to 0.5454 / 0.4810 versus the smooth
+      profile, still above independent fitting. Mode parameters varied
+      across folds. Keep the bounded independent reference.
+- [x] [Fit intrinsic damping and shared bridge load together](docs/experiments/joint-loss.md).
+      Training loss fell 5.0% versus the shared resonance. Held sustain
+      errors rose 1.9% mono and 2.6% against channel power. G6 accounted
+      for most of the regression. Keep independent bounded fitting.
+- [x] [Diagnose the soft G6 regression](docs/experiments/soft-g6.md).
+      Both channels recover by 427 ms while the prediction fades. Three
+      quiet frames contribute 51% of the error increase. Retain the take.
+- [x] [Test velocity-dependent hammer contact on G6](docs/experiments/g6-contact.md).
+      Both solvers recover some swell. Pooled error fell 26.7% but
+      channel-power error rose 1.8%. Keep the bounded reference.
+- [x] [Test nine G6 hammer speed curves](docs/experiments/g6-speed.md).
+      All hit the clearance limit. The lowest training loss predicted a
+      fade and all missed the first dip. Keep the bounded reference.
+- [x] [Test G6 compression and hysteresis](docs/experiments/g6-felt.md).
+      All 18 laws selected the largest clearance. A lower exponent improved
+      swell but worsened sustain. Keep the bounded reference.
+- [x] [Fit G6 hammer mass and stiffness jointly](docs/experiments/g6-mass.md).
+      All 15 pairs reached the gap limit. The training winner improved
+      attack but predicted a fade. Keep the bounded reference.
+- [x] [Test two string polarizations on G6](docs/experiments/g6-axis.md).
+      Bridge exchange with different losses and radiation cut training error
+      5.1% but raised pp sustain error 29.3%. Keep the single-axis reference.
+- [x] [Cross-validate beat rate, depth and timing](docs/experiments/beat-profile.md).
+      Scoring beats during mechanical refinement reduced held-out rate error
+      17%. Fitting gaps too improved sustain but worsened beat depth.
+- [x] [Fit the full fundamental envelope with a fixed hammer](docs/experiments/beat-envelope.md).
+      Held-out envelope error fell 3.25% across seven keys. Dip timing
+      did not improve and both solvers still missed the soft G6 swell.
+- [x] [Estimate three shared modes and predict later beating](docs/experiments/shared-poles.md).
+      The first 200 ms predicted 15 of 33 dips. On soft G6 the fitted
+      modes left at least 40.5% of the later fundamental energy unexplained.
+- [x] [Trace the 1575.5 Hz component in both G6 microphones](docs/experiments/g6-component.md).
+      All six first-second channel fits selected the region. At ff, phase
+      cancellation cost 8.4 dB at 1575.5 Hz and the mono fit omitted it.
+- [x] [Fit shared stereo FIRs after frozen Steinway mechanics](docs/experiments/mic-fir.md).
+      At 10 ms, filter error on withheld keys and velocities fell 20.0%
+      in stereo while mono error rose 0.94%. Soft G6 still faded.
+      Keep the filters experimental and defer joint optimization.
+- [x] [Compare two bridge radiation outputs through 10 ms stereo FIRs](docs/experiments/mic-radiation.md).
+      Adding differential motion cut stereo error 4.25% on familiar keys.
+      On withheld keys and velocities stereo error rose 0.43% and mono
+      error rose 6.85%. Keep the single-output reference.
+- [x] [Trace G6 wire motion before radiation](docs/experiments/g6-wires.md).
+      The pp holdout selected zero bridge feedback. A fixed complex gain
+      per wire across the fundamental band allows at most 0.67 dB of
+      pp versus ff swell contrast. The recordings differ by 21.01 dB.
+- [x] [Repeat the G6 wire test with fitted hammer clearances](docs/experiments/g6-gap-wires.md).
+      Staggered contact permits a fixed mix that matches the pp and ff
+      changes together. No fixed gain and phase per wire across the band
+      matches all three recorded changes within 2 dB in either solver.
+- [x] [Measure G6 bridge transfer independently of fitting](docs/experiments/g6-mechanics.md).
+      Positive coupling transferred vibration to untouched wires. Every
+      positive strength tested worsened the soft fundamental envelope.
+- [x] [Trace the missing G6 frequency through the tuning search](docs/experiments/g6-mechanics.md).
+      The unison search stopped at 1576.97 Hz. Forcing 1575.5 Hz improved
+      the best possible fit to five of six individual microphone signals
+      but raised spectral error with the physical readout.
+- [x] [Fit G6 unison tuning and hammer clearances together](docs/experiments/g6-joint.md).
+      With microphone guidance all three folds placed a wire near
+      1575.5 Hz. Held-out spectral error rose 5.0% versus clearances
+      alone. The spectral-only joint fit gave the best envelope RMSE,
+      but both joint fits missed the soft swell and loud fade.
+- [x] [Test polarization with frequency-dependent bridge radiation](docs/experiments/g6-radiation.md).
+      Held spectral error rose 9.0% versus clearances alone. Across all
+      three calibrations the best resonant setting shared by both solvers
+      still missed at least one recorded change by 8.12 dB. Keep the
+      existing physical reference.
+
+### Hammer and strings
+
+- [x] [Measure displacement and velocity feedback on isolated Steinway strikes](docs/experiments/hammer-feedback.md).
+      Restoring wire displacement reduced spectral error 26.2% on the
+      six-key panel. Direct velocity gave little advantage over the
+      research model's indentation history. Keep that reference.
+- [x] [Compare repeated strikes on ringing strings with independent overlays](docs/experiments/restrike.md).
+      Median absolute impulse change reached 12.1% for loud then soft,
+      versus 0.7% in reverse. Comparison with recorded repeats remains open.
+- [x] [Audit repeated-strike energy at 48, 96 and 192 kHz](docs/experiments/restrike-energy.md).
+      Wire return covered 98.3% of summed rebound gains at 48 kHz.
+      Contact added energy in some simulations, especially DWG bass
+      repeats. Overall damping masked the excess at all three rates.
+- [x] [Correct DWG hammer width, felt damping and Modal contact work](docs/experiments/contact-balance.md).
+      The research solver passed all 15,552 repeat energy checks at
+      three rates. With frozen calibrations, held spectral error fell
+      0.27% for DWG and rose 0.64% for Modal. Playback remains open.
+- [x] [Recalibrate both corrected solvers on the six Steinway keys](docs/experiments/contact-refit.md).
+      Held spectral error fell 0.31% from frozen settings and 0.12% from
+      the original solver and fit. Soft notes improved 3.90% against the
+      frozen fit. Loud B♭4 drove the loud regression. All 15,552 repeat
+      energy checks passed. Playback adoption remains open.
+- [x] [Isolate the loud B♭4 regression](docs/experiments/bb4-contact.md).
+      Detuning and weaker damping caused a late fundamental swell in
+      both solvers. Stronger bridge coupling reduced error. The final
+      refinement retained an earlier unison choice despite changes to
+      the board and damping. Playback is unchanged.
+- [x] [Recheck unison, bridge and damping after soundboard fitting](docs/experiments/contact-experiments.md).
+      Mean held error fell 12.19%. B♭4 and E6 accounted for the gain.
+      All six mf predictions improved. All 15,552 energy checks passed.
+- [x] [Test stereo-aware fitting independently](docs/experiments/contact-experiments.md).
+      Mean held error fell 7.46%, almost entirely from B♭4. Mono attack
+      error rose 4.10%. All 15,552 energy checks passed. Both experiments
+      remain research-only.
+- [x] [Combine stereo-aware fitting with joint refinement](docs/experiments/contact-validation.md).
+      Original-panel error fell 15.24% against the control and 3.48%
+      against joint refinement. B♭4 and E6 supplied 95% of the gain
+      against the control. Mono attack error rose 3.45%.
+- [x] [Validate all three fits on six fresh keys from E1 to D7](docs/experiments/contact-validation.md#fresh-keys).
+      Joint refinement reduced error by 3.40%, stereo fitting by 1.04%
+      and both together by 3.99%. Joint alone gave the best mono match.
+      The longer bass observation captured late E1 contact. All 62,208
+      energy checks across both follow-ups passed. Playback is unchanged.
+- [x] [Use joint refinement as the physical research reference and investigate soft strikes](docs/experiments/contact-geometry.md).
+      Keep the stereo-aware combination for comparison. On pp D7 the
+      recording has a strong low attack and the predicted unison swells
+      as the recorded fundamental fades. Across 12 keys, selecting
+      geometry changes independently worsened every held dynamic on
+      average. A higher hammer-to-string mass ratio helped all five
+      bass keys at pp but hurt louder strikes as a group.
+- [x] [Drive board modes from hammer force](docs/experiments/contact-mechanisms.md#hammer-force-and-the-low-attack).
+      Soft D7 improved 7.91% but the strongest low peak stayed at
+      152 Hz against 422 Hz recorded. Mean treble attack error increased.
+- [x] [Fit unison spacing from fundamental amplitude](docs/experiments/contact-mechanisms.md#detuning-and-beating).
+      Held envelope error fell 30.81% and the soft D7 swell reversed.
+      Whole-note error rose 8.88% across the treble strikes.
+- [x] [Fit one bass hammer-to-string mass law](docs/experiments/contact-mechanisms.md#bass-inertia).
+      Fourteen of fifteen held strikes worsened. Higher ratios still
+      favour soft strikes at the expense of louder ones. Retain the joint
+      mechanical research reference and leave playback unchanged.
+- [x] [Investigate the two D7 peaks](docs/experiments/d7-modes.md).
+      Six components in three pairs recur when other keys are struck.
+      Polarization and sympathetic coupling are plausible. The recordings
+      cannot separate string motion from board and room response. The
+      later ff forecast still fails. Keep the physical reference.
+- [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
+      in playback currently evaluates the hammer against zero string motion. Feed actual string
+      displacement and velocity back into contact at the strike position, including
+      residual vibration on a repeated strike. Apply equal and opposite forces.
+- [ ] Model hammer mass, launch speed, felt stiffness, nonlinear compression,
+      dissipation, strike position and contact width. Start with a compressive force
+      proportional to positive indentation raised to a fitted exponent. Check
+      separation, rebound, repeated contacts and energy balance against an oversampled
+      offline reference. Recheck the previously observed hard-strike treble loss
+      and shortened soft attack before adopting a scheme.
+- [ ] Derive pitch, inharmonicity and losses from a consistent string scale.
+      Constrain length, tension, linear density and stiffness with construction data
+      or priors. Fit identifiable combinations when recordings cannot distinguish them.
+      Include one-, two- and three-string groups, detuning and individual losses.
+- [ ] Drive both solvers from the same geometry and contact law. DWG propagates
+      travelling waves with dispersion and loss. Modal projects force onto physical
+      mode shapes and reconstructs motion at contact and bridge. Compare both for
+      pitch, force impulse, decay, stability, latency and polyphony.
+
+### Bridge, body and action
+
+- [ ] Couple unisons, bridge and sympathetic strings through a stable impedance model.
+      Reuse the [passive bridge study](docs/bridge-reference.md). Check energy with
+      all dampers raised. Validate direct transfer with paired recordings of silently
+      held and damped receiving strings when available. Isolated strikes alone cannot
+      establish that transfer.
+- [ ] Separate string loss, soundboard loading, radiation and room response. Compare
+      a measured body impulse response with coupled soundboard modes. Avoid applying
+      the same coloration twice. Revisit a second transverse polarization only with
+      new evidence since it previously worsened held-out late decay.
+- [ ] Model damper contact, key lift, half pedal, sustain, sostenuto, soft pedal and
+      mechanical sounds. Distinguish grand hammer shift from upright action changes.
+      Test restrikes, silently held keys, chords and pedal transitions during decay.
+
+### Fit the whole instrument
+
+- [ ] Estimate shared body and bridge parameters, smooth hammer and string scaling
+      curves, register boundaries and regularized per-key deviations. Compare with
+      independent fits on unseen keys. Preserve measured tuning where reliable.
+- [ ] Fit pitch and decay first, then contact across dynamics, then coupling and
+      radiation. Refine jointly. Compare optimizers at equal render budgets using the
+      [optimizer audit](docs/optimizer-audit.md). Report parameter uncertainty.
+- [ ] Add a bounded correction only for a documented residual. Report its energy,
+      parameter count and held-out benefit with the correction enabled and disabled.
+      Keep a selectable purely physical path.
+- [ ] Extend the pilot to all 88 keys, then repeat on a grand. Test the predicted
+      effects of changing felt hardness, strike position, tension, detuning and
+      damping without refitting. Distinguish plausible trends from measured validation.
+
+**Exit** — Play the full keyboard live with stable long sustains and convincing
+restrikes. Document which controls predict measured changes and which remain estimates.
+Compare against all four existing engines before considering any change of default.
+
+## 4. Give each instrument a dedicated physical model
+
+Implement each instrument as a named model in code with its own parameters, tests
+and reference recordings. Share lower-level solvers where appropriate. Preserve
+distinct Mark I and Mark II configurations and individual harpsichord constructions.
+
+| Instrument | Mechanisms to model | Listening and measurement focus |
+| --- | --- | --- |
+| Rhodes Mark I and Mark II | Hammer tip, tine and tone bar coupling, damper, pickup position and nonlinear magnetic response | Velocity-dependent bark, beating, pickup distance, ringing and release |
+| Wurlitzer | Hammer, cantilever reed, electrostatic pickup and damper | Reed attack, asymmetric pickup response, growl and decay |
+| Hohner Pianet T | Adhesive pad engagement, pull and release, reed and magnetic pickup | Release threshold, articulation, repeated notes and damping |
+| Yamaha CP80 | Hammer, short piano strings, bridge and piezoelectric pickup | Attack, bass inharmonicity, unisons and pickup coloration |
+| French, Italian, English and 61-key harpsichords | Jack, plectrum deflection and slip, pluck position, choirs, stops, soundboard, damper and jack return | Stop-specific spectra, lute damping, bass overtones, key-up sound and action noise |
+
+- [ ] Start with a Rhodes model using multi-dynamic material. Use Mark II to check
+      the measured strike and explicitly identify predictions requiring richer data.
+- [ ] For each subsequent instrument, isolate excitation, resonator and transducer
+      before joint fitting. Separate optional amplifier effects from the instrument.
+      Measure the effect of controls at fixed playing conditions.
+- [ ] For harpsichords, model pluck and release separately. Test touch, stop
+      combinations and key-up timing without imposing a piano hammer velocity curve.
+
+**Exit per instrument** — Demonstrate live physical synthesis, a prepared playback
+option, repeatable fitting, instrument-specific controls and comparison with the
+existing measured voice on isolated notes and music. Record gaps in source coverage.
+
+## 5. Make playback selectable for every engine
+
+| Mode | Work done before playing | Work done while playing |
+| --- | --- | --- |
+| Live | Decode parameters and prepare small reusable tables | Advance the actual excitation, resonator and interaction states for active voices |
+| Prerendered | Render strikes and releases from the selected engine and settings into a cache | Select and blend cached audio, handle events, damping and any supported shared processing |
+
+- [ ] Implement missing live paths for prepared CP80, Pianet and harpsichord voices,
+      including Combined sustain and key-up actions. Verify that long notes advance
+      model state without relying on a complete strike buffer.
+- [ ] Add an offline cache builder for every engine, including new physical models.
+      Key the cache by engine version, instrument and bank hash, relevant controls,
+      sample rate, pitch, velocity grid and articulation. Bound memory, cancel stale
+      jobs and invalidate changed entries. Expose readiness and cache misses.
+- [ ] Keep key and pedal events responsive. Document which parameters apply live,
+      require a rebuild or require switching to Live. Independent cached notes cannot
+      reproduce two-way contact with a ringing string or arbitrary coupled histories.
+      Quantify those differences and expose limitations in both hosts.
+- [ ] Offer the mode separately in the Go API, web demo and VST3. Preserve existing
+      session behaviour on migration. Keep web banks lazy and private caches local.
+      Test changes during playback, state recall, cancellation and reset.
+
+**Exit** — Maintain a tested instrument × engine × playback matrix. Compare isolated
+live and cached strikes under identical conditions with fixed noise seeds. Measure
+intermediate velocities, retriggers and pedal passages separately. Report cache size,
+preparation time, first-note latency and steady-state CPU for both playback modes.
+
+## 6. Verification and release
+
+- [ ] Report attack rise and spectrum, partial amplitudes, brightness, pitch,
+      inharmonicity, beating, decay by band, release and absolute level. Include
+      per-key outliers and register summaries. Keep level-matched timbre comparisons
+      separate from unnormalized dynamics tests.
+- [ ] Use synchronized Web Audio gain switching for private listening comparisons.
+      Include source, current engines and proposed physical models. Cover velocity
+      sweeps, repeated notes, chords, long pedal tails and the full-range Rachmaninoff
+      excerpt. Label the source of any interpolated or missing notes.
+- [ ] Benchmark native and WASM at 44.1 and 48 kHz with 64- and 128-frame blocks,
+      isolated attacks, 8 and 24 simultaneous notes and dense pedal passages. Report
+      actual sounding voices, stealing, callback deadlines, allocations and memory.
+      Verify numerical stability, long silence and reset. Test VST3 state compatibility.
+- [ ] Keep existing regression tests and `just gate-c4`. The previous C4 optimization
+      target remains open. The best feasible replay scored 0.4332 and 23.65 dB
+      against targets below 0.25 and 10 dB. The [bandwidth trial](docs/c4-bandwidth.md)
+      regressed on all eight held-out takes. Require broader evidence for a new default.
+- [ ] Record source attribution, code revision, settings, reproduction commands,
+      listening results and failed hypotheses. Check redistribution rights separately
+      for recordings, fitted banks and rendered caches. Keep restricted material private.
+
+## Project records
+
+The [experiment index](docs/experiments/README.md) organizes methods, measurements, listening findings and decisions by instrument and question.
+
+The previous implementation checklist and verification history are available with
+`git show e57a206:PLAN.md`. See the [original goal](goal.md), [architecture](ARCHITECTURE.md),
+[benchmarks](BENCHMARKS.md), [fitting workflow](docs/optimization-workflow.md),
+[parameter audit](docs/parameterization.md) and [research notes](research.md).
