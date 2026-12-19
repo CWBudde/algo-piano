@@ -144,6 +144,14 @@ fell from 6.77 to 1.50 dB on 43 comparable strikes. Attack worsened
 on 10 of 11 rank-41 strikes. The early 2–6 kHz band was already
 too loud in median and grew louder. Keep the player unchanged.
 
+The [first 100 ms of the strike](../../scripts/struck-study/README.md#where-does-the-extra-attack-brightness-enter-the-model)
+show a rise in 2–6 kHz tine-tip velocity on all 44 reserved F3–D♯4
+strikes. At rank 41 the median change was −0.05 dB in simulated
+hammer force, +4.19 dB in tip velocity and +1.46 dB in normalized
+output. The pickup and circuit reduced the increase. Only the output
+can be compared with ETI, where median absolute error rose from 2.55
+to 3.75 dB. The mechanical cause remains open.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

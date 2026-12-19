@@ -290,6 +290,12 @@ func (s *coupledSystem) position() (tip, fund, jac float64) {
 // the reciprocal current impulse implicitly at fixed configuration.
 // e = -grad(lambda).v_mid and F = i grad(lambda) use the same gradient.
 func (s *coupledSystem) step() float64 {
+	return s.observedStep(nil)
+}
+
+// An optional probe reads the same midpoint velocities as the
+// reciprocal EMF calculation. It never feeds back into the state.
+func (s *coupledSystem) observedStep(probe *attackProbe) float64 {
 	for i := range s.modes {
 		r := &s.modes[i]
 		a := r.free
@@ -325,6 +331,9 @@ func (s *coupledSystem) step() float64 {
 		a := r.omega * r.q
 		g -= 2 * dt * r.energyLoss * (v*v + a*a) * r.v
 		r.v += g
+		if probe != nil {
+			probe.velocity[i] = r.v - .5*g
+		}
 		emf -= l * s.speed * (r.v - .5*g)
 		norm += l * l
 	}
@@ -343,11 +352,21 @@ func (s *coupledSystem) step() float64 {
 		current = 0
 	}
 	impulse := current * factor * p.linkage
+	if probe != nil {
+		probe.tip, probe.fund, probe.emf = x, q, emf
+	}
 	for i := range s.modes {
 		r := &s.modes[i]
 		l := s.weights[i] * f.sense[0]
 		if i == 0 {
 			l = (f.sense[0] + f.sense[1]) * jac
+		}
+		if probe != nil {
+			gain := s.weights[i]
+			if i == 0 {
+				gain = jac
+			}
+			probe.velocity[i] = gain * s.speed * (probe.velocity[i] + .5*impulse*l)
 		}
 		r.v += impulse * l
 		a := r.free
