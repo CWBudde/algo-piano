@@ -1,0 +1,117 @@
+# Rhodes Mark II experiments
+
+**The clearest improvement is the bass attack. The hardest remaining
+problem is how pitch and brightness change after a hard strike.** A hammer
+model in physical units improved 46 of 48 reserved lowest-octave attacks.
+The same model still holds the high harmonics much too long. Keep it as
+a research model. The [playable Mark II](../../web/README.md#playing-the-piano)
+uses a separate source and fit.
+
+## What the recordings can tell us
+
+* **Tim Kahn** supplied one dynamic at 52 pitches. The web banks infer
+  the 21 missing pitches. [Hiding recorded notes](../../scripts/struck-study/README.md#test-modal-decay-between-measured-keys)
+  tests interpolation elsewhere. The actual gap has no reference strikes,
+  and these recordings cannot test changes in timbre with touch.
+* **ETI Roads** supplies 42 sustain strikes on each of 73 keys. Recording
+  gain changed. Rank orders strikes within a key by peak level. Hammer
+  speed was never measured. Matching the first 200 ms RMS removes a
+  constant gain difference, leaving filtering and editing in the signal.
+  See the [source and measurement protocol](../../scripts/struck-study/README.md#eti-roads-mkii-private-sustain-study).
+* **Evidence varies by experiment.** Reconstructing a known strike tests
+  how much detail a model can capture. Withholding ranks tests other
+  strikes on calibrated keys. Withholding whole keys tests transfer
+  across the keyboard. Several studies reuse the same recordings. None
+  establishes transfer to a second Rhodes.
+
+## What we can reconstruct and predict
+
+| Question | Finding |
+|---|---|
+| Can nine recorded levels predict the other 33? | Across [2,409 withheld strikes](../../scripts/struck-study/README.md#full-nine-layer-validation), median spectral error was 4.91% and attack error 9.34%. The spectral median on E1 alone was 38.85%. |
+| Did phase interpolation fix the bass? | On the same 660 predictions across MIDI 28–47, interpolating magnitude and phase gave 26.53% median spectral error. Choosing the nearest anchor gave 9.58%. [Tracking group energy over time](../../scripts/struck-study/README.md#eti-bass-time-dependent-energy-interpolation) reached 5.65%, but attack error was still 37.24%. A [separate attack](../../scripts/struck-study/README.md#eti-bass-separate-attack-and-sustain) sounded preferable on some notes. |
+| Why keep the large reconstruction? | On F1 rank 41, [model D](../../scripts/struck-study/README.md#model-d-reduction-and-validation) went from 7.33% spectral error at 144 modes to 1.21% at 1,152. Smaller versions had audible artifacts. The [adaptive test](../../scripts/struck-study/README.md#model-d-adaptive-selection) kept all 1,152 for rank 41 by design. |
+| Did the harmonic clock make it physical? | [Model H](../../scripts/struck-study/README.md#alternative-eti-rhodes-models) tracked moving harmonics closely. [Editable stems](../../scripts/struck-study/README.md#shared-harmonic-clock-and-editable-stems) separated attack and harmonic groups. Each strike still supplied its own pitch and envelopes. D and H serve as listening references. |
+
+## What transferred across the keyboard
+
+The [first shared fit](../../scripts/struck-study/README.md#first-shared-cma-es-pilot)
+used 49 keys and reserved 24 whole keys. On 216 reserved strikes the
+mean early spectral score fell from 61.69 to 42.66, then to 27.46 with
+[register-dependent parameters](../../scripts/struck-study/README.md#register-dependent-rhodes-fit).
+This score uses short, pitch-normalized windows and has a different scale
+from the six-second percentages above. [Moving the tuning spring](../../scripts/struck-study/README.md#tune-by-moving-the-spring)
+reduced mean absolute pitch error from 20.45 to 0.35 cents at 48 beam
+elements. Timbre barely changed.
+
+[Elastic and viscoelastic contact](../../scripts/struck-study/README.md#energy-consistent-patch-and-relaxing-hammer)
+improved hard bass attacks, with some losses on soft and higher notes.
+The [hammer in physical units](../../scripts/struck-study/README.md#can-a-hammer-specified-in-si-units-drive-the-coupled-tine)
+later reduced median lowest-octave attack error from 40.33 to 21.22
+against the previous coupled solver. The next octave went from 12.94 to
+13.45. No single change won across the keyboard.
+
+## Why the loud bass still sounds different
+
+**Some of the residual is beating.** In the [first-second comparison](../../scripts/struck-study/README.md#first-second-of-the-elastic-and-viscoelastic-comparisons),
+G♯5 differed by 3.08 Hz, enough to hear about three fades per second in
+the difference signal. Tracking recorded phase helped above E3. It left
+most of the loud low-end discrepancy. [Pickup polarity](../../scripts/struck-study/README.md#harp-wiring-pitch-movement-and-upper-harmonics)
+also affects subtraction without changing the magnitude spectrum.
+
+**The pitch and decay errors survive alignment.** These medians cover
+rank 41 on all 12 keys from E1 to D♯2 in the
+[coupled hammer test](../../scripts/struck-study/README.md#can-a-hammer-specified-in-si-units-drive-the-coupled-tine).
+H2 is the second harmonic. H13–24 covers harmonics 13 through 24.
+
+| Change during the note | Recording | Simulation |
+|---|---:|---:|
+| Early pitch from H2, 120–220 ms to 750–900 ms | −7.13 cents | +0.06 cents |
+| Pitch from 0.55 to 3.95 s | +5.64 cents | +0.95 cents |
+| H13–24 level from 0.55 to 3.95 s | −19.35 dB | −8.42 dB |
+
+The [pickup study](../../scripts/struck-study/README.md#does-one-pickup-position-per-key-recover-the-mechanical-decay)
+used the lowest five recorded harmonics to infer tine motion. With
+that motion, median error in the high-band change was 0.77 dB on these
+12 strikes. Substituting simulated decay raised it to 10.42 dB.
+This implicates the motion driving the pickup, conditional on the
+assumed field. The model sustained too long on all 48 lowest-octave
+pairs and died away too quickly on all 19 usable third-octave pairs.
+Increasing damping everywhere would worsen the latter.
+
+The [suspension](../../scripts/struck-study/README.md#can-the-suspension-account-for-the-missing-bass-loss)
+and [tine-to-block joint](../../scripts/struck-study/README.md#can-rotation-or-microscopic-slip-at-the-tine-root-explain-the-decay)
+tests found no shared adjustment that explains both registers.
+[Magnetic feedback](../../scripts/struck-study/README.md#can-the-magnetic-field-predict-a-complete-strike)
+helped the later pitch rise, especially in the second octave. The source
+of the missing bass loss remains open.
+
+## What to constrain
+
+Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),
+grading mass by tip height slightly improved the fit on 206 training
+strikes. Excursion error on 144 reserved strikes rose from 1.687 to
+1.725 dB. With speed, force and base mass fixed, the height term improved
+attack on only 25 of the 52 affected strikes.
+
+The shared fit selected 5.5 g and reached the force limit. That is a
+model estimate. The manual describes tip hardness and height, and the
+11 g literature value lacks a verified measurement uncertainty. A tight
+mass constraint would require pivot inertia and the effective strike
+lever arm. Contact duration or measured hammer speed could help separate
+mass from stiffness and speed. See the [units audit](../../scripts/struck-study/low-scaling.md).
+
+## Reproduce the work
+
+Run the public checks from the repository root with the private study
+environment variables unset.
+
+```sh
+go test ./internal/lab/fit/modal ./internal/study/struck ./cmd/studies
+go vet ./internal/lab/fit/modal ./internal/study/struck ./cmd/studies
+```
+
+The [full log](../../scripts/struck-study/README.md) retains the commands,
+assumptions and negative results. The [bass panel](../../scripts/struck-study/README.md#bass-mechanisms-across-hard-strikes)
+requires earlier register and loss fits. Private studies need authorized
+recordings and separate output directories outside the checkout.

@@ -1,5 +1,9 @@
 # Measured Modal study of struck instruments
 
+For the Mark II, start with the [Rhodes experiment summary](../../docs/experiments/rhodes.md).
+It links the listening comparisons, keyboard fits and physical tests below
+and explains which results apply to the playable instrument.
+
 [Measurements](measurements.csv) cover 42 strikes. The separate Rhodes prediction test
 uses six of the same recordings as unseen targets. The [Go modal solver](../../internal/lab/fit/modal) implements the
 [Steinway pursuit and refinement](../steinway-physical/modal/main.go.in).
