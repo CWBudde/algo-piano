@@ -33,6 +33,7 @@ recording scores and runtime measurements answer different questions.
 | Does the order of fitting constrain D7? | [Joint wire and directional calibration](d7-unison.md) compares simultaneous and sequential fitting on the same held strikes. |
 | Where does the sympathetic D7 energy go? | [Bridge energy and cancellation](d7-energy.md) traces work into the strings and bounds the level lost when summing the output. |
 | Does another bridge resonance improve sympathetic ringing? | [Two passive bridge resonances](d7-pair.md) compares the pair with archived and refitted single-mode bridges. |
+| Can different bridge mode shapes improve D7 without detuning the struck key? | [Spatial coupling](d7-spatial.md) tests two smooth, signed shapes with fixed resonances and total coupling. |
 | Why did soft G6 get worse? | [Soft G6](soft-g6.md) separates quiet-frame sensitivity from mistimed beating. |
 | Can hammer geometry explain the swell? | [G6 contact](g6-contact.md) compares wire forces and held-out predictions with shared tuning and damping. |
 | Does hammer speed explain the gap limit? | [G6 speed sweep](g6-speed.md) tests nine curves on the same held-out strike. |

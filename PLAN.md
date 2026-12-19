@@ -494,6 +494,10 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       The pair reduces whole-note error by 1.90% against the refitted
       single mode, mainly at pp. The ff D7 level deficit falls from
       13.81 to 12.26 dB, but mf error rises. Keep playback unchanged.
+- [x] [Fit spatial coupling on the two-resonance bridge](docs/experiments/d7-spatial.md).
+      Loud B6 improves, but the mean loud D7 deficit grows from 12.26
+      to 12.35 dB. Whole-note error rises 1.12%, mostly on soft F7.
+      Keep the uniform pair as a research reference and playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
