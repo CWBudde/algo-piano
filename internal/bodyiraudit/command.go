@@ -1,6 +1,4 @@
-// Command body-ir-audit isolates a body impulse response from the room stage
-// and reports whether its apparent benefit survives equal-RMS comparison.
-package main
+package bodyiraudit
 
 import (
 	"encoding/json"
@@ -12,7 +10,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/cwbudde/algo-piano/internal/bodyiraudit"
 	"github.com/cwbudde/algo-piano/internal/fitcommon"
 	"github.com/cwbudde/algo-piano/irsynth"
 	"github.com/cwbudde/algo-piano/piano"
@@ -43,16 +40,11 @@ type bodySource struct {
 	path string
 }
 
-func main() {
-	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintf(os.Stderr, "body-ir-audit: %v\n", err)
-		os.Exit(1)
-	}
-}
-
-func run(args []string, stdout, stderr io.Writer) error {
+// Run isolates a body impulse response from the room stage and reports whether
+// its apparent benefit survives equal-RMS comparison.
+func Run(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("body-ir-audit", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs.SetOutput(stdout)
 	var opt options
 	fs.StringVar(&opt.reference, "reference", "reference/c4.wav", "reference WAV")
 	fs.StringVar(&opt.preset, "preset", "assets/presets/fitted-c4-mayfly.json", "piano preset")
@@ -115,7 +107,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	for i, v := range selectedIR {
 		ir64[i] = float64(v)
 	}
-	report, err := bodyiraudit.Analyze(reference, identity, selected, ir64, bodyiraudit.Config{
+	report, err := Analyze(reference, identity, selected, ir64, Config{
 		SampleRate: opt.sampleRate, MIDINote: opt.note, ReleaseAfter: opt.releaseAfter, Source: source.name,
 	})
 	if err != nil {
@@ -313,7 +305,7 @@ func render(opt options, bodyIR []float32) ([]float64, error) {
 	return out, nil
 }
 
-func writeTable(w io.Writer, report bodyiraudit.Report) error {
+func writeTable(w io.Writer, report Report) error {
 	table := fmt.Sprintf("Body IR attribution (%s)\n", report.Source) +
 		"metric                         identity      selected         delta\n" +
 		fmt.Sprintf("fixed peak                  %12.6f  %12.6f  %+12.3f dB\n", report.FixedGain.Identity.Peak, report.FixedGain.Selected.Peak, report.Delta.PeakDB) +

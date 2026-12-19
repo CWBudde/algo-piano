@@ -13,7 +13,7 @@ import (
 )
 
 func TestRunIndependentFlags(t *testing.T) {
-	for _, name := range []string{"piano-distance", "distance", "spectral-compare", "spectral", "piano-string-fit", "string-fit", "c4-attribution", "c4"} {
+	for _, name := range []string{"piano-distance", "distance", "spectral-compare", "spectral", "piano-string-fit", "string-fit", "c4-attribution", "c4", "body-ir-audit", "body-ir"} {
 		var help bytes.Buffer
 		if err := Run([]string{name, "--help"}, &help); err != nil || !strings.Contains(help.String(), "-reference") {
 			t.Fatalf("%s help: %v %q", name, err, help.String())
@@ -40,13 +40,15 @@ func TestGateResult(t *testing.T) {
 }
 
 func TestCandidateNoOverwrite(t *testing.T) {
-	c := command{}
 	path := filepath.Join(t.TempDir(), "candidate.wav")
 	x := []float32{.123, .12, .1, .09}
-	if err := c.saveCandidate(path, x, 48000); err != nil {
+	if err := saveCandidate(path, x, 48000, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.saveCandidate(path, x, 48000); !errors.Is(err, os.ErrExist) {
+	if err := saveCandidate(path, x, 48000, false); !errors.Is(err, os.ErrExist) {
 		t.Fatalf("existing file: %v", err)
+	}
+	if err := saveCandidate(path, x, 48000, true); err != nil {
+		t.Fatalf("requested replacement: %v", err)
 	}
 }

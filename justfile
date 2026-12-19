@@ -103,7 +103,7 @@ distance-c4 reference="reference/c4.wav" preset="assets/presets/default.json" ou
         mkdir -p "$(dirname "$output")"
         extra_write_candidate=(--write-candidate "$output")
     fi
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/piano-distance \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/pianolab diagnose piano-distance --overwrite \
         --reference "$reference" \
         --preset "$preset" \
         --note 60 \
@@ -159,10 +159,10 @@ gate-c4 reference="reference/c4.wav" preset="assets/presets/fitted-c4-mayfly.jso
     fi
     # Build rather than `go run`: go run collapses any non-zero exit into 1, and
     # the gate's exit 2 is the whole point.
-    bin="$(mktemp -d)/piano-distance"
+    bin="$(mktemp -d)/pianolab"
     trap 'rm -rf "$(dirname "$bin")"' EXIT
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go build -o "$bin" ./cmd/piano-distance
-    "$bin" \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go build -o "$bin" ./cmd/pianolab
+    "$bin" diagnose piano-distance \
         --reference "$reference" \
         --preset "$preset" \
         --thresholds "$thresholds" \
@@ -214,7 +214,7 @@ audit-body-ir reference="reference/c4.wav" preset="assets/presets/fitted-c4-mayf
         exit 0
     fi
     mkdir -p "$(dirname "$output")"
-    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/body-ir-audit \
+    GOCACHE="${GOCACHE:-/tmp/gocache}" go run ./cmd/pianolab diagnose body-ir-audit \
         --reference "$reference" \
         --preset "$preset" \
         --analytical-default \

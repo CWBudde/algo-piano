@@ -1,11 +1,9 @@
-package main
+package bodyiraudit
 
 import (
 	"bytes"
 	"strings"
 	"testing"
-
-	"github.com/cwbudde/algo-piano/internal/bodyiraudit"
 )
 
 func TestSelectSourceRequiresExactlyOne(t *testing.T) {
@@ -76,13 +74,13 @@ func TestValidateOptionsRejectsInvalidInputs(t *testing.T) {
 }
 
 func TestWriteTableContainsAttributionAndWindows(t *testing.T) {
-	report := bodyiraudit.Report{
+	report := Report{
 		Source: "fixture",
-		FixedGain: bodyiraudit.PairMetrics{
-			Identity: bodyiraudit.SignalMetrics{SpectralGaps: []bodyiraudit.WindowSpectralGap{{Name: "attack"}}},
-			Selected: bodyiraudit.SignalMetrics{SpectralGaps: []bodyiraudit.WindowSpectralGap{{Name: "attack"}}},
+		FixedGain: PairMetrics{
+			Identity: SignalMetrics{SpectralGaps: []WindowSpectralGap{{Name: "attack"}}},
+			Selected: SignalMetrics{SpectralGaps: []WindowSpectralGap{{Name: "attack"}}},
 		},
-		Attribution: bodyiraudit.Attribution{Classification: "neutral", Explanation: "fixture"},
+		Attribution: Attribution{Classification: "neutral", Explanation: "fixture"},
 	}
 	var out bytes.Buffer
 	if err := writeTable(&out, report); err != nil {

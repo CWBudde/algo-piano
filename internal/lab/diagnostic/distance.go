@@ -32,6 +32,7 @@ func (c *command) distance(args []string) error {
 	maxDuration := c.Float64("max-duration", 30.0, "Maximum rendered duration in seconds")
 	releaseAfter := c.Float64("release-after", 2.0, "Note hold time before NoteOff for rendered candidate")
 	writeCandidate := c.String("write-candidate", "", "Optional path to write rendered candidate WAV")
+	overwrite := c.Bool("overwrite", false, "Replace an existing --write-candidate file")
 	jsonOut := c.Bool("json", false, "Print metrics as JSON")
 	thresholdsPath := c.String("thresholds", "", "Optional gate threshold JSON path; exit 2 when a metric exceeds its max")
 	if err := c.Parse(args); err != nil {
@@ -78,7 +79,7 @@ func (c *command) distance(args []string) error {
 		}
 		cand = mono
 		if *writeCandidate != "" {
-			if err := c.saveCandidate(*writeCandidate, stereo, *sampleRate); err != nil {
+			if err := saveCandidate(*writeCandidate, stereo, *sampleRate, *overwrite); err != nil {
 				return fmt.Errorf("failed to write candidate wav: %w", err)
 			}
 		}
@@ -296,11 +297,11 @@ func renderCandidate(
 	return stereo, mono, nil
 }
 
-// Keep the original PCM16 candidate format, but reserve the destination
-// exclusively when invoked through pianolab.
-func (c *command) saveCandidate(path string, samples []float32, rate int) error {
+// saveCandidate writes stereo PCM16. It reserves a new file unless the caller
+// asked to replace an existing one.
+func saveCandidate(path string, samples []float32, rate int, overwrite bool) error {
 	flags := os.O_CREATE | os.O_WRONLY | os.O_EXCL
-	if c.legacy {
+	if overwrite {
 		flags = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
 	}
 	f, err := os.OpenFile(path, flags, 0666)
@@ -312,7 +313,7 @@ func (c *command) saveCandidate(path string, samples []float32, rate int) error 
 		Format: &audio.Format{SampleRate: rate, NumChannels: 2}, Data: samples, SourceBitDepth: 16,
 	})
 	err = errors.Join(err, enc.Close(), f.Close())
-	if err != nil && !c.legacy {
+	if err != nil && !overwrite {
 		return errors.Join(err, os.Remove(path))
 	}
 	return err

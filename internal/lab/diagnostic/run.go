@@ -1,4 +1,4 @@
-// Package diagnostic exposes the historical single-note analysis commands.
+// Package diagnostic holds the single-note analysis tools of pianolab.
 package diagnostic
 
 import (
@@ -6,7 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
+
+	"github.com/cwbudde/algo-piano/internal/bodyiraudit"
 )
 
 // ErrGate indicates that at least one enforced distance threshold was exceeded.
@@ -16,7 +17,6 @@ type command struct {
 	*flag.FlagSet
 	out      io.Writer
 	writeErr error
-	legacy   bool
 }
 
 // Run executes a named diagnostic with its own flag set. Warnings are kept
@@ -29,6 +29,7 @@ func Run(args []string, out io.Writer) error {
   spectral-compare  Inspect spectral error by time window and frequency band
   piano-string-fit  Infer initial DWG or modal settings from an isolated note
   c4-attribution    Partition C4 gate error for full and dry rendering
+  body-ir-audit     Separate a body response's level from its coloration
 
 Use <tool> --help for options.
 `)
@@ -60,6 +61,8 @@ func (c *command) run(tool string, args []string) error {
 		err = c.stringFit(args)
 	case "c4-attribution", "c4":
 		err = c.attribution(args)
+	case "body-ir-audit", "body-ir":
+		err = bodyiraudit.Run(args, c.out)
 	default:
 		return fmt.Errorf("unknown diagnostic %q", tool)
 	}
@@ -67,20 +70,4 @@ func (c *command) run(tool string, args []string) error {
 		return err
 	}
 	return c.writeErr
-}
-
-// Legacy runs an original standalone entry point, including its help, flag
-// failure, and threshold-gate exit conventions.
-func Legacy(tool string) int {
-	c := command{FlagSet: flag.NewFlagSet(os.Args[0], flag.ExitOnError), out: os.Stdout, legacy: true}
-	err := c.run(tool, os.Args[1:])
-	switch {
-	case err == nil, errors.Is(err, flag.ErrHelp):
-		return 0
-	case errors.Is(err, ErrGate):
-		return 2
-	default:
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
 }
