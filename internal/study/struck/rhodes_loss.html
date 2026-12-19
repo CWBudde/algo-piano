@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETI Roads · Damping comparison</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101216;--line:#34373e;--muted:#a9afb9;--gold:#ffbf69;--mint:#78e6d3;--rail:216px}
+body{margin:0 auto;background:var(--bg);color:#f6f5f2;max-width:1450px;padding:24px 4vw;font:14px/1.45 system-ui,sans-serif}
+header,.row,.tools,.source,.ends,.scale{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.ends{justify-content:space-between}
+.brand{font:600 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:2px;color:var(--gold);display:flex;align-items:center;gap:9px}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;font-weight:550;margin:3px 0}
+button,select,input{font:inherit;color:inherit;accent-color:var(--gold);cursor:pointer}
+button,select,input[type=number]{background:#22262e;border:1px solid #3c414c;border-radius:7px;padding:8px 13px}
+button:hover,select:hover{border-color:var(--gold)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--mint)}
+button:disabled{opacity:.5;cursor:default}
+label,small,p,.scale,summary{color:var(--muted);font-size:12px}
+select{font-size:15px;display:block;margin-top:3px;min-width:110px}
+button[aria-pressed=true]{color:var(--gold);background:#372d22;border-color:#906941}
+#play{background:var(--gold);color:#201608;font-weight:650;min-width:100px;border-color:transparent}
+#time,output,input[type=number],.ticks,kbd{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#time{min-width:136px;color:var(--mint)}
+.tools{margin:18px 0 12px;padding:12px;background:#1a1d23;border:1px solid var(--line);border-radius:11px;gap:10px}
+input[type=number]{width:79px;padding:7px 5px;color:#eee;cursor:text}
+input[type=range]{width:92px;vertical-align:middle}
+.space{flex:1}
+#status{color:var(--mint);min-height:18px}
+#lanes{margin:10px 0}
+.lane,.axis{display:grid;grid-template-columns:var(--rail) 1fr;position:relative}
+.lane{background:#1b1e25;border:1px solid var(--line);border-radius:9px;margin:6px 0;overflow:hidden}
+.lane.on{border-color:var(--gold)}
+.lane.on .source{background:#31291f;color:var(--gold);box-shadow:inset 4px 0 var(--gold)}
+.source{background:none;text-align:left;border:0;border-radius:0;padding:13px;font-size:15px;font-weight:600;gap:9px;flex-wrap:nowrap}
+.source small{display:block;font-weight:400;margin-top:3px}
+kbd{display:inline-block;font-size:11px;padding:2px 6px;border:1px solid #ffffff3d;border-radius:4px;color:#dedddb}
+.on kbd{background:var(--gold);color:var(--bg)}
+.plot{position:relative;cursor:crosshair;touch-action:none;user-select:none;overflow:hidden}
+canvas{display:block;width:100%;height:clamp(92px,13.8vh,178px);background:#090d19}
+#overview{height:56px;background:#171a21}
+#scope{border-radius:6px}
+.mark,.shade,.freq{position:absolute;pointer-events:none}
+.mark{top:0;bottom:0;background:#fff;width:1px;box-shadow:0 0 4px #000}
+.shade{top:0;bottom:0;background:#070a12aa}
+.left{left:0;border-right:2px solid var(--mint)}
+.right{right:0;border-left:2px solid var(--mint)}
+.freq{right:0;background:#060813a6;padding:0 5px;font:10px/14px ui-monospace,monospace;color:#d9d9e3;transform:translateY(-50%)}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:5px 0 0}
+.axis>div:first-child{align-self:center}
+.scale{gap:7px;font:11px ui-monospace,monospace}
+#legend{width:95px;height:7px;border-radius:3px}
+summary{cursor:pointer}
+details{margin-top:12px;max-width:950px}
+#hint{margin:0}
+#error{color:#ffa79e}
+@media(max-width:850px){:root{--rail:135px}body{padding:16px}.source{font-size:13px;padding:9px;gap:6px}.source small{font-size:11px}.row,.tools{gap:7px}.space{display:none}.source kbd{display:none}}
+@media(max-width:560px){:root{--rail:94px}body{padding:12px}.source{font-size:12px;overflow-wrap:anywhere}.source small{font-size:10px}.tools{margin:10px 0;padding:8px}button{padding:7px}#hint{font-size:11px}canvas{height:100px}#status{display:block}.axis label{font-size:11px}#residual{font-size:11px;padding:6px 3px}#residual kbd{display:none}}
+#pitch{height:66px;background:#171a21}
+#pitchRow{margin-top:7px}
+#pitchRow[hidden],#phase[hidden]{display:none}
+#pitchText{color:var(--mint);display:block;font:12px ui-monospace,monospace}
+#phase[aria-pressed=true]{color:var(--mint);background:#193431;border-color:#487e72}
+@media(min-width:851px){body.phase canvas:not(#overview,#pitch){height:clamp(70px,9vh,125px)}}
+</style>
+<header>
+<div><div class="brand"><svg width="26" height="19" viewBox="0 0 26 19" stroke="currentColor" stroke-width="2"><path d="M1 7v5m4-9v13m4-16v19m4-14v9m4-12v15m4-11v7m4-5v3"/></svg>ETI Roads &nbsp; / &nbsp; MK II</div>
+<h1>Damping comparison</h1><small id="subtitle"></small></div>
+<div class="row"><label>Note<select id="key"></select></label><label>Strike rank<select id="rank"></select></label><small id="status" role="status">Loading…</small></div>
+</header>
+<div class="tools">
+<button id="play" disabled>▶ &nbsp;Play</button><button id="phase" hidden aria-pressed="false"><kbd>P</kbd> Aligned residuals</button><button id="restart" aria-label="Restart" title="Restart" disabled>↺</button>
+<output id="time">0.000 / 6.000 s</output>
+<div class="space"></div>
+<button id="loop" aria-pressed="true">Loop</button>
+<label>In <input id="a" type="number" step=".001" min="0" value="0.000"></label>
+<label>Out <input id="b" type="number" step=".001" min="0" value="6.000"></label>
+<button id="reset">Full</button>
+<div class="space"></div><label>Volume <input type="range" min="0" max="100" value="45" id="vol"></label>
+</div>
+<div id="error" role="alert"></div>
+<div class="axis"><div><button id="residual" aria-pressed="false"><kbd>R</kbd> Residuals</button></div>
+<div><div class="plot" id="scope"><canvas id="overview" aria-label="Recording waveform"></canvas></div><div class="ticks" id="ticks"></div></div></div>
+<div class="axis" id="pitchRow" hidden><div>Recorded pitch<small id="pitchText"></small><small id="pitchScale"></small></div>
+<div class="plot" id="pitchPlot"><canvas id="pitch" aria-label="Measured pitch in cents relative to equal temperament"></canvas></div></div>
+<div id="lanes"></div>
+<div class="ends"><p id="hint">Click a name or press <kbd>1</kbd> – <kbd>4</kbd> to switch · Space plays or pauses · Click to seek · Drag to loop</p>
+<div class="scale">−90 <div id="legend"></div> 0 dBFS</div></div>
+<details><summary>Listening notes &amp; residuals</summary>
+<p>Rank 1 is the softest take and 42 the hardest. Each comparison uses up to six seconds from onset. Opening RMS is matched over 200 ms with a shared peak ceiling. Models use nominal tuning and the same pickup. The recording keeps its measured pitch.</p>
+<p>Residuals switches the three model lanes to recording minus model. The first lane always plays the recording. Phase, pitch and onset differences can dominate subtraction even for similar timbres. Residuals have no extra gain.</p>
+<p>All maps show log frequency from 30 Hz to 12 kHz on a common scale. Long windows below 600 Hz give bass resolution. Use the In and Out fields for precise loop points in seconds. Press L to toggle looping or use the arrow keys to seek.</p></details>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const panel=null
+const contact=!!panel?.contact
+const harp=!!panel?.harp
+const names=harp?['Recording','Viscoelastic','Harp wiring','Narrow field']:contact?['Recording','Original','Elastic','Viscoelastic']:panel?['Recording','Physical','Frequencies','Excitation','Decay','Pickup','1152 modes']:['Recording','Original','Mode-dependent','Energy-dependent']
+const desc=harp?['ETI Roads MK II','Previous model','Group polarity','Wired · 90% field width']:contact?['ETI Roads MK II','Baseline mechanics','Instantaneous stiffness','Relaxing hammer tip']:panel?['ETI Roads MK II','Energy-dependent','Matched peaks','+ Level and phase','+ Modal loss rates','+ Width and focus','Separate reference']:['ETI Roads MK II','Shared mount loss','Strain per mode','Nonlinear decay']
+const colors=['#080b16','#151939','#35356b','#843d80','#ce5268','#fc9758','#ffe397','#fffceb']
+$('legend').style.background='linear-gradient(to right,'+colors.join(',')+')'
+const palette=colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
+const lut=Array.from({length:256},(_,i)=>{
+ const t=i/255*(colors.length-1),j=Math.min(colors.length-2,Math.floor(t))
+ return palette[j].map((x,k)=>Math.round(x+(palette[j+1][k]-x)*(t-j)))
+})
+if(contact){
+ document.title='ETI Roads · Hammer contact'
+ document.querySelector('h1').textContent='Hammer contact'
+ $('subtitle').textContent='Compare 3 and 4 to isolate tip relaxation'
+ document.querySelector('details p').textContent='All models share the same pickup and free decay. The two new tips share mass, instantaneous stiffness and moving contact geometry. Only 4 relaxes. Each signal is matched over its first 200 ms. Rank increases with strike strength.'
+}else if(panel){
+ document.title='ETI Roads · Model capacity'
+ document.querySelector('h1').textContent='Model capacity'
+ $('subtitle').textContent='Cumulative substitutions · First 1.2 s used for estimation'
+ document.querySelector('details p').textContent='2 is the unchanged energy-dependent model. Each step from 3 to 6 keeps the previous substitutions. These estimates come from pickup audio, not direct measurements of the tine. Lane 7 is an independent six-second fit available for E1, F1 and A2.'
+ document.querySelector('details p:nth-of-type(2)').textContent='R switches the model lanes to recording minus model. Phase and tuning differences can dominate these residuals. All signals share the same opening RMS and peak protection.'
+}
+const phase=!!panel?.phase
+let aligned=false,pitch=[]
+if(phase){
+ document.body.classList.add('phase')
+ document.title='ETI Roads · Phase comparison'
+ document.querySelector('h1').textContent='Phase comparison'
+ $('subtitle').textContent='R · Raw residuals    /    P · Phase-aligned residuals    /    Repeat to hear the model'
+ $('phase').hidden=$('pitchRow').hidden=false
+ $('residual').innerHTML='<kbd>R</kbd> Raw residuals'
+ document.querySelector('details p:nth-of-type(2)').textContent='R subtracts the model directly. P first rotates up to 12 model harmonics by the phase difference of the fundamental times harmonic number. This diagnostic uses the recording throughout playback. It leaves the opening and weak or unreliable sections uncorrected. The pitch trace shows cents from equal temperament. Gaps indicate unreliable measurements.'
+}
+if(harp){
+ document.title='ETI Roads · Pickup wiring and field'
+ document.querySelector('h1').textContent='Pickup wiring and field'
+ document.querySelector('details p').textContent='All model lanes share the viscoelastic strike and nominal tuning. Lane 3 applies alternating pickup polarity. Lane 4 also narrows the effective field by 10% as an experiment. Opening levels are matched over 200 ms. The recorded pitch trace uses harmonics 2 and 4 below E3 and the fundamental from E3 up. Gaps indicate uncertain readings.'
+ document.querySelector('details p:nth-of-type(2)').textContent='R plays the raw difference. P estimates one phase shift per frame from the recording and lane 3, then applies that timing to the first 12 harmonics up to 12 kHz in every model before subtraction. This diagnostic leaves the first 200 ms untouched. Repeat R or P to return to clean audio.'
+}
+for(let k=28;k<=100;k++){
+ if(panel&&!panel.keys.includes(k))continue
+ const name='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[k%12]+(Math.floor(k/12)-1)
+ $('key').add(new Option(name+' · '+k,k,false,k===29))
+}
+for(let r=1;r<=42;r++)if(!panel||panel.ranks.includes(r))$('rank').add(new Option('Rank '+r,r,false,r===41))
+const plots=[$('scope')],lanes=[]
+if(phase)plots.push($('pitchPlot'))
+names.forEach((name,i)=>{
+ const lane=document.createElement('div')
+ lane.className='lane'
+ lane.innerHTML='<button class="source"><kbd>'+(i+1)+'</kbd><span>'+name+'<small></small></span></button><div class="plot"><canvas aria-label="'+name+' spectrogram"></canvas></div>'
+ $('lanes').append(lane)
+ lane.querySelector('button').onclick=()=>choose(i)
+ lanes.push(lane)
+ const plot=lane.querySelector('.plot')
+ plots.push(plot)
+ for(const hz of [8000,1000,100]){
+  const el=document.createElement('span')
+  el.className='freq'
+  el.style.top=100*(1-Math.log(hz/30)/Math.log(400))+'%'
+  el.textContent=hz>=1000?hz/1000+'k':hz+' Hz'
+  plot.append(el)
+ }
+})
+for(const p of plots)p.insertAdjacentHTML('beforeend','<i class="shade left"></i><i class="shade right"></i><i class="mark"></i>')
+let ctx,master,group=null,tracks=[],images=[],duration=6,rate=48000,at=0,A=0,B=6,loop=true,res=false,selected=0,request,revision=0
+let count=names.length
+const channel=i=>i+(res&&i?(aligned?2:1)*(count-1):0)
+const active=()=>channel(selected)
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
+function position(){
+ if(!group)return at
+ const t=group.offset+Math.max(0,ctx.currentTime-group.start)
+ return group.loop&&t>=group.b?group.a+(t-group.b)%(group.b-group.a):Math.min(duration,t)
+}
+function fade(param,to,now,seconds=.012){
+ const current=param.value
+ param.cancelScheduledValues(now)
+ param.setValueAtTime(current,now)
+ param.linearRampToValueAtTime(to,now+seconds)
+}
+function choose(i){
+ selected=i
+ lanes.forEach((lane,j)=>{
+  lane.classList.toggle('on',i===j)
+  lane.querySelector('button').setAttribute('aria-pressed',j===i)
+  lane.querySelector('small').textContent=res&&j?(aligned?'Phase-aligned Δ':phase?'Raw difference':'Recording − model'):desc[j]
+ })
+ if(group)group.gains.forEach((g,j)=>fade(g.gain,j===active()?1:0,ctx.currentTime))
+}
+function stop(){
+ if(!group)return
+ at=position()
+ const now=ctx.currentTime
+ fade(group.bus.gain,0,now,.006)
+ group.sources.forEach(s=>s.stop(now+.008))
+ group=null
+ $('play').textContent='▶  Play'
+}
+function play(){
+ if(!tracks.length)return
+ if(!ctx){
+  ctx=new AudioContext({sampleRate:rate})
+  master=ctx.createGain()
+  master.gain.value=+$('vol').value/100
+  master.connect(ctx.destination)
+ }
+ ctx.resume()
+ if(loop&&(at<A||at>=B))at=A
+ if(at>=duration)at=0
+ const bus=ctx.createGain(),sources=[],gains=[]
+ bus.connect(master)
+ // Blend the outgoing continuation into the first 6 ms of the
+ // next pass. Keeping the same extra length at both ends preserves period.
+ const a=Math.round(A*rate),b=Math.round(B*rate),n=Math.round(.006*rate)
+ tracks.forEach((x,i)=>{
+  const src=ctx.createBufferSource(),gain=ctx.createGain()
+  const buffer=ctx.createBuffer(1,loop?b+n:x.length,rate)
+  const dst=buffer.getChannelData(0)
+  dst.set(x.subarray(0,loop?b:x.length))
+  if(loop){
+   for(let j=0;j<n;j++){
+    const t=.5-.5*Math.cos(Math.PI*j/n)
+    dst[b+j]=(1-t)*(x[b+j]??x[b-1])+t*x[a+j]
+   }
+   src.loop=true
+   src.loopStart=(a+n)/rate
+   src.loopEnd=(b+n)/rate
+  }
+  src.buffer=buffer
+  gain.gain.value=i===active()?1:0
+  src.connect(gain).connect(bus)
+  sources.push(src)
+  gains.push(gain)
+ })
+ const start=ctx.currentTime+.012
+ bus.gain.setValueAtTime(0,start)
+ bus.gain.linearRampToValueAtTime(1,start+.003)
+ group={bus,sources,gains,start,offset:at,a:A,b:B,loop}
+ for(const s of sources)s.start(start,at)
+ $('play').textContent='Ⅱ  Pause'
+}
+function seek(t){
+ const running=!!group
+ stop()
+ at=clamp(t,0,duration)
+ if(running)play()
+ paintPosition()
+}
+function region(a,b,enabled){
+ const t=position()
+ A=clamp(Math.round(a*rate)/rate,0,duration-.05)
+ B=clamp(Math.round(b*rate)/rate,A+.05,duration)
+ loop=enabled
+ $('a').value=A.toFixed(3)
+ $('b').value=B.toFixed(3)
+ $('loop').setAttribute('aria-pressed',loop)
+ shade(A,B,loop)
+ seek(loop&&(t<A||t>=B)?A:t)
+}
+function shade(a,b,enabled){
+ plots.forEach(p=>{
+  p.querySelector('.left').style.width=(enabled?a/duration*100:0)+'%'
+  p.querySelector('.right').style.width=(enabled?(1-b/duration)*100:0)+'%'
+  p.querySelectorAll('.shade').forEach(el=>el.hidden=!enabled||a===0&&b===duration)
+ })
+}
+function pitchGraph(values){
+ pitch=values
+ const c=$('pitch'),g=c.getContext('2d')
+ c.width=1800;c.height=132
+ const limit=Math.max(5,Math.ceil(Math.max(...Array.from(values,v=>Number.isFinite(v)?Math.abs(v):0))/5)*5)
+ $('pitchScale').textContent='±'+limit+' cents'
+ g.fillStyle='#505363';g.fillRect(0,66,c.width,1)
+ g.strokeStyle='#78e6d3';g.lineWidth=3;g.beginPath()
+ let pen=false
+ values.forEach((v,i)=>{
+  if(!Number.isFinite(v)){pen=false;return}
+  const x=c.width*(.08+i*.01)/duration,y=66-62*v/limit
+  if(pen)g.lineTo(x,y);else g.moveTo(x,y)
+  pen=true
+ })
+ g.stroke()
+}
+function paintPosition(){
+ const t=position()
+ if(phase){
+  const v=pitch[Math.round(100*t)-8]
+  $('pitchText').textContent=Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+' ct':'—'
+ }
+ $('time').textContent=t.toFixed(3)+' / '+duration.toFixed(3)+' s'
+ plots.forEach(p=>p.querySelector('.mark').style.left=(t/duration*100)+'%')
+}
+function tick(){
+ if(group){
+  if(!loop&&position()>=duration){stop();at=0}
+  paintPosition()
+ }
+ requestAnimationFrame(tick)
+}
+function maps(){
+ if(!images.length)return
+ lanes.slice(0,count).forEach((lane,i)=>{
+  const c=lane.querySelector('canvas'),img=images[channel(i)]
+  c.width=img.width;c.height=img.height
+  c.getContext('2d').putImageData(img,0,0)
+ })
+}
+function unpack(buf){
+ const [fs,n,w,h]=new Uint32Array(buf,0,4)
+ const total=phase?3*count-2:2*count-1, sent=phase?total:count
+ const end=16+n*sent*4+w*h*total
+ if(!fs||!n||buf.byteLength!==end+(phase?4*(1+Math.floor(n/480)-16):0))throw Error('Incomplete comparison')
+ rate=fs;duration=n/fs
+ tracks=Array.from({length:sent},(_,i)=>new Float32Array(buf,16+i*n*4,n))
+ if(phase)pitchGraph(new Float32Array(buf,end))
+ else for(let i=1;i<count;i++)tracks.push(Float32Array.from(tracks[0],(x,j)=>x-tracks[i][j]))
+ images=Array.from({length:total},(_,i)=>{
+  const pixels=new Uint8Array(buf,16+n*sent*4+i*w*h,w*h)
+  const img=new ImageData(w,h)
+  for(let j=0;j<pixels.length;j++){
+   const rgb=lut[pixels[j]]
+   img.data.set(rgb,4*j);img.data[4*j+3]=255
+  }
+  return img
+ })
+ const c=$('overview')
+ c.width=1800;c.height=112
+ const g=c.getContext('2d')
+ g.fillStyle='#78e6d3'
+ let peak=0
+ for(const x of tracks[0])peak=Math.max(peak,Math.abs(x))
+ for(let j=0;j<c.width;j++){
+  let v=0
+  for(let k=Math.floor(j*n/c.width);k<(j+1)*n/c.width;k++)v=Math.max(v,Math.abs(tracks[0][k]))
+  g.fillRect(j,56-v/peak*53,1,1+v/peak*106)
+ }
+ $('ticks').replaceChildren()
+ for(let i=0;i<=6;i++){
+  const t=document.createElement('span')
+  t.textContent=+(duration*i/6).toFixed(2)+'s'
+  $('ticks').append(t)
+ }
+ maps()
+}
+async function load(){
+ const id=++revision,full=A===0&&B===duration
+ if(harp){
+  const reversed=panel.reversed.includes(+$('key').value)
+  $('subtitle').textContent=(reversed?'2 and 3 have opposite polarity':'2 and 3 are identical on this key')+' · Compare 3 and 4 for tone'
+ }
+ request?.abort()
+ request=new AbortController()
+ stop()
+ tracks=[];images=[]
+ count=panel&&!contact&&!panel.dense.includes(+$('key').value)?names.length-1:names.length
+ lanes.forEach((lane,i)=>lane.style.display=i<count?'':'none')
+ $('hint').querySelectorAll('kbd')[1].textContent=count
+ if(selected>=count)choose(0)
+ at=0
+ $('play').disabled=$('restart').disabled=true
+ $('status').textContent='Rendering…'
+ $('error').textContent=''
+ for(const p of plots){const c=p.querySelector('canvas');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+ try{
+  const response=await fetch('/strike?key='+$('key').value+'&rank='+$('rank').value,{signal:request.signal})
+  if(!response.ok)throw Error('Strike unavailable')
+  const packet=await response.arrayBuffer()
+  if(id!==revision)return
+  unpack(packet)
+  region(full?0:A,full?duration:B,loop)
+  $('play').disabled=$('restart').disabled=false
+  $('status').textContent='Ready · 48 kHz'
+ }catch(e){
+  if(id!==revision)return
+  $('status').textContent='Unavailable'
+  $('error').textContent=e.message+' — select another strike or reload.'
+ }
+}
+$('key').onchange=$('rank').onchange=load
+$('play').onclick=()=>group?stop():play()
+$('restart').onclick=()=>{seek(loop?A:0);if(!group)play()}
+$('vol').oninput=()=>{if(master)fade(master.gain,+$('vol').value/100,ctx.currentTime)}
+$('a').onchange=()=>region(Math.min(+$('a').value,B-.05),B,true)
+$('b').onchange=()=>region(A,+$('b').value,true)
+$('loop').onclick=()=>region(A,B,!loop)
+$('reset').onclick=()=>region(0,duration,loop)
+function residualMode(compensated){
+ res=!res||aligned!==compensated
+ aligned=res&&compensated
+ $('residual').setAttribute('aria-pressed',res&&!aligned)
+ $('phase').setAttribute('aria-pressed',aligned)
+ choose(selected|| (res?1:0))
+ maps()
+}
+$('residual').onclick=()=>residualMode(false)
+$('phase').onclick=()=>residualMode(true)
+for(const p of plots){
+ let start
+ const sec=e=>{const box=p.getBoundingClientRect();return clamp((e.clientX-box.left)/box.width,0,1)*duration}
+ p.onpointerdown=e=>{
+  if(!tracks.length||e.button!==0)return
+  start=sec(e);p.setPointerCapture(e.pointerId)
+ }
+ p.onpointermove=e=>{
+  if(start==null)return
+  const t=sec(e)
+  shade(Math.min(start,t),Math.max(start,t),true)
+ }
+ p.onpointerup=e=>{
+  if(start==null)return
+  const t=sec(e)
+  if(Math.abs(t-start)<.05){
+   if(loop&&(t<A||t>=B))region(A,B,false)
+   shade(A,B,loop);seek(t)
+  }else region(Math.min(t,start),Math.max(t,start),true)
+  start=null
+ }
+ p.onpointercancel=()=>{start=null;shade(A,B,loop)}
+}
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input[type=number]')||e.target.matches('select,input')&&e.key.startsWith('Arrow'))return
+ if(e.key>='1'&&e.key<=String(count)&&e.key.length===1)choose(+e.key-1)
+ else if(e.code==='Space'){if(!e.repeat)$('play').click()}
+ else if(e.key.toLowerCase()==='l')$('loop').click()
+ else if(phase&&e.key.toLowerCase()==='p')$('phase').click()
+ else if(e.key.toLowerCase()==='r')$('residual').click()
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft')seek(position()+(e.key==='ArrowRight'?.1:-.1))
+ else return
+ e.preventDefault()
+})
+choose(0);load();tick()
+</script>
+</html>

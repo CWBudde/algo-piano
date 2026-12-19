@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads · E1 and F1 diagnostics</title>
+<style>
+body{max-width:900px;margin:3rem auto;padding:0 16px;font:16px/1.5 system-ui;color:#172e3c;background:#f4f6f7}
+section{padding:1rem 1.4rem;background:white;margin:1.5rem 0;border-radius:12px}
+h1,h2{line-height:1.12;letter-spacing:-.03em}h2{font-size:1.25rem}
+svg{display:block;width:100%;margin:.6rem 0}text{font:13px system-ui;fill:#415261}
+span{margin-right:1rem;font-weight:600}select{font:inherit;padding:.3rem}
+output{display:block;font:14px/1.5 monospace;min-height:3em}
+</style>
+<small>ETI ROADS MK II &nbsp; / &nbsp; PRIVATE STUDY</small>
+<h1>Bell onset and harmonic decay</h1>
+<p>Ranks order recorded peaks. Only ratios within each strike are compared. A constant change in gain cancels. Filtering, clipping and denoising can still affect these measurements.</p>
+<section><h2>E1 · The sharp change between ranks 7 and 8</h2>
+<p>First 85 ms, in dB relative to each strike’s first 200 ms RMS. Hover or tap to inspect a point.</p>
+<div id="e"></div></section>
+<section><h2>E1 · Contact duration and cancellation</h2>
+<p>Simulated rank 8 with fixed excitation and varying stiffness. The force curve is the 280.55 Hz component relative to total hammer impulse. The output curve is the bell band relative to opening RMS. Compare the positions of the dips.</p>
+<div id="c"></div></section>
+<section><h2>F1 · Harmonic balance over time</h2>
+<label>Rank <select id="rank"></select></label>
+<label>Band <select id="band"><option value="Mid">300–1500 Hz</option><option value="High">1500–4000 Hz</option><option value="23">Harmonic 24</option><option value="13">Harmonic 14</option><option value="8">Harmonic 9</option></select></label>
+<p>Each point is relative to the 20–300 Hz band in the same 400 ms window. Time marks the start of the window. Harmonic neighborhoods span ±18 Hz around multiples of 43.65 Hz.</p>
+<div id="f"></div></section>
+<p>Telik, section 4.2 and Appendix A, documents the input gain change and −6 dB edit on E0 and F0 (E1 and F1 here). Section 4.3 describes spectral denoising and the 35 Hz high-pass filter. The plots use the archived audio as supplied.</p>
+<script>
+const data=TRANSITION_DATA
+const colors=['#036856','#a34017','#5149aa','#6c7180']
+function plot(id,series,unit,detail){
+ const el=document.getElementById(id),all=series.flatMap(s=>s[1])
+ const lo=Math.min(...all.map(p=>p[0])),hi=Math.max(...all.map(p=>p[0]))
+ const bottom=10*Math.floor(Math.min(...all.map(p=>p[1]))/10),top=10*Math.ceil(Math.max(...all.map(p=>p[1]))/10)
+ const x=v=>55+710*(v-lo)/(hi-lo),y=v=>15+218*(top-v)/(top-bottom)
+ let html=''
+ for(let i=0;i<=5;i++){
+ let a=bottom+(top-bottom)*i/5,b=lo+(hi-lo)*i/5
+ html+='<path stroke="#e0e5e9" d="M55 '+y(a)+'h710"/><text x="44" text-anchor="end" y="'+(y(a)+4)+'">'+a.toFixed(0)+'</text><text x="'+x(b)+'" text-anchor="middle" y="254">'+b.toFixed(hi>20?0:1)+'</text>'
+ }
+ series.forEach(([label,pts],i)=>{html+='<polyline stroke="'+colors[i]+'" stroke-width="2.3" fill="none" points="'+pts.map(([a,b])=>x(a)+','+y(b)).join(' ')+'"/>'})
+ el.innerHTML=series.map(([name],i)=>'<span style="color:'+colors[i]+'">'+name+'</span>').join('')+'<svg viewBox="0 0 820 280">'+html+'<path stroke="#697884" id="marker" d="M0 10V235"/><text x="410" y="275" text-anchor="middle">'+unit+'</text></svg><output></output>'
+ const svg=el.querySelector('svg')
+ function show(px){
+ const pts=series[0][1]
+ let j=0
+ for(let i=1;i<pts.length;i++)if(Math.abs(x(pts[i][0])-px)<Math.abs(x(pts[j][0])-px))j=i
+ svg.querySelector('path#marker').setAttribute('transform','translate('+x(pts[j][0])+',0)')
+ el.querySelector('output').textContent=detail(j)+' · '+series.map(([name,p])=>name+' '+p[j][1].toFixed(2)+' dB').join(' · ')
+ }
+ svg.onpointermove=svg.onpointerdown=ev=>show((ev.clientX-svg.getBoundingClientRect().left)*820/svg.clientWidth)
+ show(x(id==='e'?8:id==='c'?6.95:4))
+}
+plot('e',['recording','hammer21','joint21'].map(n=>[n,data.e1.filter(r=>r.Source===n).map(r=>[r.Rank,r.Bell])]),'Peak rank',i=>'Rank '+(i+1))
+plot('c',['ForceDB','Bell'].map(n=>[n,data.contact.map(r=>[r.DurationMS,r[n]])]),'Contact duration (ms)',i=>data.contact[i].DurationMS.toFixed(2)+' ms · stiffness '+data.contact[i].Stiffness.toFixed(2))
+const rank=document.getElementById('rank'),band=document.getElementById('band')
+for(let r=36;r<=42;r++)rank.add(new Option(r,r))
+rank.value='41'
+function update(){
+ plot('f',['recording','joint21','previous'].map(n=>[n,data.f1.filter(r=>r.Rank===+rank.value&&r.Source===n).map(r=>[r.StartMS/1000,(r[band.value]??r.Partial[+band.value])-r.Low])]),'Window start (s)',i=>((i+2)/10).toFixed(1)+' s')
+}
+rank.onchange=band.onchange=update
+update()
+</script></html>

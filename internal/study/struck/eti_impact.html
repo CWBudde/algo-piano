@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads · Hammer contact</title>
+<style>
+*{box-sizing:border-box}body{max-width:780px;margin:4vh auto;padding:0 16px;background:#131e24;color:#edf2f4;font:16px/1.5 system-ui}
+small,output{color:#8ce4c5}h1{margin:0 0 16px;font-weight:550;letter-spacing:-.04em}
+div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button{padding:9px 13px;border-radius:7px;background:#273a45;border:1px solid #536a74;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true],#play{background:#8ce4c5;color:#14282b}
+form{margin:16px 0;background:#1c2b33;border-radius:12px;padding:14px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+label{display:grid;grid-template-columns:32% 1fr 72px;align-items:center;gap:10px;padding:9px 0}
+progress,input{width:100%;min-width:0;accent-color:#8ce4c5}
+output{text-align:right;font-variant-numeric:tabular-nums}p{color:#bdcdd2;font-size:14px}
+input[type=checkbox]{width:18px;height:18px}label.check{display:flex}
+button:disabled,fieldset:disabled{opacity:.55}
+</style>
+<small>ETI ROADS MK II &nbsp; / &nbsp; PHYSICAL MODEL STUDY</small>
+<h1>Hammer contact</h1>
+<div><select id="note" aria-label="Key"><option value="28">E1</option><option value="29" selected>F1</option><option value="45">A2</option></select>
+<select id="reference" aria-label="Strike rank"><option value="8">Rank 8</option><option value="23">Rank 23</option><option value="41" selected>Rank 41</option></select>
+<button id="play" disabled>Play loop</button><small id="status" role="status"></small></div>
+<progress max="6" value="0" aria-label="Playback position"></progress>
+<div id="choices"><button>1 · Recording</button><button>2 · Previous</button><button>3 · Stiffness</button><button>4 · Compression</button><button>5 · Area</button><button>6 · Combined</button><button>7 · Velocity</button><button>8 · Edited</button></div>
+<p>Press 1–8 to switch at the same instant. Compare the previous tine fit with a new stiffness, a new compression curve or a growing contact area. Combined fits all three. Velocity also varies stiffness with strike speed.</p>
+<small id="stats"></small>
+<form><fieldset disabled><div><strong>Physical model</strong><button type="button" id="reset">Reset</button></div>
+<section id="sliders"></section>
+</fieldset></form>
+<p>Edits start from Velocity. Stiffness scales the original hammer force at a reference indentation. Exponent shapes the compression curve. Half-width is a fraction of tine length at that indentation. Contact values are simulated. Opening levels are matched with peak protection.</p>
+<script>
+const $=s=>document.querySelector(s),ctx=new AudioContext(),master=ctx.createGain()
+master.gain.value=.45
+master.connect(ctx.destination)
+let version=0,timer,mode=3,buffers=[],voices=[],start=0
+const fits=IMPACT_FIELDS
+const specs=[
+ ['Stiffness','Stiffness',.25,16,.0001,1,'×'],
+ ['Exponent','Exponent',1,1.9,.0001,1.5,''],
+ ['Width','Half-width',0,.18,.001,0,'%']
+]
+for(const [id,name,min,max,step,value] of specs){
+ const l=document.createElement('label')
+ l.innerHTML=name+'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><output></output>'
+ $('#sliders').append(l)
+ $('#'+id).oninput=edit
+}
+
+function referenceParams(){
+ return new URLSearchParams({key:$('#note').value,rank:$('#reference').value})
+}
+function params(reset){
+ const p=referenceParams()
+ for(const [id,,,,,value,unit] of specs){
+  const s=$('#'+id)
+  if(reset)s.value=fits[$('#note').value][$('#reference').value][id]
+  s.nextSibling.value=(unit==='%'?Math.round(s.value*100):s.value)+unit
+  p.set(id,s.value)
+ }
+ return p
+}
+const buttons=[...document.querySelectorAll('#choices button')]
+function select(i,when=ctx.currentTime){
+ mode=i
+ $('#stats').textContent=buffers[i]?.contact||'Recording · no contact measurement'
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+ voices.forEach((v,j)=>{
+  v.g.gain.cancelScheduledValues(ctx.currentTime)
+  v.g.gain.setTargetAtTime(+(i===j),when,.009)
+ })
+}
+function source(i,when){
+ const s=ctx.createBufferSource(),g=ctx.createGain()
+ s.buffer=buffers[i];s.loop=true;s.connect(g).connect(master)
+ g.gain.value=0
+ s.start(when,Math.max(0,when-start)%6)
+ return {s,g}
+}
+function stop(){
+ voices.forEach(v=>v.s.stop());voices=[]
+ $('#play').textContent='Play loop'
+}
+$('#play').onclick=async()=>{
+ if(voices.length)return stop()
+ await ctx.resume()
+ if(voices.length||$('#play').disabled)return
+ start=ctx.currentTime+.04
+ voices=buffers.map((_,i)=>source(i,start))
+ select(mode);$('#play').textContent='Stop'
+}
+async function audio(url){
+ const r=await fetch(url)
+ if(!r.ok)throw Error('Audio unavailable')
+ const buf=await ctx.decodeAudioData(await r.arrayBuffer())
+ buf.contact=r.headers.get('X-Contact')
+ return buf
+}
+function replaceEdit(b){
+ buffers[7]=b
+ let when=ctx.currentTime
+ if(voices.length){
+  const old=voices[7]
+  when=Math.max(start,when+.012)
+  voices[7]=source(7,when)
+  old.g.gain.setTargetAtTime(0,when,.009)
+  old.s.stop(when+.1)
+ }
+ select(7,when)
+ $('#status').textContent='Ready'
+}
+function edit(){
+ const p=params(false),v=++version
+ clearTimeout(timer)
+ $('#status').textContent='Rendering…'
+ timer=setTimeout(async()=>{
+  try{
+   const b=await audio('/tone?'+p)
+   if(v===version)replaceEdit(b)
+  }catch(e){if(v===version)$('#status').textContent=e.message}
+ },90)
+}
+async function load(){
+ stop();clearTimeout(timer)
+ const v=++version,p=referenceParams()
+ params(true)
+ $('#play').disabled=$('fieldset').disabled=true
+ $('#status').textContent='Loading…'
+ try{
+  const data=await Promise.all(['reference','original','stiffness','compression','area','both','velocity'].map(name=>audio('/'+name+'?'+p)))
+  if(v!==version)return
+  buffers=[...data,data[6]]
+  select(6)
+  $('#status').textContent='Ready'
+  $('#play').disabled=$('fieldset').disabled=false
+ }catch(e){if(v===version)$('#status').textContent=e.message}
+}
+$('#reset').onclick=()=>{++version;clearTimeout(timer);params(true);replaceEdit(buffers[6])}
+$('#reference').onchange=$('#note').onchange=load
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+document.onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[1-8]$/.test(e.key))select(+e.key-1)}
+setInterval(()=>{$('progress').value=voices.length?Math.max(0,ctx.currentTime-start)%6:0},40)
+load()
+</script></html>
