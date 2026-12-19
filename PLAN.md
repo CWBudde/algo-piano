@@ -450,6 +450,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       21.5% of wire work in the bridge on mf and ff neighbors, but
       shifts tuning and increases whole-note error by 17.5% against
       the disconnected control. Retain the isolated calibration.
+- [x] [Recalibrate tuning and damping with the reactive bridge connected](docs/experiments/d7-refit.md).
+      Whole-note error improves in 36 of 42 held predictions against
+      the frozen bridge but remains 9.99% above isolation on average.
+      The pitch correction helps. The shared damper still shortens
+      sustain, especially on loud D♭7. Leave playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
