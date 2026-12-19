@@ -181,6 +181,17 @@ that window. The two sides had nearly opposite phase relationships
 on those keys and similar ones on G♯3. Treat each group as linked
 until we can separate pickup mixing from mechanical coupling.
 
+The [three-stage simulation](../../scripts/struck-study/README.md#where-do-the-companion-phases-appear-in-the-simulation)
+traced 244 original voltage pairs back to flux linkage. None met
+the same detection criteria in tip displacement. On B♭3, choosing
+the recurring voltage peak moved the center by one fundamental
+and changed the measured separation from 0.4° to 179.5° on the
+same motion. The existing pickup can produce both patterns.
+Frequency agreement remains poor. Only 7 of 88 ETI pairs matched
+the original output and 3 matched the retuned output. Identify
+which line represents the mechanical motion before changing
+the pickup or adding modes.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

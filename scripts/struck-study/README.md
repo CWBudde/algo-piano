@@ -6339,3 +6339,100 @@ no reason to add an independent mechanical pole for each companion.
 Keep the model unchanged. A useful next test would compare these
 two-sided phase patterns before and after the existing pickup on
 identical simulated motion.
+
+### Where do the companion phases appear in the simulation?
+
+Trace both existing assemblies through the same 143 strikes as the
+[ETI phase check](#do-the-eti-companions-track-fundamental-phase).
+Reproduce the existing SI calibration on its usual panel and keep
+the strike settings, losses, geometry and pickup fixed throughout.
+These are diagnostics across ranks 30–42, including training ranks.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpStage'
+HARP_STAGES=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpStages$' -v
+```
+
+With the same private inputs and decoder as above, collect three
+signals from each coupled trajectory at four substeps per sample.
+
+1. Total vertical tip displacement in meters, including feedback.
+2. Flux linkage in weber-turns, subtracting its value at rest.
+   Evaluate the axial field at the actual tip and fundamental
+   displacements before averaging substeps.
+3. Jack voltage after the circuit, wiring polarity and modeled 35 Hz
+   high-pass filter.
+
+The probe reproduces the normal voltage samples exactly in the
+synthetic test at both four and eight substeps. A second test
+recovers equal and opposed side phases under gain and polarity changes.
+
+Use the same peak gates, opening RMS per signal and two disjoint
+120 ms windows. First select the recurring peak on displacement,
+then look for it within 8 Hz in flux and voltage. Repeat using
+the recurring voltage peak as the reference, as in the direct
+recordings. Match both frequencies within 8 Hz when tracing a pair
+between stages or comparing the simulated output to ETI at the same
+rank. The latter comparison searches the voltage at the recorded
+center regardless of the model's preferred peak.
+
+For strikes with both sides, subtract the lower pair's closure from
+the upper pair's closure. The result is
+`φ(upper) + φ(lower) − 2φ(center)` modulo 360°. H1 phase and any
+overall polarity cancel. Report the median absolute wrapped angle.
+This distinguishes a common rotation of both closures from a change
+in their separation.
+
+**Where pairs first qualify.** Each side counts as a pair with its
+center. The same strike can contribute two pairs. The two selection
+methods examine the same trajectories and must not be added together.
+
+| Assembly | Center selected from | Voltage pairs | Also in tip | Also in flux | Still in voltage at 120–240 ms |
+|---|---|---:|---:|---:|---:|
+| Original | Tip | 230 | 0 | 230 | 230 |
+| Original | Voltage | 244 | 0 | 244 | 235 |
+| Retuned | Tip | 218 | 0 | 210 | 218 |
+| Retuned | Voltage | 218 | 0 | 210 | 218 |
+
+The pickup already produces linked companions. The absolute closures
+rotate through differentiation, loading, wiring and filtering. For
+two-sided groups measurable in flux and voltage, the per-key median
+change in their separation was just 0.09–0.12°. Eight retuned voltage
+pairs missed the flux gates. Each signal has its own RMS and noise
+floor, so a failed gate cannot locate the origin of those pairs.
+
+**Which line is the center?** Each cell gives the median center
+frequency in Hz and median separation on two-sided detections.
+The original assembly gives a very different answer on identical
+motion when the voltage selects the peak. The recording supplies
+only the voltage view.
+
+| Key | ETI | Original, tip selects | Original, voltage selects | Retuned, voltage selects |
+|---|---:|---:|---:|---:|
+| G♯3 | 3996.1 / 13.2° | 3983.8 / 0.1° | 3834.5 / 177.5° | 3985.7 / 0.1° |
+| B♭3 | 4494.7 / 172.0° | 4482.0 / 0.4° | 4248.7 / 179.5° | No pair |
+| C♯4 | 5216.5 / 173.4° | 5163.6 / 0.4° | 4953.9 / 179.7° | 5152.2 / 0.2° |
+
+For example, the original B♭3 voltage selects a peak 233.3 Hz
+below the tip-selected line, almost exactly one fundamental. Its
+two closures are +72.5° and −106.9°, while ETI gives −108.9° and
++79.5°. The separation looks similar even though the order and
+frequencies differ. The retuned B♭3 target near 4419 Hz is close to
+H19 and the harmonic mask limits what can be resolved there.
+
+**Agreement with ETI.** Only 7 of the 88 recorded pairs matched both
+frequencies in the original voltage (one on G3 and six on D4).
+The retuned voltage matched three, all on G♯3. Neither matched a
+pair on B♭3 or C♯4. Just 20 of the 88 recorded pairs qualified
+in the second window. The much higher persistence of the simulated
+pairs is consistent with the earlier level discrepancy. These counts
+alone cannot distinguish slower decay from a louder initial signal.
+
+**Decision.** The current pickup can give both phase patterns.
+The striking difference between keys may partly reflect which
+member of a frequency family is visible. The DI recordings cannot
+identify a mechanical carrier from phase separation alone. Keep the
+model unchanged. A useful next test would track the whole family
+across ranks and time, including lines two fundamentals away, to
+check which carrier assignment predicts the other lines and their
+signed closures.

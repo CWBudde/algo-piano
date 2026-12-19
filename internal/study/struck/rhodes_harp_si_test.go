@@ -218,8 +218,7 @@ func TestLowHarpSI(t *testing.T) {
 	evaluateSI(t, held, chosen, read)
 }
 
-func siPanel(t *testing.T, root string, openingOnly bool) ([]siTarget, []siTarget, func(lowStrike) []float64) {
-	params, _ := circuitParams(root)
+func siCalibration(t *testing.T, root string) ([]lowStrike, coupledFit, func(lowStrike) []float64) {
 	var panel []lowStrike
 	for _, s := range strikePanel(true) {
 		if s.Key < 64 && s.Rank >= 30 {
@@ -234,7 +233,12 @@ func siPanel(t *testing.T, root string, openingOnly bool) ([]siTarget, []siTarge
 	for _, f := range frames {
 		raw = append(raw, f...)
 	}
-	fit := calibrateCoupled(t, root, panel, raw)
+	return panel, calibrateCoupled(t, root, panel, raw), read
+}
+
+func siPanel(t *testing.T, root string, openingOnly bool) ([]siTarget, []siTarget, func(lowStrike) []float64) {
+	params, _ := circuitParams(root)
+	panel, fit, read := siCalibration(t, root)
 	var train, held []siTarget
 	for _, s := range panel {
 		a := siTargetFor(s, fit, params)
