@@ -255,6 +255,9 @@ func (g group) meteredPorts(wave bool, strength, width, fs float64, meters *[3]w
 		if n > 1 {
 			s.hz *= math.Exp2(g.offset(j) / 1200)
 		}
+		if ratio := g.wires.tension[j]; ratio != 0 {
+			s = retension(s, ratio)
+		}
 		if wave {
 			b.wires[j] = s.meteredGuidePort(mass, width, g.damping, fs, meter)
 		} else {

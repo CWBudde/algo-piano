@@ -44,6 +44,17 @@ func main() {
 	resonance := flag.Bool("bridge-resonance", false, "fit a shared resonant mode along the Steinway bridge")
 	jointLoss := flag.Bool("joint-loss", false, "jointly identify string damping and resonant bridge on Steinway")
 	bb4 := flag.Bool("bb4-contact", false, "isolate the corrected Steinway B-flat 4 calibration changes")
+	d7Spatial := flag.String("d7-spatial", "", "fit spatial bridge shapes using d7-pair.csv")
+	d7Pair := flag.String("d7-pair", "", "compare one and two shared resonances using d7-unison.csv")
+	d7Energy := flag.String("d7-energy", "", "audit bridge energy flow and output cancellation from d7-unison.csv")
+	d7Unison := flag.String("d7-unison", "", "fit D7 wire tensions and directional projections jointly from d7-complexity.csv")
+	d7Complexity := flag.String("d7-complexity", "", "fit polarizations with a D7 complexity penalty using d7-tension.csv")
+	d7Direction := flag.String("d7-direction", "", "fit independent bridge and radiation projections from d7-tension.csv training parameters")
+	d7Tension := flag.String("d7-tension", "", "fit individual D7 wire tensions using the previous d7-polar.csv training parameters")
+	d7Polar := flag.String("d7-polar", "", "fit two polarizations per string using the previous d7-joint.csv training parameters")
+	d7Joint := flag.Bool("d7-joint", false, "jointly fit the reactive bridge, string tuning and damping on Steinway B")
+	d7Refit := flag.Bool("d7-refit", false, "recalibrate tuning and damping with the reactive Steinway B bridge")
+	d7Reactive := flag.Bool("d7-reactive", false, "trace a shared mass-spring-damper on the Steinway B panel")
 	d7Bridge := flag.Bool("d7-bridge", false, "trace sympathetic D7 bridge coupling on the Steinway B panel")
 	contactMechanisms := flag.Bool("contact-mechanisms", false, "trace Steinway mechanical attack, unison spacing and bass mass scale")
 	contactGeometry := flag.Bool("contact-geometry", false, "trace Steinway joint-reference contact and geometry sensitivities")
@@ -80,7 +91,7 @@ func main() {
 	}
 	traces := 0
 	trace := ""
-	for name, on := range map[string]bool{"treble": *treble, "unison": *unison, "symmetric": *symmetric, "interaction": *interaction, "tuned-bridge": *tunedBridge, "bridge-range": *bridgeRange, "bridge-validation": *bridgeValidation, "beats": *beats, "beats-validation": *beatValidation, "impedance": *impedance, "bridge-resonance": *resonance, "joint-loss": *jointLoss, "g6-contact": *g6Contact, "g6-speed": *g6Speed, "g6-felt": *g6Felt, "g6-mass": *g6Mass, "g6-axis": *g6Axis, "beat-profile": *pulse, "beat-envelope": *envelope, "shared-poles": *poles, "g6-component": *component, "mic-fir": *micFIR, "mic-radiation": *radiation, "g6-wires": *wires, "g6-gap-wires": *gapWires, "g6-mechanics": *mechanics, "g6-joint": *g6Joint, "g6-radiation": *g6Radiation, "hammer-feedback": *feedback, "restrike": *restrike, "restrike-energy": *energy, "contact-audit": *audit, "bb4-contact": *bb4, "contact-joint": *contactJoint, "contact-stereo": *contactStereo, "contact-both": *contactBoth, "contact-geometry": *contactGeometry, "contact-mechanisms": *contactMechanisms, "d7-bridge": *d7Bridge} {
+	for name, on := range map[string]bool{"treble": *treble, "unison": *unison, "symmetric": *symmetric, "interaction": *interaction, "tuned-bridge": *tunedBridge, "bridge-range": *bridgeRange, "bridge-validation": *bridgeValidation, "beats": *beats, "beats-validation": *beatValidation, "impedance": *impedance, "bridge-resonance": *resonance, "joint-loss": *jointLoss, "g6-contact": *g6Contact, "g6-speed": *g6Speed, "g6-felt": *g6Felt, "g6-mass": *g6Mass, "g6-axis": *g6Axis, "beat-profile": *pulse, "beat-envelope": *envelope, "shared-poles": *poles, "g6-component": *component, "mic-fir": *micFIR, "mic-radiation": *radiation, "g6-wires": *wires, "g6-gap-wires": *gapWires, "g6-mechanics": *mechanics, "g6-joint": *g6Joint, "g6-radiation": *g6Radiation, "hammer-feedback": *feedback, "restrike": *restrike, "restrike-energy": *energy, "contact-audit": *audit, "bb4-contact": *bb4, "contact-joint": *contactJoint, "contact-stereo": *contactStereo, "contact-both": *contactBoth, "contact-geometry": *contactGeometry, "contact-mechanisms": *contactMechanisms, "d7-bridge": *d7Bridge, "d7-reactive": *d7Reactive, "d7-refit": *d7Refit, "d7-joint": *d7Joint, "d7-polar": *d7Polar != "", "d7-tension": *d7Tension != "", "d7-direction": *d7Direction != "", "d7-complexity": *d7Complexity != "", "d7-unison": *d7Unison != "", "d7-energy": *d7Energy != "", "d7-pair": *d7Pair != "", "d7-spatial": *d7Spatial != ""} {
 		if on {
 			traces++
 			trace = name
@@ -91,11 +102,28 @@ func main() {
 		if *contactValidation {
 			selected = contactValidationKeys
 		}
-		runSteinway(*steinway, flag.Arg(0), trace, selected)
+		seedPath := *d7Polar
+		switch trace {
+		case "d7-tension":
+			seedPath = *d7Tension
+		case "d7-spatial":
+			seedPath = *d7Spatial
+		case "d7-pair":
+			seedPath = *d7Pair
+		case "d7-energy":
+			seedPath = *d7Energy
+		case "d7-unison":
+			seedPath = *d7Unison
+		case "d7-complexity":
+			seedPath = *d7Complexity
+		case "d7-direction":
+			seedPath = *d7Direction
+		}
+		runSteinway(*steinway, flag.Arg(0), trace, selected, seedPath)
 		return
 	}
 	if flag.NArg() != 1 || modes > 1 || *steinway != "" || traces > 0 || *contactValidation {
-		fmt.Fprintln(os.Stderr, "usage: prediction [-treble | -unison | -symmetric | -interaction | -tuned-bridge | -bridge-range | -bridge-validation | -beats | -beats-validation | -impedance | -bridge-resonance | -joint-loss | -g6-contact | -g6-speed | -g6-felt | -g6-mass | -g6-axis | -beat-profile | -beat-envelope | -shared-poles | -g6-component | -mic-fir | -mic-radiation | -g6-wires | -g6-gap-wires | -g6-mechanics | -g6-joint | -g6-radiation | -hammer-feedback | -restrike | -restrike-energy | -contact-audit | -bb4-contact | -contact-joint | -contact-stereo | -contact-both | -contact-geometry | -contact-mechanisms | -d7-bridge] [-contact-validation] -steinway AIFF_DIR [CENTRAL_CACHE]")
+		fmt.Fprintln(os.Stderr, "usage: prediction [-treble | -unison | -symmetric | -interaction | -tuned-bridge | -bridge-range | -bridge-validation | -beats | -beats-validation | -impedance | -bridge-resonance | -joint-loss | -g6-contact | -g6-speed | -g6-felt | -g6-mass | -g6-axis | -beat-profile | -beat-envelope | -shared-poles | -g6-component | -mic-fir | -mic-radiation | -g6-wires | -g6-gap-wires | -g6-mechanics | -g6-joint | -g6-radiation | -hammer-feedback | -restrike | -restrike-energy | -contact-audit | -bb4-contact | -contact-joint | -contact-stereo | -contact-both | -contact-geometry | -contact-mechanisms | -d7-bridge | -d7-reactive | -d7-refit | -d7-joint | -d7-polar JOINT_CSV | -d7-tension POLAR_CSV | -d7-direction TENSION_CSV | -d7-complexity TENSION_CSV | -d7-unison COMPLEXITY_CSV | -d7-energy UNISON_CSV | -d7-pair UNISON_CSV | -d7-spatial PAIR_CSV] [-contact-validation] -steinway AIFF_DIR [CENTRAL_CACHE]")
 		fmt.Fprintln(os.Stderr, "       prediction [-stages | -shared DIR | -identify | -joint | -compare | -excitation | -bass | -independent META_DIR | -combined META_DIR | -moderator META_DIR | -spatial META_DIR | -matched-meta META_DIR] /path/to/raw.npy")
 		os.Exit(2)
 	}

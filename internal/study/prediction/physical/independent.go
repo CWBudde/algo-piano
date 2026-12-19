@@ -44,9 +44,12 @@ type Objective func(int, []float64) (float64, float64)
 
 // Refinement configures the calibration and optional physical strip.
 type Refinement struct {
+	PolarSeed        map[int]StringSeed
 	Recheck          bool                                  // revisit joint mechanical choices with the final board fixed
 	TraceFit         func(stage string, fit []JointResult) // post-selection only
 	TraceGeometry    func(GeometryProbe)
+	SympatheticMode  string
+	BridgeTraining   map[[2]int]BridgeBands
 	TraceSympathetic func(SympatheticProbe)
 	Mechanisms       *MechanismStudy
 	TraceEnergy      func(EnergyProbe)
@@ -128,7 +131,7 @@ func Independent(keys []TrainingKey, target int, arms []Refinement) ([][]JointRe
 			reportFit(cfg.Name, panel, b, target, cfg.TraceFit)
 		}
 		if cfg.TraceSympathetic != nil {
-			traceSympathetic(panel, b, target, cfg.TraceSympathetic)
+			traceSympathetic(panel, b, target, cfg)
 		}
 		if cfg.Mechanisms != nil {
 			for _, k := range panel {

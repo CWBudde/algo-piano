@@ -1,0 +1,77 @@
+package main
+
+import (
+	"encoding/csv"
+	"os"
+	"strconv"
+
+	"github.com/cwbudde/algo-piano/internal/study/kit"
+	"github.com/cwbudde/algo-piano/internal/study/prediction/physical"
+)
+
+// Reuse only mechanics from training rows of the matching joint fold.
+func readD7Seed(path string, held int, mode string) map[int]physical.StringSeed {
+	f := kit.Must(os.Open(path))
+	defer func() { kit.Check(f.Close()) }()
+	rows := kit.Must(csv.NewReader(f).ReadAll())
+	kit.Assert(len(rows) > 1, "missing D7 training rows")
+	stage := 3.
+	switch mode {
+	case "d7-energy", "d7-pair":
+		stage = 5
+	case "d7-unison":
+		stage = 9
+	case "d7-tension":
+		stage = 2
+	}
+	col := map[string]int{}
+	for j, k := range rows[0] {
+		col[k] = j
+	}
+	out := map[int]physical.StringSeed{}
+	pairs := map[int]physical.ReactiveProbe{}
+	for _, row := range rows[1:] {
+		field := func(name string) float64 {
+			i, ok := col[name]
+			kit.Assert(ok, "missing D7 column %s", name)
+			return kit.Must(strconv.ParseFloat(row[i], 64))
+		}
+		if field("Held") != float64(held) || field("Velocity") == float64(held) {
+			continue
+		}
+		k := int(field("Key"))
+		if mode == "d7-spatial" && field("Stage") == 5 {
+			r := physical.ReactiveProbe{Trial: int(field("Trial")), Frequency: field("Frequency"), Mass: field("Mass"), Q: field("Q")}
+			r.Second.Mass, r.Second.Frequency, r.Second.Q = field("Mass2"), field("Frequency2"), field("Q2")
+			prev, ok := pairs[k]
+			kit.Assert(!ok || prev == r, "inconsistent D7 pair for key %d", k)
+			pairs[k] = r
+		}
+		if field("Stage") != stage {
+			continue
+		}
+		seed := physical.StringSeed{Shift: field("ShiftCents"), Scale: field("DampingScale"), Hz: field("StringHz"),
+			Bridge: physical.ReactiveProbe{Trial: int(field("Trial")), Frequency: field("Frequency"), Mass: field("Mass"), Q: field("Q")}}
+		if mode == "d7-direction" || mode == "d7-complexity" || mode == "d7-unison" || mode == "d7-energy" || mode == "d7-pair" || mode == "d7-spatial" {
+			seed.Tensions = [3]float64{field("Tension1"), field("Tension2"), field("Tension3")}
+		}
+		if mode == "d7-tension" || mode == "d7-direction" || mode == "d7-complexity" || mode == "d7-unison" || mode == "d7-energy" || mode == "d7-pair" || mode == "d7-spatial" {
+			seed.Axis = physical.DualAxisProbe{Ratio: field("Ratio"), AxisCents: field("AxisCents")}
+		}
+		if mode == "d7-unison" || mode == "d7-energy" || mode == "d7-pair" || mode == "d7-spatial" {
+			seed.Direction = physical.DirectionProbe{BridgeRatio: field("BridgeRatio"), RadiationRatio: field("RadiationRatio")}
+		}
+		prev, ok := out[k]
+		kit.Assert(!ok || prev == seed, "inconsistent D7 training mechanics for key %d", k)
+		out[k] = seed
+	}
+	if mode == "d7-spatial" {
+		for k, seed := range out {
+			r, ok := pairs[k]
+			kit.Assert(ok && r == pairs[98] && r.Second.Mass > 0, "missing or inconsistent shared D7 pair for key %d", k)
+			seed.Pair = r
+			out[k] = seed
+		}
+	}
+	return out
+}
