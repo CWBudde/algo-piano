@@ -116,7 +116,8 @@ const { existsSync, readFileSync } = require('node:fs');
         for(const sound of ['harpsi-french','harpsi-english-normal','harpsi-english-lute','harpsi-italian-stop1','harpsi-unk','pianet','cp80','wurlitzer','steinway']){
             await select('piano-sound',sound);
             const harp = sound.startsWith('harpsi');
-            assert.equal(await p.textContent('#string-model option[value=dwg]'),harp?'Resonator Hybrid':'DWG');
+            if (sound==='harpsi-french') assert.equal(await p.inputValue('#string-model'),'dwg');
+            assert.equal(await p.textContent('#string-model option[value=dwg]'),harp?'Resonator Hybrid · Combined':'DWG');
             assert.equal(await p.isDisabled('#string-model option[value=compact]'), false);
             for(const model of ['modal','dwg','compact']){
                 await select('string-model',model);

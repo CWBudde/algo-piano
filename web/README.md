@@ -59,7 +59,11 @@ Both use fitted adaptations of Greg Sullivan’s E-Pianos credited below.
 Pianet T has no sustain pedal. The five **Harpsichords** use Modal, DWG
 Hybrid and Spectral fits of the [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). They use a
-fixed pluck level and release when the key is lifted.
+fixed pluck level and release when the key is lifted. Entering the harpsichord
+group selects **Resonator Hybrid · Combined**. Switching within the group preserves
+a manual model choice. The lowest root in each bank combines the treble-optimized
+strike with a separately fitted sustain, crossfading from 350 to 500 ms.
+The keyboard still covers C3–B5 at its widest.
 
 Choose **Sound → Wurlitzer EP203W** for Modal or Spectral. If DWG is
 selected, the demo switches to Modal. Modal blends four velocity layers

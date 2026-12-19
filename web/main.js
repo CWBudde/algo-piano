@@ -1,6 +1,6 @@
 // Main thread JavaScript - loads WASM and drives audio rendering
 
-import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, publicHybrids, studyBank } from './study.js?v=mk2-4';
+import { addStudySounds, available, cancelStudy, harpsichord, partialLimit, prepareStudy, publicHybrids, studyBank } from './study.js?v=mk2-5';
 import { createBanks } from './banks.js?v=3';
 import { createDynamics } from './dynamics.js?v=7';
 import { createDemo } from './demo.js?v=groove-1';
@@ -354,7 +354,7 @@ function setStringModel(next, sound = pianoSound) {
         option.disabled = !available(option.value,sound,studyEnabled,hybridSounds);
         if (option.value === 'dwg-hybrid') option.hidden = option.disabled;
     }
-    select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'Resonator Hybrid' : 'DWG';
+    select.querySelector('[value="dwg"]').textContent = harpsichord(sound) ? 'Resonator Hybrid · Combined' : 'DWG';
     document.getElementById('dynamics').hidden = harpsichord(sound);
     for (const id of ['sustain-pedal','damper-toggle','sustain-level']) {
         document.getElementById(id).disabled = harpsichord(sound) || sound === 'pianet';
@@ -853,7 +853,8 @@ function attachKeyboardListeners() {
         cancelStudy();
         const sound = soundSelect.value;
         const restore = event.target === soundSelect && electricVoices[pianoSound] && !electricVoices[sound];
-        const requested = restore ? acousticModel : stringModelSelect.value;
+        const enteringHarp = event.target === soundSelect && harpsichord(sound) && !harpsichord(pianoSound);
+        const requested = enteringHarp ? 'dwg' : restore ? acousticModel : stringModelSelect.value;
         const model = available(requested,sound,studyEnabled,hybridSounds) ? requested : 'modal';
         stringModelSelect.value = model;
         const title = soundSelect.selectedOptions[0].textContent;

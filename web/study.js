@@ -49,7 +49,7 @@ export function prepareStudy(model,sound,progress) {
     const key = model+'-'+sound;
     if (recent.has(key)) return Promise.resolve(recent.get(key));
     return new Promise((resolve,reject) => {
-        const worker = new Worker(new URL('./study-worker.js?v=keys-1',import.meta.url));
+        const worker = new Worker(new URL('./study-worker.js?v=keys-2',import.meta.url));
         const stop = () => { worker.terminate(); cancel = undefined; };
         cancel = () => { stop(); reject(new DOMException('Selection changed','AbortError')); };
         worker.onerror = event => { stop(); reject(Error(event.message)); };

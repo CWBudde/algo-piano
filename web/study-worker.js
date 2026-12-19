@@ -1,8 +1,9 @@
 // Classic worker so the same Go runtime can be used here and on the page.
 self.onmessage = async ({data:{model,sound}}) => {
     try {
-        const {renderBank} = await import('./study-render.js');
-        const res = await fetch('study/'+model+'-'+sound+'.bank');
+        const {renderBank} = await import('./study-render.js?v=2');
+        const version = model === 'dwg' && sound.startsWith('harpsi-') ? '?v=combined' : '';
+        const res = await fetch('study/'+model+'-'+sound+'.bank'+version);
         if (!res.ok) throw Error('Study bank HTTP '+res.status);
         const bank = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
         if (bank.model !== model || bank.sound !== sound) throw Error('Study bank mismatch');

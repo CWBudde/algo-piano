@@ -120,7 +120,21 @@ function normalize(y) {
 export function synth(row, loop) {
     const y = new Float64Array(row.n);
     if (row.mod2) modal(y,row.mod2);
-    else if (row.delay) hybrid(y,row);
+    else if (row.delay) {
+        const s = row.sustain;
+        if (!s) hybrid(y,row);
+        else {
+            // The second fit has its own phase origin at the start of the fade.
+            hybrid(y.subarray(0,s.start+s.fade),row);
+            const tail = new Float64Array(y.length-s.start);
+            hybrid(tail,s);
+            for (let i = 0; i < tail.length; i++) {
+                const mix = i < s.fade ? .5-.5*Math.cos(Math.PI*i/s.fade) : 1;
+                const j = s.start+i;
+                y[j] += mix*(s.scale*tail[i]-y[j]);
+            }
+        }
+    }
     else {
         if (row.loop) y.set(loop(row));
         else {

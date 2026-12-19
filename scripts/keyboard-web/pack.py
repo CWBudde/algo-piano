@@ -1,4 +1,4 @@
-"""Pack only the private fitted notes required by the 36-key web keyboard."""
+"""Pack the fitted notes required by the web keyboard."""
 from pathlib import Path
 import base64, json, os, gzip, sys, struct
 import numpy as np
@@ -9,7 +9,7 @@ sys.path.insert(0, str(root))
 from demo import banks, releases, keyoff, rel, near, read, rms
 from action import pedal
 
-out = root/'keyboard-web'/'banks'
+out = Path(os.environ.get('KEYS_BANK_OUTPUT', root/'keyboard-web'/'banks'))
 out.mkdir(parents=True, exist_ok=True)
 sounds = ['cp80','pianet','wurlitzer','harpsi-french','harpsi-english-normal',
           'harpsi-english-lute','harpsi-italian-stop1','harpsi-unk']
@@ -31,13 +31,24 @@ def modal(s, p, k, v, n):
         result['attack'] = pcm(read('cpattack/'+p.name+'144')[:6144])
     return result
 
+def feedback(row):
+    poles = np.frombuffer(bytes.fromhex(row['coeff']),'<f4').reshape(-1,4)
+    return dict(delay=row['D'], count=row['count'], poles=poles.tolist())
+
 def wave(s, p, k, v, n):
+    if s.startswith('harpsi-'):
+        pair = dwg_bank['rows'][p.name]
+        assert pair['strike']['samples'] == n
+        strike = read(root/'research/harp26/treble/selected'/p.name)
+        result = dict(**feedback(pair['strike']), attack=pcm(strike[:6144]))
+        if pair['sustain']:
+            assert pair['sustain']['samples'] == n
+            # The sustain was fitted relative to the opening 200 ms RMS.
+            result['sustain'] = dict(**feedback(pair['sustain']), scale=rms(strike[:9600]),
+                                     start=dwg_bank['start'], fade=dwg_bank['fade'])
+        return result
     row = dwg_bank[p.name]
     assert row['samples'] == n
-    if s.startswith('harpsi-'):
-        poles = np.frombuffer(bytes.fromhex(row['coeff']),'<f4').reshape(-1,4)
-        return dict(delay=row['D'], count=row['count'], poles=poles.tolist(),
-                    attack=pcm(read('research/dwg/selected/'+p.name)[:6144]))
     level = row['quarter_db']
     a = read('dwg/'+p.name+'.play')[:6144]
     # The worker applies level correction after the transient.
@@ -60,8 +71,11 @@ def compact_path(sound):
     setting = json.loads(Path('banks',sound+'.json').read_text())['m']
     return Path('banks',sound+setting+'.bin.gz')
 
+combined_only = '--combined-only' in sys.argv
 for s in sounds:
     harp = s.startswith('harpsi-')
+    if combined_only and not harp:
+        continue
     keys = range(48,84)
     velocities = sorted({v for k,v in banks[s]})
     roots = sorted({near(s,n,v) for n in keys for v in velocities})
@@ -73,19 +87,19 @@ for s in sounds:
     if s in ('cp80','wurlitzer'):
         for down in (False,True):
             actions[int(down)] = pcm(pedal(s,down,int(down)))
-    if s != 'wurlitzer':
+    if not combined_only and s != 'wurlitzer':
         compact_actions = {n:pcm(keyoff(s,n,'compact')) for n in keys} if harp else actions
         payload = base64.b64encode(compact_path(s).read_bytes()).decode()
         write_bank('compact',s,[],compact_actions,compact=payload)
     if '--compact-only' in sys.argv:
         continue
-    directory = 'research/dwg/' if harp else 'dwg/'
-    suffix = '.32.gz' if harp else '.dwg.json.gz'
+    directory = 'research/harp26/decay26/' if harp else 'dwg/'
+    suffix = '.json.gz' if harp else '.dwg.json.gz'
     dwg_bank = json.loads(gzip.decompress(Path(directory+s+suffix).read_bytes()))
     if not harp:
         modal_bank = json.loads(gzip.decompress(Path('banks/'+s+'.modal.json.gz').read_bytes()))
     for model,encode in [('modal',modal), ('dwg',wave)]:
-        if s == 'wurlitzer' and model == 'modal':
+        if (combined_only or s == 'wurlitzer') and model == 'modal':
             continue
         rows = []
         for k,v in roots:

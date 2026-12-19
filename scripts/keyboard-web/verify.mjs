@@ -33,7 +33,9 @@ for (const name of readdirSync(dir+'/banks').filter(n=>n.endsWith('.bank'))) {
     let max = 0;
     for (const row of rows) {
         const f = sound+'-'+row.key+'-'+row.velocity+'.raw';
-        const expected = sound.startsWith('harpsi-') ? 'research/'+model+'/selected/'+f :
+        const expected = sound.startsWith('harpsi-') && model==='dwg' ?
+            'research/harp26/'+(row.sustain?'decay26/joint':'treble/selected')+'/'+f :
+            sound.startsWith('harpsi-') ? 'research/'+model+'/selected/'+f :
             model==='dwg' ? 'dwg/'+f+'.play' : (sound==='cp80'?'cpattack/':'fit/')+f+'144';
         const b = readFileSync(root+'/'+expected);
         const a = new Float32Array(b.buffer,b.byteOffset,row.n);
