@@ -275,11 +275,15 @@ func seedWaveguide(folder, recordings string, key int, zone *kit.Object) {
 
 // Steps are the commands of the study.
 var Steps = map[string]func(args []string){
-	"dwg":      fitWaveguide,
-	"evaluate": evaluate,
-	"fit":      fitRhodes,
-	"metals":   fitMetals,
-	"report":   report,
-	"rhodes":   playRhodes,
-	"verify":   verify,
+	"dwg":         fitWaveguide,
+	"evaluate":    evaluate,
+	"fit":         fitRhodes,
+	"gap":         gapStudy,
+	"check-gap":   checkGap,
+	"gap-profile": gapProfile,
+	"gap-cases":   gapCases,
+	"metals":      fitMetals,
+	"report":      report,
+	"rhodes":      playRhodes,
+	"verify":      verify,
 }

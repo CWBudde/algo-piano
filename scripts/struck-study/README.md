@@ -187,3 +187,101 @@ below 12 kHz was 4.84% over two seconds and 8.51% over the first two
 4096-sample frames. Mean absolute level error at 1–2 seconds relative
 to the first 200 ms was 0.087 dB. These metrics use the DWG solver's
 windows and normalization and are separate from the Modal study above.
+
+## Test modal decay between measured keys
+
+The offline `struck gap` command predicts a hidden strike using two endpoint
+fits. For each endpoint supply its MIDI key, measured fundamental in Hz,
+zero-based layer and JSON array of poles from `modal.Fit` (Hz, Rate, X, Y).
+Use the same strike strength at both ends. The target key must be strictly
+between them. For example, from the repository root with an external study
+directory in `$study` and an unused output path:
+
+```sh
+go build -o "$study/studies" ./cmd/studies
+"$study/studies" struck gap 60 261.63 0 "$study/lower.json" \
+    64 329.63 0 "$study/upper.json" 62 "$study/pair.npy"
+```
+
+The two rows are five seconds each of 48 kHz mono float64 samples, normalized
+to the interpolated opening RMS. Allow headroom before listening. Row 0 mixes
+phase-aligned harmonic groups at the target pitch. Row 1 preserves the first
+200 ms, then changes damping without resetting oscillator state. Within each
+harmonic, the strongest mode at 200 ms defines the decay rate, provided its
+amplitude exceeds 1% of the opening RMS at each endpoint. Both groups scale
+their rates to match the linearly interpolated dominant rate while preserving
+ratios within the group. Unmatched groups keep their rates.
+
+For the experimental adaptive rule, insert `adaptive` immediately after
+`gap`. Row 1 then applies only increases in damping. The correction for
+each contributing root is zero through six semitones of transposition and
+ramps linearly to full strength at 18. The weight also includes the smaller
+of the two dominant modes' fractions of their harmonic group's summed
+squared amplitudes at 200 ms. This reduces the correction where several
+poles compete. These distances are study heuristics. Neither rule affects
+the playback engine.
+
+### Compare with recorded strikes
+
+The commands below use the same Go binary. They refuse to overwrite output
+files. Run from the directory containing the study data. All paths in
+manifests resolve from the working directory. Supply onset-aligned 48 kHz
+mono little-endian float32 raw files at least 200 ms long. Endpoint audio
+may be the fitted render. Verify the fundamental is within half a semitone
+of equal temperament. The reference must be the hidden original recording.
+Exclude all takes and layers of a hidden key from the endpoint fits.
+
+Prepare a catalog with one row per strike. The group is the reporting label.
+Within a group, assign a separate series to each instrument, velocity and
+test window. Use one policy throughout each series.
+
+- `neighbors` hides each interior key in turn and uses the next recorded
+  key on either side.
+- `bounds` hides all interior keys together and uses the extreme keys.
+
+A series needs at least three distinct keys. Repeated takes of a hidden key
+are scored separately. The first listed take supplies an endpoint.
+
+```csv
+group,series,policy,key,audio,layer,json,reference
+example,mf,neighbors,60,60.fit,0,60.json,60.raw
+example,mf,neighbors,62,62.fit,0,62.json,62.raw
+example,mf,neighbors,64,64.fit,0,64.json,64.raw
+```
+
+```sh
+"$study/studies" struck gap-cases catalog.csv cases.csv
+"$study/studies" struck check-gap cases.csv results.csv
+```
+
+Existing case manifests can go straight to `check-gap`. Use this exact header.
+
+```csv
+group,lo,lo_audio,lo_layer,lo_json,hi,hi_audio,hi_layer,hi_json,target,reference
+example,60,60.fit,0,60.json,64,64.fit,0,64.json,62,62.raw
+```
+
+Only the endpoints provide tuning and model parameters. Predictions are
+rendered in memory. The command checks equal opening samples, prints group
+medians and writes three rows per case (`original`, `damped`, `adaptive`).
+Each signal is normalized by its first 200 ms RMS. Spectral error is the
+relative magnitude STFT error below 12 kHz over up to five seconds (4096
+samples per Hann window, half overlap). Attack uses the first 100 ms and
+512-sample windows. Envelope error is mean absolute dB difference in 100 ms
+bins where the reference exceeds −40 dB. The two duration columns give the
+end of the last bin at or above −40 dB. A duration at the final full bin
+can indicate a truncated decay. Overlapping gaps reuse targets, so report
+the number of comparisons separately from the number of unique recordings.
+
+### Inspect a gap with no reference recordings
+
+```sh
+"$study/studies" struck gap-profile 60 60.fit 0 60.json 64 64.fit 0 64.json profile.csv
+```
+
+Each endpoint takes the same four fields as in the generated case manifest.
+The profile includes the fitted roots and all three methods for every
+interior key. It reports tuning in cents from equal temperament, relative
+RMS levels for the 100 ms ending at each of the first four seconds, the
+4.5–5 second tail level and the −40 dB duration. Use this to spot jumps.
+Only a comparison with independent recordings tests prediction accuracy.
