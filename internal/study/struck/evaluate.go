@@ -1,8 +1,7 @@
 package struck
 
 import (
-	"bytes"
-	"encoding/binary"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"math"
@@ -13,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cwbudde/algo-piano/internal/lab/fit/modal"
+	"github.com/cwbudde/algo-piano/internal/lab/performance"
 	"github.com/cwbudde/algo-piano/internal/study/kit"
 )
 
@@ -63,16 +64,14 @@ func strikeAt(poles []pole, velocity, bark, boost float64) []complex128 {
 }
 
 // renderPoles plays ten seconds per layer with the given amplitudes.
-func renderPoles(root string, poles []pole, layers [][]complex128) [][]float64 {
+func renderPoles(poles []pole, layers [][]complex128) [][]float64 {
 	list := kit.Map(kit.Range(0, len(poles)), func(i int) *kit.Object {
 		return poles[i].source.With("X", kit.Map(layers, func(z []complex128) float64 { return real(z[i]) }),
 			"Y", kit.Map(layers, func(z []complex128) float64 { return imag(z[i]) }))
 	})
-	raw := kit.Output(kit.Encode(kit.NewObject("Poles", list), true), filepath.Join(root, "render"))
-	x := make([]float64, len(raw)/8)
-	kit.Check(binary.Read(bytes.NewReader(raw), binary.LittleEndian, x))
-	kit.Assert(len(x) == len(layers)*10*sr, "unexpected length of the render")
-	return kit.Map(kit.Range(0, len(layers)), func(i int) []float64 { return x[i*10*sr:][:10*sr] })
+	var bank []modal.Pole
+	kit.Check(json.Unmarshal(kit.Encode(list, true), &bank))
+	return kit.Map(kit.Range(0, len(layers)), func(i int) []float64 { return performance.RenderLayer(bank, i, 10*sr) })
 }
 
 func renderFit(root, name string, key, count int) [][]float64 {
@@ -87,7 +86,7 @@ func renderFit(root, name string, key, count int) [][]float64 {
 			layers = append(layers, kit.Map(poles, func(p pole) complex128 { return complex(p.X[i], p.Y[i]) }))
 		}
 	}
-	return renderPoles(root, poles, layers)
+	return renderPoles(poles, layers)
 }
 
 func db(v float64) float64 { return kit.DB20(max(v, 1e-10)) }
@@ -129,16 +128,11 @@ func clip(x []float64) []byte {
 	return kit.EncodeWAV(kit.PCM16(kit.Scaled(x, 32767)), sr, 1)
 }
 
-func buildRenderer(root string) {
-	program(nil, "go", "build", "-o", filepath.Join(root, "render"), "./scripts/struck-study")
-}
-
 // evaluate measures fitted strikes. It predicts Rhodes layers 2 and 4 from 1, 3
 // and 5.
 func evaluate(args []string) {
 	kit.Args(args, 1, -1, "struck evaluate DIR [NAME...]")
 	root := workspace(args[0])
-	buildRenderer(root)
 	names := args[1:]
 	if len(names) == 0 {
 		names = []string{"rhodes", "train", "hard", "soft", "bells", "glock"}
@@ -227,7 +221,7 @@ func playRhodes(args []string) {
 	kit.Assert(slices.Contains([]int{45, 55, 65}, key) && slices.Contains(counts, *modes) && velocity >= 1 && velocity <= 127 &&
 		*bark >= 0 && *bark <= 1 && math.Abs(*boost) <= 24, "Use velocity 1–127, bark 0–1 and bark-db between -24 and 24")
 	poles := readPoles(root, "train", key, *modes)
-	x := renderPoles(root, poles, [][]complex128{strikeAt(poles, float64(velocity), *bark, *boost)})[0]
+	x := renderPoles(poles, [][]complex128{strikeAt(poles, float64(velocity), *bark, *boost)})[0]
 	// The reader may stop early.
 	_, _ = os.Stdout.Write(clip(kit.Scaled(x, min(.12/kit.RMS(x[:opening]), .95/kit.Peak(x)))))
 }

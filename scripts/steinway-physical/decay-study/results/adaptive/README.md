@@ -81,7 +81,7 @@ go build -o "$D/studies" ./cmd/studies
 for step in cpu-overlay live-native batch-overlay; do
   "$D/studies" decay "$step" "$D"
 done
-go run "$S/adaptive.go"
+"$D/studies" decay adaptive "$D"
 GOEXPERIMENT=simd go test -c -tags asm -overlay="$D/batch.json" -o "$D/adapt.test" ./piano
 "$D/adapt.test" -test.run '^TestAdaptiveResonance$' -test.v
 "$D/adapt.test" -test.run '^TestMatchedLive$' -test.v > "$D/matched.log"

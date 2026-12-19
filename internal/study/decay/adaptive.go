@@ -1,22 +1,19 @@
-//go:build ignore
-
-// Run on a fresh batch-overlay directory. Only the scratch sources change.
-package main
+package decay
 
 import (
-	_ "embed"
 	"os"
 	"path/filepath"
 
 	"github.com/cwbudde/algo-piano/internal/study/kit"
 )
 
-//go:embed adaptive_test.go.in
-var checks string
-
-func main() {
-	d := os.Getenv("D")
-	kit.Assert(filepath.IsAbs(d) && kit.Exists(filepath.Join(d, "batch.json")), "set D to a freshly generated batch overlay")
+// adaptive edits a fresh batch-overlay directory. Only the scratch sources
+// change.
+func adaptive(args []string) {
+	kit.Args(args, 1, 1, "decay adaptive DIR")
+	d := args[0]
+	kit.Assert(filepath.IsAbs(d) && kit.Exists(filepath.Join(d, "batch.json")), "expected the absolute path of a freshly generated batch overlay")
+	checks := string(kit.Must(os.ReadFile(here("adaptive_test.go.in"))))
 	// In this isolated overlay the existing cheap slot runs adaptive processing.
 	// Keep a fixed proxy for the matched comparison.
 	edit := func(file string, pairs ...string) {

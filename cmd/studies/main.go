@@ -20,20 +20,22 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/mx100a"
 	"github.com/cwbudde/algo-piano/internal/study/physical"
 	"github.com/cwbudde/algo-piano/internal/study/pnc"
+	"github.com/cwbudde/algo-piano/internal/study/strikecheck"
 	"github.com/cwbudde/algo-piano/internal/study/struck"
 )
 
 var studies = map[string]map[string]func(args []string){
-	"overlay":  kit.OverlaySteps,
-	"bridge":   bridge.Steps,
-	"c4":       c4.Steps,
-	"compact":  compactbank.Steps,
-	"struck":   struck.Steps,
-	"decay":    decay.Steps,
-	"global":   globalfit.Steps,
-	"mx100a":   mx100a.Steps,
-	"pnc":      pnc.Steps,
-	"physical": physical.Steps,
+	"overlay":     kit.OverlaySteps,
+	"bridge":      bridge.Steps,
+	"c4":          c4.Steps,
+	"compact":     compactbank.Steps,
+	"struck":      struck.Steps,
+	"decay":       decay.Steps,
+	"global":      globalfit.Steps,
+	"mx100a":      mx100a.Steps,
+	"pnc":         pnc.Steps,
+	"physical":    physical.Steps,
+	"strikecheck": strikecheck.Steps,
 }
 
 func main() {

@@ -196,6 +196,7 @@ func couplingReport(args []string) {
 
 // Steps are the commands of this study.
 var Steps = map[string]func(args []string){
+	"adaptive":         adaptive,
 	"axis":             studyAxis,
 	"batch-checks":     batchChecks,
 	"batch-overlay":    batchOverlay,

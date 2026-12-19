@@ -1,6 +1,6 @@
 # Meta Upright C4 diagnosis
 
-Run `go run ./internal/study/strikecheck LISTEN_DIR` on the existing private
+Run `go run ./cmd/studies strikecheck compare LISTEN_DIR` on the existing private
 shared soundboard comparison. The command reads mono 48 kHz PCM16 clips named
 `MIDI-VELOCITY-source.wav` and `MIDI-VELOCITY-STAGE-SOLVER.wav`. Keep clips local.
 The analysis uses six pilot keys and four nominal velocities, no reserved keys.

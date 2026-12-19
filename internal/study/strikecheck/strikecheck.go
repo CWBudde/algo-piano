@@ -1,11 +1,10 @@
-// Command strikecheck diagnoses existing Meta Upright comparison clips.
-package main
+// Package strikecheck diagnoses existing Meta Upright comparison clips.
+package strikecheck
 
 import (
 	"fmt"
 	"math"
 	"math/cmplx"
-	"os"
 	"path/filepath"
 
 	"github.com/cwbudde/algo-piano/internal/study/globalfit"
@@ -100,16 +99,20 @@ func stablePair(z []complex128) (pole, pole, bool) {
 	return a, b, ok
 }
 
-func read(key, v int, name string) []float64 {
-	x := kit.ReadPCM(filepath.Join(os.Args[1], fmt.Sprintf("%d-%d-%s.wav", key, v, name)))
+func read(dir string, key, v int, name string) []float64 {
+	x := kit.ReadPCM(filepath.Join(dir, fmt.Sprintf("%d-%d-%s.wav", key, v, name)))
 	kit.Assert(len(x) == 2*rate && kit.RMS(x[:9600]) > 0, "invalid clip")
 	return kit.Scaled(x, 1/kit.RMS(x[:9600]))
 }
 
-func main() {
-	kit.Assert(len(os.Args) == 2, "usage: strikecheck LISTEN_DIR")
+// Steps are the commands of the study.
+var Steps = map[string]func(args []string){"compare": compareClips}
+
+func compareClips(args []string) {
+	kit.Args(args, 1, 1, "strikecheck compare LISTEN_DIR")
+	dir := args[0]
 	for _, v := range []int{32, 56, 80, 127} {
-		spectra := func(name string) [][]float64 { return globalfit.FrameSpectra(read(60, v, name)[:rate]) }
+		spectra := func(name string) [][]float64 { return globalfit.FrameSpectra(read(dir, 60, v, name)[:rate]) }
 		r := spectra("source")
 		for _, model := range []string{"modal", "dwg"} {
 			a, b := spectra("bridge-"+model), spectra("board-"+model)
@@ -129,7 +132,7 @@ func main() {
 	for _, key := range []int{33, 39, 40, 60, 70, 88} {
 		for _, v := range []int{32, 56, 80, 127} {
 			for _, name := range []string{"source", "hammer-modal", "hammer-dwg"} {
-				x := read(key, v, name)
+				x := read(dir, key, v, name)
 				for h := 1; h <= 4; h++ {
 					hz := 440 * math.Exp2(float64(key-69)/12) * float64(h)
 					z := track(x, hz)
