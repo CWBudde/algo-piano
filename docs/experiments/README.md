@@ -1,0 +1,82 @@
+# Keyboard modelling experiments
+
+The central question is whether recordings can calibrate one playable
+mechanical model that predicts strikes it has never heard. The strongest
+evidence comes from withholding entire dynamics. Listening tests, fitted
+recording scores and runtime measurements answer different questions.
+
+## Find a result
+
+| Question | Experiments and evidence |
+|---|---|
+| Can a physical hammer and strings predict new velocities? | [Meta Upright](meta-upright.md) compares five baselines, contact, radiation, damping, regularization and the bass transition. |
+| Why does a treble note swell and fade repeatedly? | [Steinway B](steinway.md) traces microphone cancellation, wire tuning, contact gaps, bridge feedback and beating. |
+| How much does string motion change the strike? | [Hammer feedback](hammer-feedback.md) isolates displacement and velocity in both solvers at two integration rates. |
+| Does the hammer respond differently to a ringing string? | [Repeated strikes](restrike.md) compares continuous contact with overlapping isolated notes across timing and dynamics. |
+| Can a hammer rebound faster than it arrived? | [Repeat energy balance](restrike-energy.md) tracks string return, contact errors and damping at three sample rates. |
+| Did the contact corrections remove artificial energy? | [Reciprocal hammer contact](contact-balance.md) replays the same 15,552 simulations and compares held recording scores. |
+| Does recalibration improve the corrected solvers? | [Steinway contact refit](contact-refit.md) compares held-out dynamics, individual keys and repeat energy with frozen settings. |
+| Why did loud B♭4 get worse? | [B♭4 contact diagnosis](bb4-contact.md) separates detuning, damping, bridge coupling and stiffness on both solvers. |
+| Does revisiting string mechanics or fitting both microphones improve prediction? | [Joint mechanics and stereo-aware fitting](contact-experiments.md) compares two independent experiments across six keys and three dynamics. |
+| Do the improvements combine and carry over to fresh keys? | [Steinway validation](contact-validation.md) compares four fitting methods on the original six keys and six more from E1 to D7. |
+| Why is soft D7 difficult, and does changing the hammer or string geometry help? | [Soft D7 and geometry](contact-geometry.md) measures the low attack, unison beating and sensitivity to twelve changes across twelve keys. |
+| Can force radiation, detuning or bass inertia explain the soft-strike errors? | [Three physical follow-ups](contact-mechanisms.md) compare independent changes against the joint reference and check D7 in both microphones. |
+| What produces the two D7 peaks? | [D7 resonance analysis](d7-modes.md) checks other keys, stereo radiation, the second partial and decay forecasts. |
+| Why did soft G6 get worse? | [Soft G6](soft-g6.md) separates quiet-frame sensitivity from mistimed beating. |
+| Can hammer geometry explain the swell? | [G6 contact](g6-contact.md) compares wire forces and held-out predictions with shared tuning and damping. |
+| Does hammer speed explain the gap limit? | [G6 speed sweep](g6-speed.md) tests nine curves on the same held-out strike. |
+| Does felt hysteresis explain the gap limit? | [G6 felt](g6-felt.md) separates elastic curvature, rate loss and felt memory. |
+| Can hammer mass and stiffness explain the gap limit? | [G6 mass and stiffness](g6-mass.md) compares contact duration, impulse and soft predictions. |
+| Can two string polarizations explain the soft swell? | [G6 polarization](g6-axis.md) tests bridge exchange, damping and radiation in both solvers. |
+| Does scoring beats predict another velocity? | [Beat fitting](beat-profile.md) separates string mechanics from hammer clearance across seven keys and all three dynamics. |
+| Does matching every rise and fall help? | [Full envelope](beat-envelope.md) compares three fits with a fixed hammer and checks dip timing on held-out strikes. |
+| Can three shared modes predict later beating? | [Shared frequencies and decay rates](shared-poles.md) tests how much the first 200 ms reveal about the rest of the strike. |
+| Why does a G6 component disappear in the mono fit? | [G6 microphone comparison](g6-component.md) tracks 1575.5 Hz across channels, dynamics and time windows. |
+| Can short microphone filters explain the recording? | [Shared stereo convolution](mic-fir.md) tests four lengths on withheld keys and dynamics and measures the G6 swell. |
+| Can two soundboard signals recover missing motion? | [Two radiation outputs](mic-radiation.md) compares mean and differential bridge motion through 10 ms stereo filters. |
+| Can the three strings explain the velocity dependence of G6? | [Individual wire motion](g6-wires.md) measures phase, decay and bridge exchange, then bounds the possible change in swell. |
+| Does staggered hammer contact restore the G6 swell? | [Hammer gaps and wire motion](g6-gap-wires.md) tests the three velocity changes with one fixed mix. |
+| Would more coupling or a 1575.5 Hz wire help? | [G6 bridge and tuning profiles](g6-mechanics.md) compare physical transfer, spectral error and how well the wires can explain each microphone. |
+| Can joint tuning and hammer alignment predict a new strike? | [G6 joint fit](g6-joint.md) tests all three velocities with and without microphone guidance. |
+| Can the two string directions radiate differently at the bridge? | [G6 polarization and radiation](g6-radiation.md) compares a constant mix with an existing board resonance and checks the best achievable swell across the grid. |
+| How much decay belongs to the string and how much to the bridge? | [Joint identification](joint-loss.md) compares a fixed bridge with alternating loss and bridge updates. |
+| How did the playable acoustic models evolve? | [Acoustic fits and dynamics](acoustic-fits.md) covers optimization, chords, measured velocities, decay, runtime and storage. |
+| What transferred to other instruments? | [Electric pianos, bells and harpsichords](instruments.md) covers bark, missing pitches, attack, overtones, releases, pedal and playback. |
+
+## Comparing evidence
+
+1. **Reconstruction** compares a fitted strike with the recording used to
+   fit it. It measures representation capacity.
+2. **Velocity prediction** removes a dynamic from training. An interior
+   dynamic tests interpolation. A missing extreme tests extrapolation.
+   The physical predictor computes a new strike at the requested hammer speed.
+3. **Pitch prediction** removes notes. Several keys can share endpoints,
+   so counts of predictions can exceed independent recordings.
+4. **Listening** includes key balance, articulation and transposition.
+   Changing gain, room, keyboard range or the selected passage can alter
+   the judgement. CPU and storage numbers apply only to their stated paths.
+
+For the physical studies, spectral error is a ratio. Zero is exact and
+values can exceed one. The fitted instrument reports often use percentages.
+Compare methods within the same panel, window, level normalization and
+solver budget. A low spectral error can coexist with missing beating or
+incorrect loudness. A fitted parameter is a hypothesis about the instrument.
+The same take appears in multiple exploratory studies.
+
+## Reproduce the studies
+
+Each chapter links the original protocols and score tables. Commands use
+the repository root. Keep source recordings, generated comparisons and
+temporary data outside the checkout. The private listening studies are
+summarized where their original tools or source data are local only.
+This collection includes no recordings or fitted banks.
+
+```sh
+go test ./internal/study/prediction/...
+go vet ./internal/study/prediction/...
+go test -race ./internal/study/prediction/...
+```
+
+See the [research roadmap](../../PLAN.md), [solver implementation notes](../../internal/study/prediction/physical/README.md)
+and [playback guide](../../web/README.md). Experimental selections concern
+the next comparison. They do not change shipping presets.

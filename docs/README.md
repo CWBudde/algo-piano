@@ -1,10 +1,9 @@
 # Algo Piano today
 
-All three models now sound recognizably like a piano in playing tests.
-A more useful question is how closely each one captures a particular
-instrument as you change touch, move between registers and play chords.
-The [triad study](chords.md) found that even a convincing isolated note
-can be too loud or too quiet next to its neighbors.
+See the [experiment index](experiments/README.md) for fitted banks,
+physical prediction studies, failed hypotheses and reproduction commands.
+The [latest damping and bridge comparison](experiments/joint-loss.md)
+asks whether the same recordings can identify both loss mechanisms.
 
 ## Compare the instruments
 
@@ -16,12 +15,13 @@ and switch the sound.
 
 | Model | How it makes a note | What to listen for |
 |---|---|---|
-| Compact | Up to 12 oscillators follow fitted envelopes, with noise bands for the remaining sound. | Compare the attack and the fading treble on a held note. |
+| Spectral (Compact) | Oscillators follow fitted envelopes, with noise bands for the remaining sound. | Compare the attack and the fading treble on a held note. |
 | Modal | Up to 144 damped resonances per key reproduce measured frequencies and decay rates. | Hold a chord and listen for changes in the balance of its partials as they fade. |
 | DWG | Three digital waveguide loops per key model vibrating strings with frequency-dependent loss and dispersion. | Listen to the initial strike and the beating between slightly detuned strings. |
+| Resonator Hybrid | Feedback bins, residual modes and a fitted strike with optional separate sustain. | Compare the attack and changes in late overtones across velocities. |
 
-Each model plays **Steinway B, Yamaha C5, Yamaha C3, Kawai Grand and Meta
-Upright**. The recordings supplied the fitting targets. All three engines
+The acoustic studies cover **Steinway B, Yamaha C5, Yamaha C3, Kawai Grand and Meta
+Upright**. The recordings supplied the fitting targets. The acoustic engines
 synthesize the notes during playback. The banks cover three strike levels
 at MIDI velocities 32, 80 and 127. Some source libraries have gaps, so
 neighboring recordings supply some pitches.
