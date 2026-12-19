@@ -445,6 +445,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       setting the bridge dissipates about 85% of wire work and the six
       observed components do not emerge. All 900 energy checks passed.
       Keep the shared resistive load out of playback.
+- [x] [Test a bridge with mass, stiffness and damping](docs/experiments/d7-reactive.md).
+      All 5,490 strikes passed energy checks. The joint fit dissipates
+      21.5% of wire work in the bridge on mf and ff neighbors, but
+      shifts tuning and increases whole-note error by 17.5% against
+      the disconnected control. Retain the isolated calibration.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including

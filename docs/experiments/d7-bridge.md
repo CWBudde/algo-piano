@@ -95,10 +95,9 @@ different peak balances in the two microphones.
 
 The prominent fast component in the coupled simulations decays at
 about 38 per second, compared with 5.7–10.4 per second for the six
-components estimated from the recordings. A useful next test would
-separate energy exchange from dissipation using a passive bridge with
-mass and compliance. Both the struck-note decay and sympathetic
-response should constrain that test. The present result leaves
+components estimated from the recordings. The [reactive bridge follow-up](d7-reactive.md)
+separates energy exchange from dissipation using mass and compliance
+and checks the decay of both the struck note and D7. The present result leaves
 polarization and frequency-dependent radiation unresolved.
 
 ## How the bridge works

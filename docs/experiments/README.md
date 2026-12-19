@@ -23,6 +23,7 @@ recording scores and runtime measurements answer different questions.
 | Can force radiation, detuning or bass inertia explain the soft-strike errors? | [Three physical follow-ups](contact-mechanisms.md) compare independent changes against the joint reference and check D7 in both microphones. |
 | What produces the two D7 peaks? | [D7 resonance analysis](d7-modes.md) checks other keys, stereo radiation, the second partial and decay forecasts. |
 | Can neighboring keys excite D7 through the bridge? | [Passive sympathetic coupling](d7-bridge.md) measures the unstruck group, losses and the effect on the struck strings in both solvers. |
+| Can the bridge give energy back and preserve sustain? | [Reactive bridge](d7-reactive.md) compares stored energy, damping, tuning and sympathetic transfer on the same seven keys. |
 | Why did soft G6 get worse? | [Soft G6](soft-g6.md) separates quiet-frame sensitivity from mistimed beating. |
 | Can hammer geometry explain the swell? | [G6 contact](g6-contact.md) compares wire forces and held-out predictions with shared tuning and damping. |
 | Does hammer speed explain the gap limit? | [G6 speed sweep](g6-speed.md) tests nine curves on the same held-out strike. |

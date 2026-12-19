@@ -27,24 +27,32 @@ def spectrum(x):
     return abs(np.fft.rfft(x[:19200]*np.hanning(19200)[:, None], n=480000, axis=0))[:34000]**2
 
 
-def features(x):
+def features(x, main_decay=False):
     p = spectrum(x)
     band = p[BAND].sum(axis=1)
     peak = p[12000:].sum(axis=1).max()
-    later = spectrum(x[19200:])[BAND].sum()
-    return {"Level": 10*np.log10(band.max()/peak),
-            "Peak": 2351+band.argmax()/10,
-            "Decay": 10*np.log10(later/band.sum())}, np.sqrt(band/band.sum()), p
+    late = spectrum(x[19200:])
+    later = late[BAND].sum()
+    result = {"Level": 10*np.log10(band.max()/peak),
+              "Peak": 2351+band.argmax()/10,
+              "Decay": 10*np.log10(later/band.sum())}
+    if main_decay:
+        # Keep the 100 Hz band fixed around the opening peak for both windows.
+        center = 12000+p[12000:].sum(axis=1).argmax()
+        window = slice(center-500, center+501)
+        result["MainDecay"] = 10*np.log10(late[window].sum()/p[window].sum())
+        result["MainHz"] = center/10
+    return result, np.sqrt(band/band.sum()), p
 
 
-def recordings(directory):
+def recordings(directory, main_decay=False):
     archive = json.loads((ROOT/"d7-modes.json").read_text())["inputs"]
     refs, bands = {}, {}
     for k, v in product(KEYS, VEL):
         path = directory/f"Piano.{VEL[v]}.{KEYS[k]}.aiff"
         start = treble_start(treble_audio(path, filtered=True))
         x = treble_audio(path, filtered=False)[start:]
-        f, shape, p = features(x)
+        f, shape, p = features(x, main_decay)
         if path.name in archive:
             old = archive[path.name]
             assert hashlib.sha256(path.read_bytes()).hexdigest() == old["sha256"]
@@ -57,49 +65,53 @@ def recordings(directory):
     return refs, bands
 
 
-def reduce_stream(work, refs):
+def reduce_stream(work, refs, parameter="Coupling"):
     lines = (work/"log").read_text().splitlines()
     assert lines[0] == (ROOT/"contact-refit.log.txt").read_text().splitlines()[0]
     assert len(lines) == 4 and {int(line.split()[0]) for line in lines[1:]} == set(VEL)
-    baseline = {}
     with (work/"runs.jsonl").open() as stream:
-        for line in stream:
-            row = json.loads(line)
-            k, v = row["Key"], row["Velocity"]
-            x = np.frombuffer(base64.b64decode(row.pop("Data"), validate=True), "<f8").reshape(2, 48000).T
-            assert np.isfinite(x).all()
-            ref, shape = refs[k, v]
-            pred, y, p = features(x[:, :1])
-            idx = row["Held"], k, v, row["Solver"]
-            main = p[12000:].max()
-            if row["Coupling"] == 0:
-                baseline[idx] = main
-            row["MainChange"] = 10*np.log10(main/baseline[idx])
-            row.update({"Src"+name: val for name, val in ref.items()})
-            row.update(pred)
-            row["Shape"] = np.linalg.norm(shape-y)
-            # Retain only the complex narrow band in memory for the
-            # pooled receiver analysis. No waveform goes in the archive.
-            receiver = None
-            if k != 98 and v == row["Held"]:
-                if row["Coupling"] == 0:
-                    assert not x[:, 1].any()
-                else:
-                    receiver = baseband(x, CENTER)
-                    assert np.linalg.norm(receiver[:, 1]) > 0
-            yield row, receiver
+        yield from reduce_lines(stream, refs, parameter)
 
 
-def expected():
-    for held, k, v, solver, rate in product(VEL, KEYS, VEL, SOLVERS, RATES):
-        if held == v or (v != 32 and k != 98):
+def reduce_lines(stream, refs, parameter):
+    baseline = {}
+    for line in stream:
+        row = json.loads(line)
+        k, v = row["Key"], row["Velocity"]
+        x = np.frombuffer(base64.b64decode(row.pop("Data"), validate=True), "<f8").reshape(2, 48000).T
+        assert np.isfinite(x).all()
+        ref, shape = refs[k, v]
+        pred, y, p = features(x[:, :1], parameter != "Coupling")
+        idx = row["Held"], k, v, row["Solver"]
+        main = p[12000:].max()
+        if row[parameter] == 0:
+            baseline[idx] = main
+        row["MainChange"] = 10*np.log10(main/baseline[idx])
+        row.update({"Src"+name: val for name, val in ref.items()})
+        row.update(pred)
+        row["Shape"] = np.linalg.norm(shape-y)
+        # Retain only the complex narrow band in memory for the
+        # pooled receiver analysis. No waveform goes in the archive.
+        receiver = None
+        if k != 98 and v == row["Held"]:
+            if row[parameter] == 0:
+                assert not x[:, 1].any()
+            else:
+                receiver = baseband(x, CENTER)
+                assert np.linalg.norm(receiver[:, 1]) > 0
+        yield row, receiver
+
+
+def expected(rates=RATES, full=False):
+    for held, k, v, solver, rate in product(VEL, KEYS, VEL, SOLVERS, rates):
+        if full or held == v or (v != 32 and k != 98):
             yield held, k, v, solver, rate
 
 
-def check(rows):
+def check(rows, rates=RATES, parameter="Coupling", full=False):
     data = {}
     for r in rows:
-        t = int(r["Held"]), int(r["Key"]), int(r["Velocity"]), r["Solver"], float(r["Coupling"])
+        t = int(r["Held"]), int(r["Key"]), int(r["Velocity"]), r["Solver"], float(r[parameter])
         assert t not in data
         x = {name: float(value) for name, value in r.items() if name != "Solver"}
         assert np.isfinite(list(x.values())).all()
@@ -109,7 +121,7 @@ def check(rows):
         assert (x["ReceiverEnergy"] > 0) == (t[1] == 98 or t[4] > 0)
         assert (x["Mono"] > 0 and x["Power"] > 0) == (t[0] == t[2])
         data[t] = x
-    assert set(data) == set(expected())
+    assert set(data) == set(expected(rates, full))
     return data
 
 
@@ -127,19 +139,35 @@ def residue(y, order):
     return np.linalg.norm(singular[order:])/np.linalg.norm(singular)
 
 
-def receiver_modes(data, traces, recorded):
+def receiver_modes(data, traces, recorded, rates=RATES, parameter="Coupling"):
     result = []
-    for held, solver, rate in product(VEL, SOLVERS, RATES[1:]):
+    for held, solver, rate in product(VEL, SOLVERS, rates[1:]):
         ids = [(held, k, held, solver, rate) for k in OTHERS]
         # Normalize separately so a loud struck key cannot dominate.
         y = stack({i: traces[i][:, 1:] for i in ids}, ids)
         total = stack({i: traces[i][:, :1] for i in ids}, ids)
         mono = stack(recorded, [(k, held) for k in OTHERS])
-        n = int(data[ids[0]]["Wires"])
+        strike = data[ids[0]]
+        n = int(strike["Wires"])
+        if strike.get("Ratio", 0) > 0:
+            n *= 2
         z = poles(y, n)
         row = dict(Held=held, Solver=solver, Coupling=rate, Order=n,
                    Residual=residue(y, n), TotalResidual=residue(total, n),
                    RecordedMonoResidual=residue(mono, n))
+        if parameter != "Coupling":
+            row[parameter] = row.pop("Coupling")
+            row["ExtraResidual"] = residue(total, n+1)
+            row["RecordedExtraResidual"] = residue(mono, n+1)
+        if "Ratio" in strike:
+            # A requested model order does not establish that the modes
+            # carry appreciable signal. Check the summed output separately.
+            for label, signal in (("Model", total), ("Recording", mono)):
+                singular = np.linalg.svd(windows(signal, 64), compute_uv=False)
+                for order in (3, 5, 6):
+                    row[f"{label}Tail{order}"] = np.linalg.norm(singular[order:])/np.linalg.norm(singular)
+                row[f"{label}Sixth"] = singular[5]/singular[0]
+            row["MaxShiftHz"] = abs(frequencies(poles(y, n, 48))-frequencies(z)).max()
         for i, (f, loss) in enumerate(zip(frequencies(z), -z.real), 1):
             row[f"Hz{i}"] = f
             row[f"Decay{i}"] = loss
