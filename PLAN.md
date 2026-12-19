@@ -470,6 +470,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       with ff held out. The recorded group spans 26.7 Hz across both.
       Whole-note error rises 0.50% against the two-axis control.
       Keep the isolated reference and leave playback unchanged.
+- [x] [Separate directional bridge coupling and radiation](docs/experiments/d7-direction.md).
+      Coupling alone improves held whole-note error by 1.50% against
+      the tension fit and strengthens the weaker D7 components at mf.
+      At ff the fit retains the previous coupling. Error across the
+      panel remains 5.50% above isolation. Keep playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
