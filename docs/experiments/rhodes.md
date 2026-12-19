@@ -96,6 +96,19 @@ still falls short on all eight usable lowest-octave keys. Keep the pitch
 and damping questions separate until independent motion measurements
 can test the pickup assumptions.
 
+**Air drag and suspension loss affect different parts of the decay.**
+[Quadratic drag](../../scripts/struck-study/README.md#can-nonlinear-air-drag-account-for-the-faster-decay-of-hard-strikes)
+gave the right direction on all 29 clear rank-32/41 pairs. At unit
+drag coefficient it accounted for 0.39 dB of the 0.59 dB median extra
+attenuation in the lowest octave, but only 0.39 of 1.56 dB in the
+third. The tine dominated the tonebar's aerodynamic contribution.
+
+In the [independent suspension check](../../scripts/struck-study/README.md#is-the-rotational-suspension-loss-too-large),
+omitting rotational loss while retaining stiffness reduced median
+linear-decay error around E3–D♯4 from 4.39 to 0.62 dB under a
+quadratic drag law. The improvement persisted with the original
+energy law. Every lowest-octave key got worse.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

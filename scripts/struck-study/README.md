@@ -5400,3 +5400,132 @@ single-axis field inversion. It leaves nonlinear hysteresis, other
 geometry and additional motion open. These electrical recordings cannot
 independently measure tine motion. The initial pitch dip before 0.55 s
 is outside this comparison.
+
+### Can nonlinear air drag account for the faster decay of hard strikes?
+
+Run the two independent checks below with the same LOW_ROOT, LOW_ZIP
+and decoder as the magnetic relaxation study. They read the existing
+register and loss fits. No coefficients, banks or renders are written.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarp(Air|Support)'
+HARP_AIR=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpAir$' -v
+```
+
+**Drag work.** Use a transverse force per length of
+−ρ Cᴅ D |v| v / 2 in still air at ρ = 1.20 kg/m³. D is the projected
+width normal to motion. The time average of |sin|³ is 4/(3π).
+For mass-normalized mode shapes φ along the tine and bar, peak tine
+tip excursion A in metres and nominal angular frequency ω, dividing
+power by twice the modal energy gives
+
+    −d ln A/dt = Cᴅ b A
+    b = 2 ρ ω ∫ D(s) |φ(s)|³ ds / (3π |φ_tip|).
+
+Use the 48-element assembly and its tuning weight position. Recover
+the bar shape at the elastic eigenfrequency from its root displacement
+and angle via the consistent mass and stiffness matrices. Check the
+recovered tip against the coupled eigenvector on all 36 keys. Include
+the tine taper and the projected outer width of the rectangular bar
+through its twist. Ignore the slot opening for projected area. Doubling
+spatial quadrature from 384 to 768 points changes the combined b by
+less than 0.01%. Public tests check modal mass and sinusoidal drag work.
+
+This is a scale estimate. Cᴅ = 1 specifies the result per unit drag
+coefficient. The real coefficient depends on flow regime. See
+[oscillating-cylinder flow regimes](https://users.monash.edu.au/~bburn/pdf/EBS-JFM-550.pdf#page=2)
+and [Petersen et al., single-cylinder measurements](https://backend.orbit.dtu.dk/ws/portalfiles/portal/207010860/Oscillatory_loads_on_cylinder_with_secondary_structures_outline_accepted_ver_before_proof.pdf#page=26).
+Their flow conditions differ from a piano. At 0.55 s the median rank-41
+tip Reynolds numbers ρ ω A D / μ are 466, 564 and 576 in ascending
+octaves, using μ = 1.81 × 10⁻⁵ Pa s. Corresponding Keulegan–Carpenter
+numbers 2π A/D are 52, 32 and 18. Both vary along the beam and over
+the decay. This estimate omits nearby boundaries, the wake around the
+tuning spring, other modes and interaction between the two wakes.
+The spring mass enters the mode. Do not add the earlier small-motion
+air estimate directly to this one because both account for fluid drag.
+
+**Contrast.** Use the same clear, reserved pairs as the magnetic test.
+Integrate A every 0.20 s from 0.55 to 2.15 s using trapezoidal weights.
+Subtract the weaker strike's attenuation from the stronger strike's.
+Any common linear rate cancels. The required Cᴅ divides this observed
+difference by the unit-drag prediction on each key. It assigns the
+entire contrast to drag. No such coefficient enters the simulation.
+These are separate medians for ranks 32 and 41.
+
+| Register | Keys | Rank 41 start (mm) | Observed extra loss (dB) | Unit drag (dB) | Required Cᴅ | Median absolute error (dB) |
+|---|---:|---:|---:|---:|---:|---:|
+| E1–D♯2 | 8 | 12.55 | 0.59 | 0.39 | 1.50 | 0.19 |
+| E2–D♯3 | 12 | 7.81 | 1.11 | 0.45 | 2.20 | 0.57 |
+| E3–D♯4 | 9 | 4.46 | 1.56 | 0.39 | 4.16 | 1.17 |
+
+Unit drag beats zero contrast on 29/29 keys. On ranks 35 and 38
+it wins 27/30 and the required coefficients are 1.82, 2.44 and 4.07.
+Through 3.95 s, ranks 32 and 41 require 1.66, 2.14 and 4.01 on
+8, 9 and 4 keys. The lowest octave's late median absolute error
+reaches 0.71 dB despite the near agreement of the group medians
+(0.69 dB observed and 0.68 dB calculated). Reducing the minimum
+clearance to 0.020 inch gives 1.49, 2.77 and 4.04 on the shorter
+interval. The recording gain cancels within strikes. The inferred
+physical excursion scale still depends on the magnetic geometry.
+
+The median tonebar share of unit drag is below 0.006% in each
+octave when both sections have the same coefficient. The tine
+dominates because drag power weights speed cubed. In the first octave
+rank 41 loses 0.77 dB to unit drag against 2.02 dB remaining after
+the original linear rates over 1.60 s. In the third octave those
+linear rates already exceed observed loss by 0.94 dB. The estimates
+use inferred motion throughout and cannot establish how a freely
+decaying instrument would sound.
+
+### Is the rotational suspension loss too large?
+
+Test the support independently of the drag magnitude. Keep both
+elastic restraints, all beam modes, the spring position and the
+intrinsic linear tine and bar rates. Recompute the coupled support
+pole with both loss factors, then omit only the imaginary rotational
+stiffness, then only the imaginary translational stiffness. The
+separate effects need not add because the two motions interact.
+
+Infer linear attenuation from ranks 32 and 41 using the two-strike
+relation in the tine-root study. Assume −d ln A/dt = d + b Aᵖ.
+For p = 1 the nonlinear term has the form of quadratic drag. For
+p = 2 it has the form of the existing energy law. Both eliminate b
+and the unknown common scale. This comparison needs only endpoints,
+at least 3 dB initial separation and no reversal by the end. Include
+ambiguous endpoints as in the earlier suspension study. At 2.15 s,
+8/12, 12/12 and 10/10 qualifying keys have clear endpoints.
+
+Median absolute error in **linear attenuation** from 0.55 to 2.15 s
+in dB. The last column counts improvements after removing rotational
+loss for p = 1 and p = 2 respectively.
+
+| Register | Keys | p = 1 full | p = 1 without rotation loss | p = 2 full | p = 2 without rotation loss | Improved keys |
+|---|---:|---:|---:|---:|---:|---:|
+| E1–D♯2 | 12 | 1.02 | 1.11 | 1.36 | 1.38 | 0 / 0 |
+| E2–D♯3 | 12 | 0.55 | 0.45 | 0.38 | 0.96 | 6 / 2 |
+| E3–D♯4 | 10 | 4.39 | 0.62 | 3.02 | 0.74 | 10 / 9 |
+
+In the third octave the support contributes 3.99 dB in median with
+both losses and 3.95 with rotation alone. The result persists with
+wider clearance (4.42 to 0.66 and 3.06 to 0.71 dB), and on all
+four keys measurable through 3.95 s. The remaining error changes
+sign between the two decay laws. A specific replacement value for
+rotation is poorly constrained.
+
+**Can unequal damping at the screws explain this?** On the frozen
+elastic mode let u and r be the signed normalized support components.
+With two independent equal elastic restraints the screw motions are
+proportional to u ± r. At fixed total loss stiffness the smallest
+first-order decay rate is ω ηₜ min((u − r)², (u + r)²)/2. This
+puts all damping on the quieter screw. Even this minimum plus the
+intrinsic rates exceeds the inferred linear loss on 9/10 third-octave
+keys for both powers. This is a fixed-shape check at ηₜ = 1, where
+coupling can matter. It does not bound a moving rail.
+
+At E3 the coupled support loss falls from 4.00 to 1.58 dB when
+rotational loss is removed. At F3 it falls from 4.34 to 0.002 dB.
+This sharp change in sensitivity coincides with the modeled change
+of bar section and twist. The original excess starts before it.
+Keep the playback model unchanged. The results point to checking
+the actual motion at the two mounts and the bar geometry near E3/F3
+before assigning a different rubber loss factor to each register.

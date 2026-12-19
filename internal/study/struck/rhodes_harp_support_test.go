@@ -151,7 +151,7 @@ type supportAudit struct {
 
 func (s supportAudit) mount() float64 { return s.translation + s.rotation }
 
-func supportAt(a forkAssembly, fund geometryMode, n int, w float64, law modeLoss) supportAudit {
+func supportBasis(a forkAssembly, fund geometryMode, n int) ([]supportMode, int) {
 	all := a.modes(n, .5)
 	modes := make([]supportMode, len(all))
 	var su, sr, cross float64
@@ -169,10 +169,17 @@ func supportAt(a forkAssembly, fund geometryMode, n int, w float64, law modeLoss
 		}
 	}
 	kit.Assert(target >= 0 && math.Abs(su-1)+math.Abs(sr-1)+math.Abs(cross) < 1e-8, "incomplete support basis")
-	pole := supportPole(modes, target, law.Translation, law.Rotation)
 	m := modes[target]
 	s := fund.strain
 	kit.Assert(math.Abs(m.u*m.u-s.Translation)+math.Abs(m.r*m.r-s.Rotation) < 1e-10, "wrong support projection")
+	return modes, target
+}
+
+func supportAt(a forkAssembly, fund geometryMode, n int, w float64, law modeLoss) supportAudit {
+	modes, target := supportBasis(a, fund, n)
+	pole := supportPole(modes, target, law.Translation, law.Rotation)
+	m := modes[target]
+	s := fund.strain
 	// Choose dt so that the linear terms in dB equal their rates in 1/s.
 	parts := dissipationDB(law, s, w, 0, math.Ln10/20)
 	return supportAudit{
