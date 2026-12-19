@@ -490,6 +490,10 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       in-band drive than the mf holdout. About 96% of the net in-band
       work passes into the wires. Phase alignment offers at most 4 dB
       on average at the fitted gains. Keep playback unchanged.
+- [x] [Implement and fit two passive resonances on the shared bridge](docs/experiments/d7-pair.md).
+      The pair reduces whole-note error by 1.90% against the refitted
+      single mode, mainly at pp. The ff D7 level deficit falls from
+      13.81 to 12.26 dB, but mf error rises. Keep playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including

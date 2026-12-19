@@ -32,6 +32,7 @@ recording scores and runtime measurements answer different questions.
 | Does the scoring rule suppress weaker D7 components? | [Fitting D7 complexity](d7-complexity.md) compares their strength, level, decay and parameter consistency across training splits. |
 | Does the order of fitting constrain D7? | [Joint wire and directional calibration](d7-unison.md) compares simultaneous and sequential fitting on the same held strikes. |
 | Where does the sympathetic D7 energy go? | [Bridge energy and cancellation](d7-energy.md) traces work into the strings and bounds the level lost when summing the output. |
+| Does another bridge resonance improve sympathetic ringing? | [Two passive bridge resonances](d7-pair.md) compares the pair with archived and refitted single-mode bridges. |
 | Why did soft G6 get worse? | [Soft G6](soft-g6.md) separates quiet-frame sensitivity from mistimed beating. |
 | Can hammer geometry explain the swell? | [G6 contact](g6-contact.md) compares wire forces and held-out predictions with shared tuning and damping. |
 | Does hammer speed explain the gap limit? | [G6 speed sweep](g6-speed.md) tests nine curves on the same held-out strike. |
