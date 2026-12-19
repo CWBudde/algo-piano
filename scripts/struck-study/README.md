@@ -2182,3 +2182,3096 @@ and cannot predict the phase of a new strike.
   Fit one slope against the change in predicted tine energy,
   withholding all ranks of the evaluated key. Compare absolute
   error with the zero-glide prediction.
+
+### Bass mechanisms across hard strikes
+
+Run the private Go studies from the repository root with ncw-convert
+and ffmpeg on PATH. Use absolute paths and a fresh LOW_ROOT on the
+system drive. Preparation caches about 600 MiB of private audio in
+LOW_ROOT/audio. Each study creates new CSV files exclusively.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+LOW_ZIP="$ZIP" LOW_REGISTER="$NEW_REGISTER_DIR/fit.json" LOW_LOSS="$NEW_LOSS_DIR/selected.json" \
+  go test ./internal/study/struck -run '^TestLowPrepare$' -count=1 -timeout 30m
+go test ./internal/study/struck -run '^TestLow((Hammer|Coupling|Pickup|Polar)Study|HammerFit)$' -count=1 -timeout 30m -v
+unset LOW_ROOT
+```
+
+Use all MIDI keys 28–51 and eight upper controls (52, 55, 66, 69,
+77, 80, 88, 91). Take ranks 6, 12, 18, 24 and 30–42. Reserve the
+existing whole-key test split and ranks 18, 32, 35, 38 and 41.
+Of the 312 hard bass strikes, 144 train, 72 hold out only the key,
+64 only the rank and 32 both. Upper controls never train. The
+holdouts apply to these new experiments. Earlier studies used the
+same instrument and some of these recordings.
+
+The baseline uses 48 elements, automatic spring tuning and the
+selected modal loss law. Match RMS once over the first 200 ms
+per strike. This cancels constant recording gain. Rank is a proxy
+for impact speed. Filtering or denoising in the source can still
+affect the lowest partials.
+
+- polar.csv tests the forecast of complex H1 from 0.4–3.2 s to
+  3.4–5.9 s. Compare one damped oscillation, two with a common
+  frequency split and two with different losses at equal frequency.
+  Fit initial conditions from each opening and select the shared
+  differences on hard training strikes. Require tail H1 above
+  −45 dB relative to the opening. Predicting zero scores 1.
+- pickup-screen.csv tests shared clearance, offset, pole width and
+  flux concentration on identical mechanical trajectories. Require
+  a 2% reduction in mean four-window score and improvement on a
+  majority of training keys before refining a shared parameter.
+  If no probe qualifies, pickup.csv repeats the baseline as trial.
+- bands.csv integrates power in 8192-sample Hann windows from 25 Hz
+  to 12 kHz. Group H1, H2–5, H6 and higher, and remaining bins.
+  Each nominal harmonic has half-width min(0.32 f0, 12 Hz + 1.2%
+  of harmonic frequency). Tuning drift and leakage can contribute
+  to between-harmonic energy. Times are window starts in seconds.
+- hammer.csv tests contact stiffness and recontact. hammer-fit.csv
+  sweeps one global stiffness multiplier from 2^−3 to 2 in half
+  octaves using mean attack error on hard bass training strikes.
+  Body and early tail use 0.1–0.385 s and 0.5–1.185 s.
+- coupling.csv compares the baseline with ±5% tonebar length and
+  support stiffness multiplied or divided by 1.2. Retune the spring
+  after each change. Modal strain envelope shares exclude cross terms
+  and cannot measure instantaneous energy transfer.
+
+#### Bass results
+
+On the 168 withheld hard bass strikes, the shared 0.2 Hz split
+reduced median complex forecast error from 1.311 to 0.988. Only
+90/168 forecasts beat predicting zero. No pickup probe reduced the
+training score. Shortening tonebars by 5% reduced training error
+2.25%, but increased the four-window score from 25.71 to 25.79
+when both key and rank were withheld and from 15.98 to 25.53 on
+hard upper strikes.
+
+The attack-only fit selected a stiffness multiplier of 0.177.
+Across the 84 withheld hard strikes per bass octave, mean attack
+error fell from 56.33 to 28.41 on E1–D♯2 (83 wins) and from
+26.92 to 25.37 on E2–D♯3 (30 wins). Across both octaves mean
+body error rose from 21.69 to 23.87 and early tail error from
+19.90 to 22.70. Hard upper attack error rose from 22.74 to 45.18.
+Keep the original hammer. This multiplier can absorb errors in
+excitation and transduction.
+
+Median model minus recorded band levels at 4 s in dB relative to
+the opening, for ranks 39–42 with key or rank withheld (24 each).
+
+| Register | H1 | H2–5 | H6+ | Between |
+| --- | ---: | ---: | ---: | ---: |
+| E1–D♯2 | −6.82 | +1.89 | +8.67 | +2.23 |
+| E2–D♯3 | +0.14 | +0.92 | −5.86 | +0.32 |
+
+In the lowest octave all 24 had deficient H1 and excess H6+.
+The median per-strike bias in the H6+ to H1 ratio was +17.70 dB,
+independent of opening normalization. Combining H6+ with the
+between-harmonic bins still gave +8.64 dB excess in that octave.
+
+The modeled hammer and spring groups both change after A2. Across
+held hard strikes, the softer hammer improved 110/126 attacks through
+A2 and 3/42 above A2 within the bass panel. The shared boundary
+limits attribution to the hammer alone.
+
+### Bass contact, spring and velocity sensitivity
+
+Reuse the prepared private panel. The sweep writes physics.csv and
+the report writes physics-summary.csv. Both refuse to replace files.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+go test ./internal/study/struck -run '^TestLowPhysicsStudy$' -count=1 -timeout 30m
+go test ./internal/study/struck -run '^TestLowPhysicsReport$' -count=1
+unset LOW_ROOT
+```
+
+Evaluate a control and 25 independent changes on all 544 strikes.
+Select by mean four-window score on 144 hard training strikes. Use
+the 168 hard bass validation strikes for transfer, plus the 48 held
+lower ranks and all 136 upper controls. In the report low and next
+split the hard bass validation set at E2, loud restricts to ranks
+39–42. Groups overlap. H1 and H6+ scores are median signed errors
+at four seconds. Balance is the median error of the within-strike
+H6+ to H1 ratio. Very weak harmonics can give large dB errors.
+
+- Backing adds a linear elastic deformation in series with local
+  indentation. In reference units solve d = q + c q^1.6 for q.
+  Use q for local force and patch growth and the original total
+  closing velocity for the loss factor. The coefficient c is a
+  dimensionless sensitivity parameter.
+- Mass varies by ±10%. Rotary inertia adds J times the outer product
+  of the beam slope shape, with J = mass times squared radius of
+  gyration (1 or 2 mm). Retune the spring, recording the raw pitch
+  error before common time scaling. These radii are assumptions.
+- Position changes by ±3 or ±6 percentage points of tine length.
+  Vary contact half-width at reference indentation by a factor
+  of 0.5, 1.5 or 2, or use 3 or 6 mm across the register.
+- Vary the log-speed slope by ±25% keeping rank 42 fixed, or
+  multiply every launch speed by 0.70, 0.85, 1.15 or 1.30.
+  Telik §4.2 describes peak-level grouping and an interface gain
+  change after the first two keys. Compare level differences from
+  rank 30 within each key, before opening normalization. Peak uses
+  the first 4.17 s and RMS the first 200 ms. The measurements do
+  not determine actual hammer speed.
+
+Backing c = 2 won on training (25.62 to 23.35). On held hard bass
+the score fell from 25.67 to 23.59, with attack 41.63 to 26.77,
+body 21.69 to 23.09 and late decay 19.47 to 22.44. The upper hard
+score rose from 15.98 to 19.07. On 24 loud lowest-octave strikes
+23 attacks improved and all 24 late scores worsened. Mean simulated
+higher tine mode energy at separation fell from 14.1% to 1.3% of
+incoming hammer energy while the H6+ to H1 bias stayed near +18 dB.
+
+Moving contact toward the root by 6% or reducing launch speed by
+30% reduced that bias to +8.36 or +9.27 dB. Both worsened scores
+across the full held hard bass set. These are exploratory subgroup
+findings. Keep the existing playable model and rank curve.
+
+### Isolating harmonics produced by the Rhodes pickup
+
+Reuse the 544-strike private panel. Each command creates new CSVs.
+The field and isolation studies can run independently before the report.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+go test ./internal/study/struck -run '^TestLow(FluxIsolation|FieldStudy)$' -count=1 -timeout 30m
+go test ./internal/study/struck -run '^TestLowFluxReport$' -count=1
+unset LOW_ROOT
+```
+
+flux-isolation.csv compares simulated tip displacement, the derivative
+of a linear flux map (velocity proxy), full nonlinear pickup voltage,
+the same pickup driven only by the fundamental, and the recording.
+Use the fundamental's own state at separation, its existing loss law
+and its original projection. Compare H6+ to H1 in dB using the bass
+panel bands. difference_h6_db measures H6+ power in the waveform
+difference relative to the full modeled voltage's H6+ power. This
+includes cross-products. The six windows start after contact.
+Excursion is peak absolute modeled displacement divided by the
+model gap scale. It is dimensionless. flux-motion.csv pools by group
+and window. The recordings contain no isolated tip displacement.
+
+flux-fields.csv holds mechanics fixed. Gap −1 is the original study
+control, 0 the recalibrated inverse field, and positive values the
+grooved face clearance in inches. Use the existing surface integral
+with two illustrative spacings from [US4040321A, Fig. 7 and description](https://patents.google.com/patent/US4040321A/en).
+The recorded pickup geometry is unknown. The [DAFx Rhodes model,
+§5.4](https://www.dafx.de/paper-archive/2017/papers/DAFx17_paper_79.pdf#page=4)
+motivates using a field map and flux differentiation. For normalized
+field F, test F itself and tanh(s F)/tanh(s) for s = 1 or 2 before
+differentiation. This [anhysteretic approximation](https://www.mdpi.com/1996-1073/16/9/3908)
+tests compression of the flux proxy. It omits hysteresis, magnetic
+back action, the return path and the electrical load.
+
+For each of nine field settings, minimize mean four-window score
+on 144 hard training strikes. Search shared displacement scale, its
+pitch exponent and offset using the initial setting, nine starts and
+four rounds of coordinate refinement. Offset is relative to the
+groove edge for finite poles. Compare the same groups in
+flux-summary.csv. Lowest and next refer to ranks 39–42 only. The
+absolute balance statistic takes the absolute error per strike before
+the median. Strong and weak excursions can have opposite signed errors.
+
+At 4 seconds the fundamental alone reproduced the model H6+ to H1
+ratio within 0.1 dB on all 168 held hard bass strikes. On the 24
+strongest lowest-octave validation strikes the median full model
+ratio was +18.10 dB against −0.83 dB recorded. The median paired
+bias was +17.70 dB. The simulation establishes where it creates
+harmonics. It cannot identify the real pickup from voltage alone.
+
+| Field without saturation | Hard bass score | Hard upper score | Loud lowest octave H6+ to H1 bias |
+| --- | ---: | ---: | ---: |
+| Control | 25.67 | 15.98 | +17.70 dB |
+| Recalibrated inverse | 23.66 | 21.50 | +14.92 dB |
+| Grooved 0.030 inch | 29.52 | 20.32 | +6.70 dB |
+| Grooved 0.060 inch | 38.20 | 34.71 | −1.37 dB |
+
+Static saturation increased hard bass error for every matched field.
+The recalibrated inverse improved 106/168 held hard bass strikes and
+21/32 with both key and rank withheld. Keep the original instrument
+given the upper-register regression and remaining bass bias.
+
+### Finite tine, magnetic return path and Stage loading
+
+Reuse the private bass panel. Run from the repository root with fresh
+output names. The first two studies are independent. LoadedFields
+reads volume-full.csv, then the report reads both sets of results.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+go test ./internal/study/struck -run '^TestLow(Volume|Circuit)Study$' -count=1 -timeout 20m
+go test ./internal/study/struck -run '^TestLowLoadedFields$' -count=1 -timeout 20m -v
+go test ./internal/study/struck -run '^TestLowCircuitReport$' -count=1
+unset LOW_ROOT
+```
+
+All fits use 144 hard training strikes and the previous mechanical
+baseline. Compare 168 held hard bass strikes, including 32 with both
+key and rank held out. The same ETI recordings have been used in
+earlier studies. The eight upper keys and lower ranks are controls.
+
+**Magnetics.** volume-full.csv compares the calibrated point inverse
+control with the nominal full tine at clearances 0.030 and 0.060 inch.
+Use the modeled length for each key, 0.060 inch diameter and linear
+swage to 0.100 inch over the half inch at the root. Approximate the
+whole volume as translating with the tip. Use cylindrical quadrature
+over radius squared, azimuth and log axial distance. The field is
+either an inverse squared distance proxy or the axial component from
+the grooved pole above, including the off-axis chord integral.
+The first 0.4 inch has the densest quadrature and lookup spacing.
+
+The [coil perturbation energy relation, eq. 1.8](https://dvh.physics.illinois.edu/theses/yanoff.pdf#page=14)
+motivates a first-order proxy with linear susceptibility and proportional
+drive and sensing fields. Normalize the volume integral of squared
+field to peak 1 to obtain P. With a fixed magnetomotive force F, return
+reluctance R and leakage permeance G, total flux is proportional to
+F (G + P)/(1 + R (G + P)). After subtracting the static part and
+normalizing, use P (1 + beta)/(1 + beta P). Test beta 0, 0.5 and 2.
+This is a lumped, one-way approximation. It omits self-consistent field
+redistribution, hysteresis, eddy currents and force feedback. Use the
+same three global calibration parameters and search as the point
+study. Select one setting per field family before connecting the load.
+
+**Electronics.** Telik §4.2 reports full volume and Bass Boost at noon.
+Section 4.3 describes a steep 35 Hz high-pass. The exact taper, wiring,
+component values and digital edit are unknown. Assume the
+[73-key series/parallel circuit](https://medias.audiofanzine.com/files/rhodes-keyboard-instruments-service-manual-470656.pdf#page=68)
+with one group of four and 23 triples, identical uncoupled coils
+and 180 ohms per coil. Total resistance is 1425 ohms. Opening RMS
+matching cancels the source voltage division. Sweep total inductance
+0.3, 0.6 and 0.9 H. [David Morrin's Stage 88 measurement and control notes](https://sites.google.com/site/davidmorrinoldsite/home/trouble/trouble-keyboards/rhodes)
+give an order of magnitude on a different instrument. Use a series
+bass control (0, 10 or 50 kΩ shunted by 47 nF) feeding a 10 kΩ
+volume load. See [Stage control values](https://retrolinear.com/stage-piano-controls.html).
+The 10 kΩ case is an intermediate sensitivity test. Zero bypasses the
+bass network. Ignore cable capacitance and assume high input impedance.
+Use bilinear filters on continuous renders and test a separate fourth-
+order Butterworth approximation to the high-pass, on and off.
+
+loading.csv and loaded-*.csv each contain 20 conditions per strike.
+Zero inductance denotes a disconnected network. windows-*.csv stores
+six sustain windows for three representative conditions. Group them
+using the original displacement-to-gap ratio so identical windows
+stay together across models. circuit-summary.csv contains mean spectral
+scores and median H6+ to H1 ratio errors at four seconds.
+circuit-excursion.csv gives signed and absolute median errors by lower
+bin edge. Repeated windows are correlated.
+
+| Model | Held hard bass | Hard upper | Lowest octave ranks 39–42 bias |
+| --- | ---: | ---: | ---: |
+| Original | 25.67 | 15.98 | +17.70 dB |
+| Calibrated inverse | 23.66 | 21.50 | +14.92 dB |
+| Finite inverse, 0.060 inch | 25.37 | 20.19 | +14.94 dB |
+| Finite groove, 0.060 inch | 37.61 | 49.75 | +12.43 dB |
+| Calibrated inverse with training-selected load | 23.27 | 19.03 | +15.01 dB |
+
+All finite field families favored zero added return reluctance in
+training. Among electrical tests the minimum occurred at the 0.9 H
+boundary with bass network bypassed and high-pass enabled. This does
+not identify the recorded electronics. The loaded inverse scored 22.96
+on the double holdout versus 25.71 originally. Its median signed bias
+across the six windows still ran from −25.47 dB below 0.5 excursion to
++9.40 dB at 4 and above. Keep the original instrument unchanged.
+
+### Joint identification of pickup shape and tine excursion
+
+Use the same 544 private strikes. These Go studies create a fresh
+identification-paired directory under LOW_ROOT and refuse replacement.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+go test ./internal/study/struck -run '^TestLowIdentify$' -count=1 -timeout 20m -v
+go test ./internal/study/struck -run '^TestLowIdentifyReport$' -count=1
+unset LOW_ROOT
+```
+
+**Observation.** Use 8192-sample Hann windows centered every 200 ms
+from 0.3 to 5.7 s at 48 kHz. Locate a common pitch within ±80 cents
+using H1–5 only. Integrate separate harmonic powers through H12.
+Stop at the end of the audio or when combined H1–5 falls below −45 dB
+relative to opening RMS. All 408 bass and 126 of 136 upper strikes
+had ten opening windows and at least one later window. frames.csv
+stores raw file amplitudes, ratios, physical control excursion, the
+early exponential fit extrapolated in time and a separate nearest
+single-frame estimate which may jump branches.
+
+**Within-key comparison.** cross.csv pairs each hard bass observation
+with another rank on the same key at least 0.6 s away. Donors exclude
+ranks reserved for validation and can be on a held key. This checks
+common trajectories within keys, not transfer to unseen keys. Match
+on H1 level, combined H1–5 level, or the unit vector of H1–5 RMS
+magnitudes. Keep common windows with both level mismatches ≤0.5 dB
+and shape distance ≤0.1. Compare H6–12 RMS divided by H1–12 RMS.
+matched.csv reports mean absolute error times 100. Same-time uses
+the shape donor at the target time. The 4,467 paired windows are
+repeated observations of 168 held strikes.
+
+Across those windows, errors were 4.00 for H1, 0.54 for H1–5 level,
+0.28 for shape and 7.43 for same-time. The within-key comparisons
+cancel a fixed gain change between keys. Shape is also insensitive to
+constant gain within a strike. On all 84 held hard strikes in E1–D♯2,
+H1 rose between 0.3 and 4.1 s while combined H1–5 fell. Median changes
+were +6.84 and −4.30 dB. A rise in electrical H1 alone cannot identify
+growth in mechanical energy.
+
+**Identification.** For displacement x use flux proportional to
+(1 + (offset + x)²)^−p. Project sinusoidal motion onto harmonics and
+differentiate to predict voltage magnitudes. Fit 104 shared exponent
+and offset combinations (kernel.csv) by minimizing squared error in
+unit H1–5 magnitudes on 144 hard training strikes. For each strike
+search log initial amplitude in steps of 0.02 and exponential loss
+from 0 to 2 per second in steps of 0.02, using centers 0.3–2.1 s.
+The selected p was 0.75 and offset 0.4. The control uses p = 1 and
+the original offset. Amplitude is relative to each kernel's field
+width. It cannot be converted to measured tine displacement from
+these recordings. The fixed-field estimates are directly comparable
+with the simulated control on the same assumed scale.
+
+**Forecast.** In forecast.csv, physical uses the original mechanical
+handoff and nonlinear damping envelope in the same sinusoidal
+projection. The inferred methods see the opening of each test strike.
+The predicted methods see only key and rank at test time. Fit log
+starting amplitude and loss by separate linear regressions on key
+and rank with an intercept, using hard training strikes only. Clamp
+predicted loss at zero. Persistence repeats the last opening spectrum.
+The score is 100 times RMS Euclidean distance between unit vectors
+of H1–12 magnitudes for centers from 2.3 s onward. This is a harmonic
+shape diagnostic, distinct from the broadband four-window score.
+High-band error uses only the difference in H6–12 RMS share. No
+H6–12 measurements enter fitting. summary.csv reports strike medians.
+
+| Method | Held hard bass | Key and rank held | Lowest octave ranks 39–42 | Hard upper |
+| --- | ---: | ---: | ---: | ---: |
+| Physical control | 22.75 | 22.15 | 42.89 | 1.66 |
+| Original field, inferred motion | 14.85 | 15.27 | 22.49 | 1.24 |
+| Fitted field, inferred motion | 20.44 | 22.37 | 27.49 | 0.95 |
+| Original field, predicted motion | 22.28 | 20.15 | 30.31 | 17.80 |
+| Fitted field, predicted motion | 26.20 | 25.70 | 31.73 | 16.45 |
+
+The original field with inferred motion improved 149/168 held hard
+bass strikes, including 24/24 loud lowest-octave strikes. For those
+24 the median estimated initial excursion was 2.89 versus simulated
+4.34 and loss 0.20 versus an effective 0.138 per second. The fitted
+field did better for high-band share alone on this subset (7.36 vs
+10.08, control 24.32). Neither field uniquely identifies mechanics.
+The key/rank regressions extrapolate poorly above the bass register.
+Keep these estimates out of the playable model.
+
+### Frozen pickup and mechanical calibration
+
+Run with the prepared private panel. The slope diagnostic reads the
+previous identification-paired/forecast.csv. The joint fit recomputes
+training targets from audio and requires a fresh joint-motion directory
+name (the test creates it). Outputs are parameters.csv and scores.csv.
+See the [displacement audit](low-scaling.md) for units and assumptions.
+
+```sh
+LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel" go test ./internal/study/struck -count=1 -v -run '^Test(Low(DampingSlopes|Transfer|Scale|JointMotion)|JointSearch)$'
+```
+
+Within each key take the median pairwise slope of effective loss
+from 0.3 to 2.1 s against rank, spanning at least four ranks. Across
+the 12 lowest keys the median held slope was 0.00125/s per rank
+inferred vs 0.00446 simulated. Six keys rose, three tied and three
+fell in the inversion. For MIDI 40–51 all twelve rose, with median
+0.00873 inferred vs 0.00497 simulated. The inversion grid steps by
+0.02/s and rank only orders strikes. The data give limited support
+for a single stronger dependence on amplitude across the bass.
+
+Fit on 144 hard training strikes using the original field and H1–5.
+Minimize the root mean across strikes of squared log excursion error
+at 300 ms plus mean squared log change error at nine later centers
+through 2.1 s. Use a bounded coordinate search in log2 multipliers
+down to 1/64 octave. The linear tine rate spans 0.25–4, its quadratic
+coefficient 0.125–8, launch speed and hammer inertia each 0.5–2.
+Recompute contact for each evaluation. The contact force coefficient
+and displacement reference stay fixed as inertia changes. Initialize
+the joint search from the damping fit. These are local solutions.
+
+| Fit | Linear | Quadratic | Speed | Mass | Training error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Physical | 1 | 1 | 1 | 1 | 0.3385 |
+| Damping | 0.25 | 6.442 | 1 | 1 | 0.3236 |
+| Joint | 0.25 | 5.022 | 1.127 | 0.805 | 0.3123 |
+
+Each cell below gives median late H1–12 shape error followed by
+median broadband error. Lower is better. Broadband uses the full
+render with one opening power normalization per signal and equal
+weight for attack, body, early tail and late tail. Shape uses the
+fundamental projection above. All 534 eligible baseline shape scores
+matched the previous forecast at CSV precision. Broadband covers
+all 544 strikes including training. No test recording enters prediction.
+
+| Held group | Shape / broadband counts | Physical | Damping | Joint |
+| --- | ---: | ---: | ---: | ---: |
+| Hard bass | 168 / 168 | 22.75 / 23.23 | 20.13 / 23.15 | 20.05 / 25.34 |
+| Both key and rank held, hard | 32 / 32 | 22.15 / 22.99 | 18.20 / 21.54 | 19.10 / 23.89 |
+| MIDI 28–39 hard | 84 / 84 | 36.79 / 29.61 | 24.75 / 26.07 | 23.49 / 28.20 |
+| MIDI 28–39 ranks 39–42 | 24 / 24 | 42.89 / 32.78 | 19.88 / 24.65 | 23.04 / 25.48 |
+| MIDI 40–51 hard | 84 / 84 | 19.22 / 16.44 | 18.14 / 18.29 | 16.19 / 21.85 |
+| Soft bass | 48 / 48 | 9.27 / 22.61 | 9.93 / 23.65 | 9.74 / 26.30 |
+| Hard upper | 97 / 104 | 1.66 / 15.44 | 5.62 / 20.58 | 6.07 / 22.38 |
+| Soft upper | 29 / 32 | 1.21 / 14.69 | 1.13 / 13.67 | 1.13 / 13.43 |
+
+Damping improved broadband on 23/24 loud lowest strikes but only
+80/168 hard bass and 21/104 hard upper strikes. Joint improved
+114/168 hard bass harmonic scores and only 48/168 broadband scores.
+Median hard bass attack error rose from 40.70 to 46.96 with joint.
+Both fits hit the linear lower bound. The apparent low-end benefit
+can reflect compensation for excessive launch excursion. Neither
+fit warrants changing the instrument or inferring hardware values.
+
+### Shared hammer inertia, displacement units and baseline damping
+
+Use the prepared private low panel. TestLowUnits creates shared-units
+with exclusive scores.csv and parameters.csv outputs. Run the report
+alone to verify and summarize existing scores.
+
+```sh
+LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel" go test ./internal/study/struck -count=1 -v -run '^Test(SharedUnits|TineLossRates|LowUnits|LowUnitsReport)$'
+```
+
+Anchor both physical conversions to the existing 110 Hz reference
+(A2, MIDI 45). Using the [normalization audit](low-scaling.md), set
+the hammer inertia to 0.11218 g divided by each key's effective tip
+mass in grams. For the distance intervention, set the effective field
+length to 31.507 micrometres at the convention of 1 m/s per speed
+unit. This changes displacement relative to the field. The flux law,
+dimensionless offset, launch speeds and solver contact coefficients
+stay frozen. The latter still use modal mass normalization. Neither
+reference is a hardware measurement. Zero in a mass or width column
+selects the previous per-key convention.
+
+Compare mass and distance separately, together, then together with a
+replacement linear tine loss. The two nonnegative loss terms are a
+viscous rate times the kinetic fraction of the tine and tuning weight,
+and a constant loss angle term proportional to frequency times the
+elastic fraction of the tine. Preserve bar, mount and nonlinear rates.
+Use 144 hard training strikes and minimize RMS error in log excursion
+change from 300 ms to nine later centers through 2.1 s against the
+fixed-field inversion. A coarse-to-fine grid over 0–0.4/s for each
+coefficient selected 0.12422/s viscous and zero structural at 110 Hz.
+Training error fell from 0.11335 for shared units to 0.08015
+(original 0.10652). The boundary solution warrants caution outside
+the training register.
+
+Median held broadband errors, lower is better. The final column adds
+the fitted loss to both shared quantities.
+
+| Group | Original | Mass | Distance | Both | Both + loss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hard bass (168) | 23.23 | 23.69 | 24.98 | 24.36 | 23.63 |
+| Both key and rank held, hard (32) | 22.99 | 22.50 | 24.56 | 24.20 | 23.39 |
+| MIDI 28–39 hard (84) | 29.61 | 31.87 | 36.79 | 30.18 | 30.21 |
+| MIDI 28–39 ranks 39–42 (24) | 32.78 | 27.04 | 43.11 | 30.46 | 27.92 |
+| MIDI 40–51 hard (84) | 16.44 | 17.86 | 17.58 | 17.71 | 17.52 |
+| Soft bass (48) | 22.61 | 25.40 | 23.23 | 23.71 | 25.36 |
+| Hard upper (104) | 15.44 | 14.58 | 17.43 | 15.19 | 20.93 |
+| Soft upper (32) | 14.69 | 16.67 | 14.69 | 17.64 | 19.31 |
+
+The 544 original score rows matched joint-motion exactly. At the
+loudest low strikes mass alone improved 21/24 broadband scores,
+median attack 56.15 to 51.49 and late error 27.59 to 20.15.
+Distance alone improved 0/24. Across held hard bass the combined
+loss intervention reduced late error from 14.31 to 12.74 but raised
+attack error from 40.70 to 45.37. Hard upper late error rose from
+6.19 to 19.24. Keep the baseline. This experiment cannot distinguish
+actual changes in pickup geometry from compensation for excitation
+errors, and the zero fitted structural term does not establish that
+material loss is absent.
+
+### Hammer force, rebound and energy audit
+
+Run from the repository root with the prepared private panel. The fit
+and two evaluation tests create exclusive CSV files. Run the report
+alone to read an existing run. No audio assets are written.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+go test ./internal/study/struck -count=1 -v -run '^TestLowContactFit$'
+go test ./internal/study/struck -count=1 -v -run '^Test(ContactRigid|LowContact(Scores|Audit|Work))$'
+go test ./internal/study/struck -count=1 -v -run '^TestLowContactReport$'
+```
+
+**Force law.** Let M be the effective tip mass of the current key
+and M₀ its A2 value. The baseline uses hammer mass 0.25 M. At the
+reference indentation d₀ = 0.5 mm the baseline elastic force in N is
+
+    F₀ = M × 0.25 × 5.5e7 × d₀^1.5 × hardness[zone] × sqrt(f / 110)
+    F  = F₀ × (d / d₀)^n × max(0, 1 + b × closingSpeed)
+
+These units use the [speed convention](low-scaling.md). Here n is
+dimensionless and b has units of s/m. The solver receives F/M. This
+distinction matters when the mass changes. Absolute newtons, metres
+and joules are conditional on that convention. A negative closing
+speed means unloading. The hammer escapes on first separation.
+The pickup, launch ramp, pressure law and free decay stay at baseline.
+
+* physical uses the original coefficients, n = 1.6 and b = 0.2.
+* mass uses hammer mass 0.25 M₀ throughout. All following cases keep it.
+* normalized also replaces M in F₀ by M₀, retaining sqrt(f / 110).
+* zoned drops sqrt(f / 110), retaining the five existing tip zones.
+* fitted scales the zoned F₀ by one global multiplier and selects n
+  and b jointly. The same three parameters apply to every key and rank.
+
+**Calibration.** contact-training.csv contains 125 trials on the
+144 hard bass training strikes. Minimize mean attack error using five
+1024-sample analysis frames starting at 0, 512, 1024, 2048 and 3584
+samples. Use opening power and body normalization from pilotMetric.
+No absolute file level is used as a strike velocity. The best training
+score for each force multiplier, profiling over n and b, was
+
+| Multiplier | 0.5 | 0.707 | 1 | 1.414 | 2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mean attack error | 35.88 | 39.74 | 44.03 | 48.73 | 53.92 |
+
+The selected point (0.5, 1.25, 0) hit three lower bounds. At the
+same force multiplier and zero drag, n = 1.5 scored 35.8854 vs
+35.8843. Even n = 1.6 and b = 0.2 scored 36.11. The force scale
+dominates this grid. The scores do not identify an elastic exponent
+or establish negligible hammer loss.
+
+**Held-out audio.** Median broadband error from contact-scores.csv.
+Original and mass controls matched the preceding study exactly on
+all 544 strikes each. Wins compare fitted with original.
+
+| Group | Original | Mass | Normalized | Zoned | Fitted | Wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hard bass | 23.23 | 23.69 | 22.88 | 23.62 | 21.08 | 119/168 |
+| Hard bass, both key and rank held | 22.99 | 22.50 | 21.47 | 22.51 | 20.20 | 24/32 |
+| MIDI 28–39 hard | 29.61 | 31.87 | 30.35 | 31.81 | 28.99 | 55/84 |
+| MIDI 28–39 ranks 39–42 | 32.78 | 27.04 | 26.39 | 27.02 | 25.51 | 23/24 |
+| MIDI 40–51 hard | 16.44 | 17.86 | 17.24 | 17.87 | 15.83 | 64/84 |
+| Soft bass | 22.61 | 25.40 | 24.46 | 25.41 | 25.71 | 19/48 |
+| Hard upper | 15.44 | 14.58 | 16.66 | 14.47 | 14.83 | 52/104 |
+| Soft upper | 14.69 | 16.67 | 12.93 | 16.68 | 15.97 | 14/32 |
+
+Hard bass improved on 17/24 keys by median paired broadband change.
+Attack improved on 144/168 strikes (median 40.70 to 29.62), while
+late error rose from 14.31 to 15.70. Hard upper attack also worsened
+from 22.31 to 24.64. The fitted law remains a diagnostic only.
+
+**Independent checks.** contact-audit.csv reports solver quantities.
+For each of 2,720 cases, integrate at 192 and 768 kHz. Count active
+force steps, reconstruct hammer momentum from impulse, and sum each
+mode's damped impulse response analytically from every force kick.
+Maximum normalized modal state disagreement was 5.31e-15 or less.
+Across rates, duration changed by at most 5.21 microseconds, fundamental
+energy by 0.0018 percentage points of launch energy, higher tine energy
+by 0.0345 points and net contact loss by 0.0030 points. TestContactRigid
+also checks the nonlinear rigid-plane limit against the energy integral
+for peak compression, contact time and elastic restitution.
+
+On the 24 loud lowest strikes, median duration grew from 1.839 to
+2.073 ms, peak force fell from 0.257 to 0.161 N and peak compression
+grew from 485 to 581 micrometres. Median energy fractions follow.
+Medians need not sum to one.
+
+| Fraction of launch energy | Original | Fitted |
+| --- | ---: | ---: |
+| Rebounding hammer | 64.0% | 88.0% |
+| Fundamental | 2.2% | 1.8% |
+| Higher tine modes | 14.8% | 8.3% |
+| Remaining modes | 1.8% | 1.2% |
+| Modal loss during contact | 0.9% | 0.6% |
+| Net contact loss | 16.5% | 0.02% |
+
+Compute mechanical work from the exact change in modal kinetic energy
+at each kick. Subtract final modal energy for free loss during contact.
+Subtract work and rebound from initial energy for net contact loss.
+Loading and unloading columns use pre-kick relative speed. Drag is the
+estimated dissipative force times relative speed integrated over time.
+
+**Passivity caveat.** With b = 0 the fine solver showed small negative
+contact loss on 326/544 strikes. The maximum absolute residual was
+0.0384% of launch energy. Holding the projection fixed at the strike
+center reduced that maximum to 0.000030%. The moving pressure weights
+change the definition of indentation while the closing velocity omits
+the derivative of those weights. This control implicates the moving
+patch. The imbalance is much smaller than the observed redistribution
+of energy. Neither the solver checks nor the audio independently measure
+real contact time, energy or restitution. In particular, the fitted
+hammer retains a median 99.0% of launch energy on hard upper notes,
+which opening normalization can conceal.
+
+### Energy-consistent patch and relaxing hammer
+
+Run the private study from the repository root. Fit and panel write
+exclusive relax-fit.csv, relax-scores.csv and relax-audit.csv. The
+report and player can reuse those files without refitting.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+go test ./internal/study/struck -count=1 -run '^TestLowRelaxFit$'
+go test ./internal/study/struck -count=1 -run '^TestLowRelaxPanel$'
+go test ./internal/study/struck -count=1 -v -run '^TestLowRelaxReport$'
+RELAX_LISTEN=1 go test ./internal/study/struck -timeout=0 -run '^TestLowRelaxListen$'
+```
+
+Open http://127.0.0.1:8150/ while the listener runs. The private
+player offers all 32 keys and 17 ranks. Switch between 1 recording,
+2 original, 3 elastic and 4 viscoelastic. Use 3 vs 4 to isolate the
+relaxing branch. Inputs share opening RMS normalization and peak
+protection. R plays raw differences, which include tuning and phase
+errors. Drag a loop around the first 0.4 s and compare with 1–4 s.
+
+**Patch.** For hammer position h and modal coordinates q, define
+center compression c = h − S(0)·q and indentation d = h − S(c)·q.
+Interpolate the pressure weights S with cubic Hermite polynomials
+in squared radius. For b = S′(c)·q the hammer impulse multiplier is
+1 − b and the modal projection is S(c) − b S(0). Both follow by
+differentiating d. The power entering the contact is then F times
+the rate of change of d. The default instrument path is unchanged.
+
+**Material.** Use a standard linear solid in the nonlinear strain
+coordinate e = (d/d₀)^1.25. For the relaxed fraction r, internal
+strain z, time constant τ and instantaneous force scale F₀, use
+
+    τ dz/dt = e − z
+    U = F₀ d₀ / 2.5 × [r e² + (1 − r)(e − z)²]
+    F = F₀ (d/d₀)^1.5 × [1 − (1 − r) z/e]
+
+F is the derivative of stored energy with respect to d at fixed z.
+Internal relaxation dissipates energy proportional to (e − z)²/τ.
+Integrate z exactly over a linear ramp of e. End contact at zero
+force on unloading, without tensile force or recontact. Unrecovered
+stored energy at escape counts toward net contact loss. This is a
+phenomenological model. Absolute units retain the speed convention
+from the displacement audit.
+
+**Selection.** Keep the shared A2 hammer inertia, five existing
+hardness zones, launch ramp, decay and pickup. Fit three shared
+parameters on the 144 hard bass training strikes. Search instantaneous
+force scales 0.25, 0.354, 0.5, 0.707, 1, 1.414 relative to zoned,
+relaxed fractions 0.25, 0.5, 0.75, 0.9 and times 0.1, 0.3, 1, 3,
+10 ms. Require hammer plus modal energy at separation no greater
+than launch energy on every training strike. Within each octave
+require median paired modal energy fraction relative to original
+between 0.5 and 2. This sensitivity guard is a modeling choice.
+
+62 of 120 combinations passed. The best mean attack score without
+the guard was 31.07 with only 0.256 times baseline transfer in the
+lowest octave. The selected score was 35.00 at scale 0.5, r = 0.9,
+τ = 0.1 ms, with transfer ratios 0.545 and 0.795. Both relaxation
+parameters reached grid edges. The elastic control uses r = 1 at
+identical instantaneous stiffness. The controls separate relaxation
+from the combined changes to mass, stiffness and geometry.
+
+**Held-out broadband medians.** The last column counts paired
+viscoelastic improvements over elastic. Lower errors are better.
+
+| Group | Original | Elastic | Viscoelastic | Wins |
+| --- | ---: | ---: | ---: | ---: |
+| Hard bass | 23.23 | 21.22 | 21.31 | 85/168 |
+| Hard, key and rank held | 22.99 | 20.49 | 20.07 | 16/32 |
+| MIDI 28–39 hard | 29.61 | 28.74 | 28.91 | 65/84 |
+| MIDI 28–39 ranks 39–42 | 32.78 | 25.70 | 25.51 | 17/24 |
+| MIDI 40–51 hard | 16.44 | 15.78 | 16.38 | 20/84 |
+| Soft bass | 22.61 | 24.37 | 24.31 | 20/48 |
+| Hard upper | 15.44 | 16.24 | 16.40 | 38/104 |
+| Soft upper | 14.69 | 19.31 | 20.24 | 11/32 |
+
+Hard bass attack medians were 40.70, 30.73 and 29.14 respectively.
+Late errors were 14.31, 15.62 and 16.02. Viscoelastic improved
+117/168 hard bass and 23/24 loud lowest broadband scores over the
+original. Pairwise wins and differences of group medians measure
+different things. Neither new law generalizes across the register.
+
+**Strike response.** Viscoelastic medians over all 24 bass keys.
+Rebound is outgoing hammer speed divided by incident hammer speed in
+the instrument frame. It is not a measured material restitution
+coefficient. Rank is a loudness ordering proxy.
+
+| Rank | Active ms | Peak µm | Rebound | Net loss |
+| --- | ---: | ---: | ---: | ---: |
+| 6 | 4.630 | 27.3 | 0.979 | 2.11% |
+| 18 | 3.539 | 79.6 | 0.974 | 2.70% |
+| 30 | 2.716 | 232.9 | 0.968 | 3.37% |
+| 36 | 2.378 | 397.6 | 0.960 | 3.74% |
+| 42 | 2.076 | 678.6 | 0.946 | 4.13% |
+
+All 544 original score rows matched the previous contact study.
+The corrected elastic control's maximum absolute net contact loss at
+768 kHz was 1.84e−7 of launch energy. Both new laws agreed between
+192 and 768 kHz within 5.21 microseconds of contact time and 0.041
+percentage points of modal energy. Every viscoelastic strike dissipated
+energy. These numerical checks validate the implementation only.
+
+### First second of the elastic and viscoelastic comparisons
+
+From the repository root, use the existing private panel and relax-fit.csv.
+Choose a fresh directory for the four spectrogram sheets. The second test
+adds pitch-clock.csv there. The last test reads that CSV without rendering.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+export RELAX_INSPECT="$LOW_ROOT/relax-inspect"
+export RELAX_PITCH="$RELAX_INSPECT"
+go test ./internal/study/struck -count=1 -run '^TestLowRelaxInspect$'
+go test ./internal/study/struck -count=1 -run '^TestLowRelaxPitch$'
+go test ./internal/study/struck -count=1 -run '^TestLowRelaxPitchReport$' -v
+```
+
+**Visual and listening review.** Each sheet shows one second left to right
+per column, with frequency increasing upwards from 30 Hz to 12 kHz on a
+log scale. Columns show recording, elastic, recording minus elastic,
+viscoelastic, recording minus viscoelastic. Use the player's common scale
+within a row. The rank is 41. Rows in the four sheets are MIDI 28/29/33/39,
+40/45/51/52, 55/66/69/77 and 80/88/91. Inspect before auditioning.
+
+G♯5 shows three deep fades on the residual fundamental despite steady
+lines in both inputs. The recording measures 827.53 Hz against 830.61 Hz
+rendered, giving about 3.08 beats per second. A4 has a slower fade
+(439.23 vs 440 Hz). The E1 and F1 recordings retain a broader band of
+upper partials after the attack. Both hammer models sound more alike
+than either sounds like the recordings there. Listening checks used
+the first second from the local player for E1, F1, A1, A2, G3, A4 and G♯5.
+
+**Waveform controls.** Use 544 strikes and both existing models. Normalize
+each track once by the first 200 ms RMS. This removes constant gain
+differences. The reported 35 Hz high-pass and denoising still matter.
+Render to 1.2 s for analysis context. Center the demodulator on the
+recording's first-second H1 peak and on nominal pitch for the model.
+Use 160 ms Hann windows at 10 ms intervals. Infer frequency separately
+from each partial's 60 ms phase advance divided by harmonic number.
+Reject weak lines and report missing estimates as NaN.
+
+Compare RMS residual relative to recorded RMS over 0.25–1 s in dB.
+Keep the raw subtraction. Then rotate narrow bands H1–12 up to 12 kHz
+by harmonic order times the H1 phase error at 210 ms. For the tuned
+control add the median frequency difference (difference of medians
+over 0.25–0.95 s). For tracking use the measured H1 phase at each frame.
+Require continuous valid H1 through 1.05 s for all three controls.
+One soft viscoelastic upper strike lacks coverage. Medians below use the
+viscoelastic model. Positive errors exceed the reference RMS.
+
+| Group | n | Raw | Fixed | Tuned | Tracked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2, ranks 39–42 | 48 | 3.23 | 2.95 | 3.03 | 2.84 |
+| E1–D♯2, four soft ranks | 48 | 2.81 | 1.19 | −9.62 | −9.69 |
+| Seven keys above E3, ranks 30–42 | 91 | 3.43 | 0.97 | −10.08 | −10.53 |
+
+**Pitch and level.** In all 48 loud lowest recordings H2 is stronger
+than H1, by a median 19.8 dB. Model pitch estimated via H2 is sharp
+on 39/48, with median signed error +3.67 cents. The corresponding
+soft-rank median is −10.77 cents. H2 and H4 agree on the change from
+120–220 ms to 750–900 ms within a median 0.15 cents on loud lowest
+strikes. H2 falls by over five cents on 19/48 recordings. F1/41 falls
+8.63 cents and A1/41 falls 10.82 cents via H2. The model stays close
+to nominal. These electrical traces alone cannot identify the cause.
+
+Compare levels over centers 250–950 ms. Use demodulated RMS for H1
+and integrate 8192-sample Hann power every 20 ms for the bands.
+On the 48 loud lowest strikes, viscoelastic H1 is down 2.55 dB
+(median), including −6.61 dB at F1/41 but +7.96 dB at D2/41.
+Total 25–120 Hz differs by +0.34 dB. The 2–6 kHz band is down
+16.47 dB, weaker on 45/48. Elastic gives −2.77, +0.24 and −14.77 dB.
+On the previously held 24, viscoelastic gives −3.21, +0.10 and
+−17.28 dB. A uniform bass boost would also raise the stronger H2
+where it falls in the band.
+
+**Pickup polarity.** [The 73-key grouping](https://www.fenderrhodes.com/service/pickups.html)
+starts with four pickups then triples. [Shear §2.2.3 and Fig. 2.6](https://mat.ucsb.edu/Masters/GregShearMasters2011_12_5.pdf#page=19)
+describe alternating group polarity. Use one overall sign convention
+relative to our renderer, reversing MIDI 28–31, keeping 32–34,
+reversing 35–37 and continuing to alternate. This pattern emerged
+during inspection. The comparison is exploratory and the actual
+recording chain has no independent polarity calibration.
+
+Compare complex H1–12 vectors over 250–950 ms. Allow a common phase
+per frame on a 0.5° grid, multiplied by harmonic order. Evaluate both
+polarities with the same search. This separates a change of time origin
+from reversing every harmonic. Report the sign dictated by the group.
+As a lower bound allow each harmonic independent phase, leaving only
+magnitude error. Sum squared errors and normalize by recorded line energy.
+These dB values exclude off-grid sound and higher partials. They cannot
+be compared directly with full waveform errors.
+
+| Viscoelastic group | Raw lines | Common phase | Common phase and wiring | Magnitude only |
+| --- | ---: | ---: | ---: | ---: |
+| E1–D♯2, ranks 39–42 | 3.43 | −0.26 | −6.76 | −11.58 |
+| E1–D♯3, ranks 39–42 | 3.39 | −0.26 | −8.18 | −13.02 |
+| E1–D♯3, ranks 30–42 | 3.22 | −3.15 | −7.52 | −12.41 |
+
+For each model, the expected polarity wins 96/96 loud bass comparisons,
+94 by more than 1 dB. Across all hard bass ranks it wins 296/312
+viscoelastic and 297/312 elastic. It wins only 62/96 soft bass cases
+and 14/48 in the lowest soft octave. A single dominant sinusoid makes
+polarity ambiguous under a free phase shift. The lowest soft results
+also caution against inferring wiring from phase alone. Polarity cannot
+restore missing spectral energy. All corrections here use the recording
+for diagnosis. The player and synthesis path remain unchanged.
+
+### Harp wiring, pitch movement and upper harmonics
+
+Use the existing private panel and relax-fit.csv. Run from the repository
+root. The first three studies create harp-pitch.csv, harp-band.csv and
+harp-modes.csv exclusively. The two reports read these tables and the
+previous relax-scores.csv. The player can run without the new CSVs.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+HARP_STUDY=1 go test ./internal/study/struck -count=1 -run '^TestLowHarp(Pitch|Band|Modes)$' -v
+HARP_STUDY=1 go test ./internal/study/struck -count=1 -run '^TestLowHarp(PitchReport|Report)$' -v
+HARP_INSPECT="$LOW_ROOT/harp-sheets" go test ./internal/study/struck -count=1 -run '^TestLowHarpInspect$'
+HARP_LISTEN=1 go test ./internal/study/struck -count=1 -timeout=0 -run '^TestLowHarpListen$'
+```
+
+**Wiring.** Apply the 73-key pattern above to the induced voltage in
+orbitField.wired73. Keep the previous field available for comparison.
+All 544 wired broadband scores match the earlier viscoelastic scores
+exactly at CSV precision. Hold the viscoelastic hammer, velocity mapping,
+nominal tuning, geometry and mode losses fixed. No stage fits an
+individual key or recording. The same ETI material has informed earlier
+experiments, so the existing key and rank splits are internal checks.
+
+**Pitch.** Take median H2/2 and H4/4 frequencies in four windows
+(120–220, 300–450, 750–900 and 1800–2000 ms). Subtract within a strike
+in cents to eliminate static tuning. Keep changes where both estimates
+are valid and agree within one cent, then average the two changes.
+Fit a separate slope through the origin per interval on hard training
+strikes. The predictor is the change in squared fundamental amplitude
+divided by squared tine length, evaluated at the window centers from
+the frozen mechanical handoff and nonlinear decay. Test against zero
+change and the training median change per interval. No measured audio
+level enters the predictor. Rank is a loudness proxy.
+
+| Window centers | Train | Held hard bass | No change MAE | Amplitude MAE | Training median MAE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 170 → 825 ms | 134 | 151/168 | 1.695 | 1.838 | 1.267 |
+| 375 → 825 ms | 137 | 153/168 | 0.816 | 0.681 | 0.393 |
+| 825 → 1900 ms | 132 | 150/168 | 1.983 | 1.335 | 0.591 |
+
+Errors are in cents. The fitted slope changes sign after the attack.
+At 170 → 825 ms, 8/19 eligible held strikes at ranks 39–42 in the
+lowest octave fall over five cents. At 375 → 825 ms only 1/20 does.
+F1/41 moves from +4.48 to +3.35 to −4.15 to −1.79 cents relative to
+nominal via H2. The preceding rank on F1 is already at −3.22 cents by
+375 ms. H2 and H4 are observations of the same electrical signal.
+Their agreement cannot identify a mechanical nonlinearity. Keep
+the amplitude rule out of synthesis.
+
+**Upper band.** Integrate 2–6 kHz in 8192-sample Hann windows centered
+every 20 ms from 250 to 950 ms. Match only the opening 200 ms RMS.
+Count energy within ±min(10 Hz, 0.24 f0) of a harmonic and within the
+same distance of the midpoint between harmonics. Use the measured
+H2/2 and H4/4 mean where they agree within one cent locally. Require
+75% valid centers for recorded contrast. Use nominal pitch for the model.
+Total power uses all centers regardless of pitch confidence.
+
+In E1–D♯2 ranks 39–42, 44/48 have usable harmonic contrast. Median
+on-harmonic power relative to midpoint power is +17.38 dB recorded and
++6.36 dB modeled on those strikes. This is a measure of concentration.
+The masks omit some bins, and noise and small frequency errors affect
+the comparison. It does not isolate a pickup transfer function.
+
+Reconstruct the projected free response of each mode from its handoff
+and verify their sum sample by sample. Subtract one class of motion
+before the nonlinear pickup. Retain the full strike normalization.
+Removing tine overtones at or above 2 kHz changes median upper-band
+power by −11.00 dB across E1–A1 ranks 39–42, −1.41 dB across A♯1–D♯2
+and −0.09 dB in the following octave. At F1/41 it changes by −21.93 dB.
+Across the lowest octave, removing lower tine overtones changes it by
+−0.05 dB and removing the other modes by less than 0.01 dB in median.
+Cross-products mean these differences do not add. The early bass
+shortfall includes missing harmonic energy even where the model
+already depends strongly on high mechanical modes.
+
+**Field sensitivity.** Scale effective field width at fixed normalized
+offset, without changing the strike. Mean four-window training errors
+for 80%, 90%, 100%, 110% and 120% are 24.21, 23.32, 24.42, 26.72 and
+29.67. The training minimum is a diagnostic probe. Absolute pickup
+dimensions remain unknown.
+
+| Group | n | Mean score 100% → 90% | Paired wins | Median 2–6 kHz error in dB |
+| --- | ---: | ---: | ---: | ---: |
+| Held hard bass | 168 | 23.90 → 22.69 | 113 | −6.86 → −5.18 |
+| Held lowest octave ranks 39–42 | 24 | 28.66 → 30.66 | 7 | −17.28 → −12.66 |
+| All lowest octave ranks 39–42 | 48 | 28.10 → 29.11 | 18 | −16.47 → −13.27 |
+| Hard upper controls | 104 | 19.79 → 19.60 | 51 | +0.61 → +1.62 |
+
+On the 24 critical holdouts the median body error improves from 20.54
+to 17.51 but attack worsens from 40.72 to 42.26 and late error from
+25.61 to 28.86. Keep nominal width in the wired reference.
+
+**Listening.** Inspect the sheets before playback. Rows follow the
+previous 15-key review. Columns are recording, wired, raw residual,
+aligned residual, narrower field and its aligned residual. Upper-note
+beats recede after alignment, especially at G♯5. On E1 and F1 a broad
+upper residual remains. The change at 200–250 ms in the aligned maps
+is the diagnostic fading in. The narrower field leaves the F1/41
+upper-band deficit almost unchanged, while A2/41 gains about 5 dB.
+
+Open [the private player](http://127.0.0.1:8151/). Use 1 for the
+recording, 2 for the previous viscoelastic model, 3 for the wired
+reference and 4 for the wired 90% field. Compare 3 and 4 for tone.
+On reversed keys a crossfade between 2 and 3 briefly cancels. R plays
+the raw difference. P estimates a common phase per frame from lane 3
+and the recording on the same half-degree grid as above. Apply that
+rotation times harmonic order to all three model lanes before
+subtraction. This favors lane 3 by construction. The correction covers
+at most twelve lines up to 12 kHz, tapers through gaps and leaves the
+first 200 ms untouched. It never changes clean playback. The pitch trace
+uses local H2/H4 agreement below E3 and H1 from E3 upwards.
+
+### Bass harmonic decay and magnetic loading
+
+The wired viscoelastic model sustains the middle harmonics too long at
+the bottom, even as the earlier 2–6 kHz measurement shows too little
+initial brightness. On F1, harmonics 6–24 occupy roughly 262–1048 Hz.
+These observations concern different parts of the spectrum.
+
+Use the same private panel, relax fit and harp-band.csv as above. The
+first command creates harp-decay.csv, harp-loading.csv and
+harp-loading-fit.csv exclusively. Run only the second command to read
+existing results. Neither changes the player or the fitted instrument.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+HARP_DECAY=1 go test ./internal/study/struck -count=1 -run '^TestLow(HarpDecay|FluxDecay)$' -v
+HARP_DECAY=1 go test ./internal/study/struck -count=1 -run '^TestLowHarpDecayReport$' -v
+```
+
+**Measurement.** Average power in three 8192-sample Hann windows at
+each center (0.5, 2.1, 3.9 and 5.5 s) and ±0.2 s around it. Locate the
+recorded pitch with H1–5 within ±80 cents of nominal. Use nominal pitch
+for synthesis. Sum power within ±min(0.35 f0, 14 Hz + 0.003 f) of each
+harmonic at frequency f. Exclude groups extending beyond 12 kHz.
+Express levels relative to the first 200 ms RMS of the same strike.
+Compare each strike to its own 0.5 s window to cancel constant recording
+gain. Rank remains a proxy for impact strength. This cannot compensate
+for gain changes during a strike.
+
+For each band, require both recording and wired reference to reach
+−60 dB at both endpoints. Keep this selection fixed across alternatives.
+All 48 E1–D♯2 strikes at ranks 39–42 qualify at 3.9 s. Positive excess
+means slower modeled decay. Compute each difference before taking the
+median, so the last two columns need not equal differences of medians.
+Relative excess subtracts the excess in H1–5 on the same strike.
+
+| Band | Recorded change, dB | Wired change, dB | Paired excess, dB | Relative excess, dB |
+| --- | ---: | ---: | ---: | ---: |
+| H1–5 | −2.71 | −0.56 | +1.72 | 0 |
+| H6–12 | −11.67 | −5.66 | +5.22 | +3.75 |
+| H13–24 | −20.98 | −12.30 | +6.16 | +4.55 |
+
+Both higher groups decay too slowly on 48/48 strikes, including all
+24 held out. At 2.1 s the excesses are +2.05 and +2.15 dB. At 5.5 s
+they reach +8.39 dB (48/48 eligible) and +11.54 dB (40/48 eligible).
+The 90% field width increases the 3.9 s excesses to +6.26 and +7.67 dB.
+
+Across held ranks 30–42 at 3.9 s, H6–12 fade too slowly on 77/84
+strikes in E1–D♯2. In E2–D♯3 only 45/84 meet the level threshold.
+Of those, 37 fade too quickly. At rank 41, F1 retains 7.70 dB too much
+and A2 loses 8.18 dB too much relative to their 0.5 s levels. The
+six-second spectrograms and listening comparisons in lanes 1 and 3
+are consistent with this reversal. The selection favors stronger tails
+and limits conclusions about the rest of the second octave.
+
+**Origin in the model.** Preserve contact and reconstruct just the free
+fundamental from the handoff. Pass that motion through the same nonlinear
+pickup, retaining the full model's opening reference. Across the 48 loud
+lowest strikes the largest differences from the full model at 0.5 s are
+0.0023 dB in H6–12 and 0.057 dB in H13–24 or less. Both are below
+0.001 dB at 3.9 s. The pickup generates these harmonics from the main
+oscillation. This isolates a mechanism in the simulation. The recording
+alone cannot establish the real tine trajectory. The interaction column
+group records full output minus fundamental-only output after conversion,
+including cross-products.
+
+**Loss experiment.** The [DAFx Rhodes pickup model, §5.4](https://www.dafx.de/paper-archive/2017/papers/DAFx17_paper_79.pdf#page=4)
+relates voltage to changing flux and omits reciprocal current effects.
+For this study, evaluate the existing inverse field along a sinusoidal
+path u = offset + a cos θ in field widths. Compute harmonic voltages
+from the Fourier series of 1/(1+u²), weighting by harmonic order. For
+a resistive return path, induced current dissipates power proportional
+to the squared flux derivative in time. See the [flux-gradient equations](https://pubs.aip.org/aip/adv/article/16/10/105037/3406723/Flux-gradient-symmetry-controls-harmonic)
+for the general principle in a different apparatus.
+
+Use a cycle-averaged additional log-amplitude loss γ S G(a), where
+G is the angular mean of (flux′(u) sin θ)². S scales with
+(n−1)/(n M W²) for n parallel coils, modal tip mass M and effective
+field length W. Normalize S G(1) to unity at A2. Assume identical coil
+resistances with no inductance or external load current. This is a
+limiting test with uncalibrated coupling. It cannot rule out other
+electromagnetic effects. TestHarpGradient checks the analytic series
+against angular quadrature. TestHarpEnvelope checks the integration.
+
+Hold the hammer, contact state, pitch, phase, pickup and other modes
+fixed. Fit one shared coefficient per test on 144 hard training strikes.
+Minimize RMS distance between changes in H1–5 magnitude vectors at
+0.2 s steps from 0.3 to 2.1 s. Normalize each trajectory by its own
+initial H1–5 norm. Reserve H6 and above and the later windows for
+evaluation. Apply the envelope ratio to the full render's fundamental
+after separation. Across 544 strikes both passes match all reference
+band levels at CSV precision. The previous broadband scores agree
+within 0.00000002. These are internal checks on previously studied data.
+
+| Loss test | Training RMS | Held loud H6–12 MAE, dB | H13–24 MAE, dB | Held loud score | Held bass score | Upper score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wired | 0.115857 | 5.06 | 6.17 | 25.51 | 21.31 | 16.40 |
+| Constant +0.02695/s | 0.113102 | 3.12 | 2.55 | 24.08 | 21.41 | 16.67 |
+| Magnetic γ = 0.00156/s | 0.115852 | 5.02 | 6.09 | 25.48 | 21.30 | 16.44 |
+| Tine exponent 0.89 → 0.00016 | 0.103246 | 1.69 | 3.75 | 23.33 | 20.91 | 24.84 |
+
+MAE measures the 0.5–3.9 s change on the same 24 held loud lowest
+strikes. Scores are medians of the four-window broadband error on
+24, 168 and 104 strikes respectively. Lower is better. The exponent
+test changes both linear and energy-dependent tine loss for the
+fundamental. It reaches the search boundary, overshoots H13–24
+(median excess −3.71 dB) and raises upper-register late error from
+6.81 to 18.04. A global change would damage the upper register. Keep
+the wired reference unchanged.
+
+### Separate frequency exponents for tine losses
+
+Test whether the linear and energy-dependent losses of the fundamental
+need different powers of frequency. Keep both coefficients at 110 Hz
+fixed. For r = f / 110 Hz, tine strain fraction S, and modal velocity
+amplitude A, the tine contribution to −d log A / dt is
+
+    Tine110 × S × (r^p + Energy × S × A² × r^q).
+
+The original has p = q = 0.89. Compare it to a refit with p = q and
+a refit with independent p and q. Search ±1.5 around 0.89 on a grid
+with initial spacing 0.15, refining by factors of four. Keep all other
+modes, bar and mount loss, hammer, handoff, phase, pitch, and pickup
+unchanged. Project the free fundamental envelope as above. The
+synthetic tests check independent recovery, unchanged loss at A2,
+and omission of harmonics beyond Nyquist at the top of the keyboard.
+
+Use the private panel and harp-loading.csv above, with ncw-convert
+and ffmpeg on PATH. The first command writes harp-slopes.csv and
+harp-slopes-fit.csv exclusively. The report only reads those tables.
+Additional recordings are decoded temporarily from the archive.
+
+```sh
+export LOW_ROOT="$HOME/.cache/keys-study/eti-roads/low-panel"
+export LOW_ZIP="$HOME/.cache/keys-study/eti-roads/ETI Roads MKII 1.0.zip"
+HARP_SLOPES=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpSlopes$' -v
+HARP_SLOPES=1 go test ./internal/study/struck -count=1 -run '^TestLowHarpSlopesReport$' -v
+```
+
+Use all 73 keys at ranks 6, 12, 18, 24 and 30–42. Reserve the existing
+24 holdout keys and ranks 18, 32, 35, 38 and 41. This leaves 588
+training strikes on 49 keys. Score the remaining 653 once each
+(288 key only, 245 rank only, 120 both). All eight previous upper
+controls stay held out. Give each training strike equal weight in
+the same H1–5 change objective from 0.3 to 2.1 s. The previous
+bass-only fit used just hard strikes. Compare against the shared
+refit here to isolate the effect of separating the two powers.
+
+| Measurement | Original | Shared refit | Separate refit |
+| --- | ---: | ---: | ---: |
+| Linear exponent p | 0.8900 | 0.8335 | 0.8361 |
+| Energy exponent q | 0.8900 | 0.8335 | 0.6337 |
+| Training RMS | 0.141536 | 0.140745 | 0.140739 |
+| Held RMS | 0.13961 | 0.13816 | 0.13836 |
+| Mean broadband, all 653 | 24.908 | 24.762 | 24.784 |
+| Mean broadband, 408 on held keys | 24.578 | 24.377 | 24.405 |
+| Mean broadband, 120 held by both | 23.957 | 23.774 | 23.803 |
+| Mean broadband, 24 loud lowest | 28.659 | 28.510 | 28.343 |
+| Mean broadband, 340 hard upper | 23.650 | 23.567 | 23.618 |
+| Median late error, 104 previous upper controls | 6.807 | 6.748 | 6.520 |
+
+Lower errors are better. The separate fit improves broadband error on
+451/653 versus the original and 283/653 versus the shared refit. It
+beats the shared refit on 23/24 loud lowest strikes and only 19/145
+soft strikes. On the 340 hard strikes from E3 up, median broadband
+error increases from 18.215 to 18.637 despite a small improvement in
+the mean. The smaller upper control set alone misses this regression.
+
+**Decay.** Mean absolute error in dB on held E1–D♯2 ranks 39–42.
+Keep the same −60 dB mask for all methods, as above.
+
+| Band and interval | Eligible | Original | Shared refit | Separate refit |
+| --- | ---: | ---: | ---: | ---: |
+| H1–5, 0.5–3.9 s | 24 | 1.96 | 1.92 | 1.89 |
+| H6–12, 0.5–3.9 s | 24 | 5.06 | 4.86 | 4.66 |
+| H13–24, 0.5–3.9 s | 24 | 6.17 | 5.75 | 5.33 |
+| H6–12, 0.5–5.5 s | 24 | 8.39 | 8.04 | 7.74 |
+| H13–24, 0.5–5.5 s | 19 | 12.20 | 11.49 | 10.86 |
+
+Both upper harmonic groups improve on all 24 at 3.9 s, yet still
+decay too slowly on all 24. At F1 rank 41, H6–12 excess falls from
++7.70 to +7.34 dB. A2 rank 41 stays at −8.18 dB to two decimals,
+as expected at the fixed 110 Hz reference. Across the next octave,
+H6–12 MAE is effectively unchanged (6.007 to 6.009 dB on 45/84
+eligible hard strikes). The tiny training advantage of separate
+powers disappears on held strikes. This experiment does not identify
+two distinct physical exponents. Retain the current synthesis law.
+
+### Joint fit of tine damping coefficients and exponents
+
+Free both 110 Hz coefficients in the preceding experiment. For the
+post-contact fundamental only, write the tine part of −d log A / dt as
+
+    C × S × r^p + B × S² × A² × r^q.
+
+Here C starts at Tine110 and B starts at Tine110 × Energy. Adjust them
+independently in log space so changing C leaves B alone. Use the same
+strain fraction, velocity units and frequency ratio as above. Leave
+the contact, release state, phase, other modes, support losses and
+magnetic pickup fixed. TestHarpJointRates checks the two coefficients
+against the analytic envelope. TestHarpJointRecovery fits a known set
+of four parameters to synthetic trajectories.
+
+Use the same 588 training strikes and H1–5 objective through 2.1 s.
+Keep the preceding exponent search intervals. Allow C to scale by
+¼–4 and B by ⅛–8, matching the earlier coefficient search. Evaluate
+a 5 × 5 × 5 × 5 grid, then refine around the best grid point and
+around the previous separate-exponent fit. Compare the training
+objectives before reading any of the 653 held strikes. These are
+internal comparisons on the same ETI instrument. The fitted rates
+depend on the assumed excitation and pickup calibration.
+
+Use LOW_ROOT, LOW_ZIP and the decoder setup above. The first command
+checks the previous training objective and verifies every held wired
+row against harp-slopes.csv at CSV precision. It writes only the new
+harp-joint-fit.csv and harp-joint.csv tables and refuses replacement.
+The report reads both studies. Columns follow the order wired, shared
+exponent, separate exponents, joint fit.
+
+```sh
+HARP_JOINT=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpJoint$' -v
+HARP_JOINT=1 go test ./internal/study/struck -count=1 -run '^TestLowHarpJointReport$' -v
+```
+
+**Result.** The fit moves C from 0.11421 to 0.05357 and B from
+29.2388 to 96.8105. The exponents move from 0.89 to 1.1873 for
+linear loss and −0.5367 for energy-dependent loss. All four values
+are inside the search intervals. At 110 Hz the model therefore loses
+less energy at small excursions and more at large ones. The negative
+exponent increases the quadratic coefficient toward the bass. Both
+loss terms remain positive. This describes the fitted simulation,
+without establishing the physical origin of those rates.
+
+| Error measure | Wired | Shared | Separate | Joint |
+| --- | ---: | ---: | ---: | ---: |
+| Training RMS | 0.141536 | 0.140745 | 0.140739 | 0.135543 |
+| Held RMS | 0.13961 | 0.13816 | 0.13836 | 0.13418 |
+| Mean broadband, all 653 | 24.908 | 24.762 | 24.784 | 24.760 |
+| Mean broadband, 408 on held keys | 24.578 | 24.377 | 24.405 | 24.348 |
+| Mean broadband, 120 held by both | 23.957 | 23.774 | 23.803 | 23.853 |
+| Mean broadband, 145 soft | 29.022 | 28.606 | 28.623 | 28.213 |
+| Mean broadband, 168 hard bass | 23.904 | 23.862 | 23.831 | 23.497 |
+| Mean broadband, 340 hard upper | 23.650 | 23.567 | 23.618 | 23.912 |
+| Mean broadband, 24 loud lowest | 28.659 | 28.510 | 28.343 | 25.644 |
+| Median late error, 24 loud lowest | 25.611 | 25.283 | 24.784 | 14.789 |
+
+The joint fit improves broadband error over wired on 319/653 strikes
+and over separate exponents on 316/653. It beats wired on 16/24 loud
+lowest strikes. The median attack error there rises from 40.72 to
+41.13. On 340 hard strikes from E3 up, median broadband error rises
+from 18.22 to 18.90. Lower is better throughout.
+
+**Loud bass.** The table shows mean absolute error in decay, in dB,
+at ranks 39–42 on held strikes from E1 to D♯2. The last column is
+the joint fit's median signed excess. Positive means too slow.
+
+| Band and interval | Eligible | Wired | Separate | Joint | Joint excess |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| H1–5, 0.5–3.9 s | 24 | 1.96 | 1.89 | 0.87 | +0.78 |
+| H6–12, 0.5–3.9 s | 24 | 5.06 | 4.66 | 1.39 | −0.84 |
+| H13–24, 0.5–3.9 s | 24 | 6.17 | 5.33 | 6.31 | −6.14 |
+| H1–5, 0.5–5.5 s | 24 | 3.48 | 3.34 | 1.73 | +1.87 |
+| H6–12, 0.5–5.5 s | 24 | 8.39 | 7.74 | 1.54 | +0.36 |
+| H13–24, 0.5–5.5 s | 19 | 12.20 | 10.86 | 4.54 | −4.37 |
+
+H6–12 improve on 19/24 at 3.9 s and 24/24 at 5.5 s. But H13–24
+decay too quickly on all 24 by 3.9 s. Relative to each strike's opening
+RMS, those harmonics already start 3.96 dB below the recording at
+0.5 s and are 10.33 dB below at 3.9 s in median. On the 19 eligible
+through 5.5 s, the median paired excess from 3.9 to 5.5 s is +1.46 dB.
+The smaller final decay error partly reflects slower loss late in the
+tail. The band still sits 9.32 dB below the recording at 5.5 s.
+
+For H6–12 at rank 41, the 0.5–3.9 s excess on F1 falls from +7.70
+to +1.76 dB while A2 shifts from −8.18 to −10.79 dB. Across the next
+octave, 31/45 eligible hard strikes improve in that band. The opposite
+errors between bands and registers make the joint fit unsuitable as a
+general replacement. Keep the existing playable model.
+
+### Can H1–5 predict the upper harmonics?
+
+Use the same LOW_ROOT, LOW_ZIP and decoder setup. The first command
+creates harp-transfer.csv exclusively. The report reads it without
+decoding recordings. Both leave the instrument and player unchanged.
+
+```sh
+HARP_TRANSFER=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpTransfer$' -v
+HARP_TRANSFER=1 go test ./internal/study/struck -count=1 -run '^TestLowHarpTransferReport$' -v
+```
+
+**Observation.** Use 17 ranks on all 44 keys with H24 and its
+integration window below 12 kHz (748 strikes, E1–B4). Keep the
+preceding key and rank split. It supplies 388 held targets. Measure
+8192-sample Hann windows every 200 ms from 0.3 to 5.7 s, using the
+H1–5 pitch search and harmonic masks above. Divide the H1–5 magnitude
+vector by its own norm in each frame. The target is the level of
+H13–24 in dB relative to simultaneous H1–5. This cancels constant
+recording gain. Rank is only a proxy for impact speed. Filtering or
+denoising can still change ratios.
+
+**Matching.** For each center from 0.5 to 5.5 s, match three consecutive
+unit vectors by RMS Euclidean distance. Require H1–5 at least −45 dB
+relative to opening RMS on all three. Search a different, non-reserved
+rank at least 0.6 s away. Compare two searches.
+
+- Within a key, allow another rank of the target key even when that
+  key was withheld. This measures repeatability on the same instrument.
+- Across keys, exclude the target key and restrict donors to training
+  strikes. This tests how well the relationship transfers to other keys.
+
+For each match, also read the same donor at the target time as a
+control. Require a valid low trajectory there too. No H6 or higher
+measurement selects a donor. The donor can change between frames.
+This diagnoses a relationship given recorded H1–5 on both sides of
+the center. It does not forecast a new note from key and rank.
+
+**Field check.** Independently give the existing inverse pickup a free
+sinusoidal excursion in every frame. Use its fixed offset 0.29655 and
+analytic voltage harmonics. Search 4,001 log amplitudes from −6.5 to
+3.5 in effective field widths (natural log). Take the nearest unit H1–5
+vector. Also find the minimum and maximum H13–24 ratio over *all*
+excursions within distance 0.1 of the observed H1–5 vector. This allows
+multiple inverse branches and removes the fitted damping trajectory
+from the test. The pickup calculation isolates the fundamental and
+omits other mechanical modes. Its error is distinct from full-render
+decay error in the preceding study.
+
+**Scoring.** Require the target's H13–24 to reach −60 dB relative to
+opening RMS and exceed the preceding half-harmonic midpoints by 6 dB
+in summed power. For contrast, use identical half-widths capped at
+0.2 f0. Apply this mask after selection, retaining weak donor bands
+and poor matches. Of 10,088 held centers, 2,669 qualify. Take the
+mean absolute error per strike, then the median across strikes.
+Adjacent windows share observations and multiple ranks share keys.
+
+| Target group | Strikes | Centers | Same key, matched | Same donor at target time | Other key, matched | Inverse pickup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 85 | 1,810 | 0.46 | 9.15 | 3.00 | 17.86 |
+| E1–D♯2 ranks 30–38 | 60 | 1,200 | 0.37 | 10.62 | 3.34 | 19.49 |
+| E1–D♯2 ranks 39–42 | 24 | 604 | 0.66 | 7.66 | 2.24 | 15.68 |
+| E2–D♯3 | 78 | 784 | 0.60 | 12.25 | 2.30 | 12.60 |
+| E3–D♯4 | 22 | 75 | 2.41 | 11.73 | 2.85 | 10.53 |
+| Both key and rank held | 35 | 498 | 0.56 | 10.26 | 2.14 | 12.46 |
+
+All errors are in dB. Groups overlap. Only one soft strike (six
+centers) qualifies across the whole panel. No centers qualify at
+E4–B4. The evidence is strongest for hard bass strikes. On all 24
+loud lowest strikes the same-key match beats the target-time control.
+Tightening the floor to −50 dB and contrast to 12 dB retains 561
+centers and gives 0.69 dB versus 7.08 dB. Restricting the existing
+matches to gaps of at least four ranks retains 332 centers on 22
+strikes and gives 0.39 versus 10.62 dB. On the 24 loud lowest strikes,
+median absolute error in the *change* of H13–24 relative to H1–5
+from 0.5 to 3.9 s is 2.54 dB within key, 3.38 dB across keys,
+11.64 dB for the field and 18.61 dB for constant spectral balance.
+
+**Where the field fails.** On the 604 loud lowest centers, 594 have
+a same-key H1–5 trajectory match within 0.1. Only 141 centers on eight
+strikes admit even a single-frame field match within 0.1. On 118 of
+those 141, every qualifying excursion underpredicts H13–24 by more
+than 3 dB. On the 141 centers alone, median per-strike MAE is 0.69 dB
+within key and 14.36 dB for the field.
+
+Across both bass octaves, 973 centers admit a field match. The
+recording exceeds the largest compatible prediction by more than
+3 dB on 65/153 centers with nearest inferred excursion at least two
+field widths and 730/820 with smaller excursions. Those are model
+coordinates, not measured displacements. The mismatch extends well
+into the decay. TestHarpTransferInversion checks the analytic prediction
+against both continuous voltage and the four-substep sampled pickup.
+The sampled inversion error stays below 0.09 dB at the three tested
+bass pitches and reaches 0.67 dB at B4 for the largest test excursion.
+
+The recorded relationship repeats across strikes, particularly within
+a key. Varying amplitude alone in this fixed field cannot generally
+recover it. These data cannot separate field geometry from missing
+motion or the recording chain. No per-key correction is inferred.
+
+### Finite pole geometry and phase of H13–24
+
+Run after the transfer study with the same LOW_ROOT, LOW_ZIP and
+decoder setup. This Go test reads the recordings and harp-transfer.csv,
+checks the held levels and same-key matches against the recordings,
+and prints the report. It writes no new banks, audio or CSV files.
+
+```sh
+HARP_POLE=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^Test(LowHarpPole|HarpPole.*)$' -v
+```
+
+**Field experiment.** Keep the mechanical model unchanged. As in the
+transfer study, isolate one sinusoidal motion and allow its excursion
+to vary independently in each frame. This removes damping and hammer
+calibration from the comparison. Integrate the axial field over the
+grooved head 38d described above using the dimensions of
+[US4040321A, Figs. 11–13](https://patents.google.com/patent/US4040321A/en).
+Treat that field at the tine tip as proportional to linked flux and
+differentiate in the Fourier domain. The [DAFx model, §5.4](https://www.dafx.de/paper-archive/2017/papers/DAFx17_paper_79.pdf#page=4)
+motivates the point-tip approximation. Use fifth-order interpolation
+and 1,024 samples per period. TestHarpPoleProjection compares this
+calculation with direct quadrature and the analytic point field.
+Neither the head design nor the clearance is known for these recordings.
+
+Fit one shared offset for the inverse control and one offset and
+clearance for the grooved head. Minimize RMS distance between unit
+H1–5 vectors on 3,744 centers from 144 hard bass training strikes.
+No H6 or higher information enters selection. Search clearances
+0.020–0.120 inches in steps of 0.010. Measure offset from the groove
+edge in clearances, positive outward. Search ±2 without crossing the
+head center, in steps of 0.05, then ±0.05 in steps of 0.005. For the
+symmetric inverse use positive offsets. Use the same log excursion
+range as above with 401 samples, then 1,001 for refinement and 4,001
+for evaluation. The point fit selected offset 0.350 (RMS 0.17789).
+The grooved fit selected 0.080 inch and offset −0.485 (RMS 0.18366).
+
+Median per-strike MAE in H13–24 relative to H1–5, in dB. The same
+2,669 held centers qualify as in the transfer study. Rows overlap.
+
+| Targets | Strikes | Fixed inverse | Refit inverse | Grooved | Grooved wins over refit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 85 | 17.86 | 15.28 | 18.55 | 31 |
+| E1–D♯2 ranks 39–42 | 24 | 15.68 | 12.31 | 15.90 | 10 |
+| E2–D♯3 | 78 | 12.60 | 9.26 | 21.93 | 7 |
+| E3–D♯4 | 22 | 10.53 | 6.79 | 28.74 | 0 |
+| Both key and rank held | 35 | 12.46 | 9.12 | 22.02 | 2 |
+
+On the 604 loud lowest centers, 175 admit a refit inverse excursion
+within 0.1 of recorded H1–5. All compatible excursions undershoot
+H13–24 by over 3 dB on 140 of them. The grooved head qualifies on
+97 and overshoots by over 3 dB on 82. On 61 of the 90 centers where
+both qualify, the two errors occur together. The middle band H6–12
+also suffers with the grooved head (5.99 versus 1.87 dB for the
+refit). The inverse refit improves the high-band error while worsening
+the median H1–5 distance on this group from 0.145 to 0.191. These
+are single-frame diagnostics. Neither change is promoted.
+
+**Phase experiment.** Refine the low comb by a power and order-squared
+weighted average of log-parabolic H1–5 peak frequency estimates divided
+by order. Project the same Hann window onto each predicted line. Require
+−60 dB relative to opening RMS, 10 dB contrast over each neighboring
+half-order midpoint, and coherent power at least half the integrated
+line power. Use half-width min(0.18 f0, 12 Hz). Require the phase
+reference to reach −30 dB. Apply these gates at both ends of a pair.
+
+Compare the change of phase of order h minus h/2 times that of H2,
+taking absolute distance to the nearest multiple of 180°. This ignores
+upper-line sign reversals. A reversal of H2 itself can shift the odd
+orders by 90°. Also use H1 as a reference on the same pairs. A shift
+in time cancels, as do fixed per-order phase offsets at unchanged pitch.
+The statistic measures local consistency modulo sign. It cannot
+establish uninterrupted phase lock or absolute phase. TestHarpPolePhase
+checks gain, polarity, timing and a known phase perturbation.
+TestHarpPoleSingleMotion checks a synthetic inverse pickup across
+changes of amplitude and pitch.
+
+| Loud E1–D♯2, ranks 39–42 | Common line pairs | Median using H1 | Median using H2 |
+| --- | ---: | ---: | ---: |
+| Same strike, 200 ms later | 4,723 | 12.39° | 1.86° |
+| Matched other rank, same key | 4,972 | 24.09° | 3.95° |
+
+H2 alone resolves 4,953 temporal pairs over 588 centers and all 24
+strikes. Of these, 4,144 have drift ≤15° and 181 reach 45°. Median
+drift is 2.84° at 0.5–1.3 s and 1.54° at 3.5–5.5 s, with changing
+coverage. Medians rise from 1.03° at H13 to 3.50° at H24. The change
+in second phase difference across consecutive upper orders has median
+4.55° on 3,218 triplets. This cancels phase changes linear in order
+without relying on the accuracy of H2. Across E2–D♯3 the paired temporal
+medians are 11.22° with H1 and 1.57° with H2.
+
+Even summing only the projected lines that drift ≤15° relative to H2
+over 200 ms, the result exceeds the maximum compatible refit inverse
+prediction for the entire band by over 3 dB on 131 of 175 loud lowest
+centers with a low-band match. Thus weak unresolved lines alone cannot
+readily explain the shortfall. Phase consistency favors a shared periodic
+source for much of the excess. Synchronized mechanical motion can produce
+it too. H1 may have additional motion, poorer phase precision, or phase
+changes from filtering near the reported 35 Hz cutoff. These recordings
+alone do not identify which effect dominates. The result concerns
+sustain, with little evidence for soft strikes or the upper keyboard.
+
+### Independent phase estimate and a second component near H1
+
+Use the same LOW_ROOT, LOW_ZIP and decoder setup. The test reads
+the recordings directly and prints the results without changing the
+mechanics, pickup, player or assets.
+
+```sh
+HARP_CLOCK=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^Test(LowHarpClock|HarpClock.*)$' -v
+```
+
+**Clock.** Analyze 748 strikes from E1–B4. Use 8192-sample Hann
+windows centered every 50 ms from 0.5 to 5.5 s. Locate a comb within
+±80 cents using only H3–12 and refine it from local peak frequencies.
+At each order require −60 dB relative to opening RMS and 10 dB
+contrast over both half-order neighbors. Measure FFT phase at the
+window center. For H1 and H2 also project directly at the unrounded
+frequencies with a squared Hann to reduce leakage from neighboring
+lines. These two observations never determine the clock.
+
+For each hop, use the trapezoidal pitch estimate to resolve the
+number of half-cycles. Divide each unwrapped phase advance by order.
+Take the median of estimates within 0.5° of their initial median.
+Require at least three agreeing lines and a strict majority of the
+available lines. Repeat with H13–24. The phase observations are
+separate but share a coarse pitch estimate for cycle counting.
+Sum four consecutive accepted hops to compare phase changes over
+200 ms. Require both clocks and H1 and H2 above −30 dB at the
+endpoints. Fold changes modulo sign and express differences from
+the H3–12 clock in equivalent fundamental degrees. This removes
+the multiplication by harmonic order in the preceding study.
+
+| Held group | Strikes | Pairs | H1 | H2 | H13–24 | H2 closer than H1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 84/108 | 1,372 | 0.698° | 0.089° | 0.057° | 74/84 |
+| E1–D♯2 ranks 39–42 | 24/24 | 501 | 0.772° | 0.071° | 0.039° | 24/24 |
+| E2–D♯3 | 61/108 | 442 | 0.707° | 0.045° | 0.097° | 61/61 |
+| Both key and rank held | 29/70 | 341 | 0.700° | 0.043° | 0.088° | 26/29 |
+
+Take medians within each strike, then across strikes. Only 21 pairs
+from nine strikes qualify in E3–D♯4 and none higher. Only one soft
+pair qualifies across all registers. The estimates concern the
+strong, resolved parts of sustain. Constant recording gain cancels.
+
+Using ordinary Hann FFT bins for H1 gives 0.795° on the loud lowest
+group. The locally stationary phase change predicted from the earlier
+fourth-order 35 Hz high-pass approximation is 0.029° in median.
+Subtracting the signed prediction leaves 0.772°. This sensitivity
+check omits filter transients, changes of waveform inside a window,
+denoising and uncertainty about the actual recording chain.
+
+**Test for beating.** Integrate the H3–12 clock until the first
+unresolved hop. Rotate complex H1 into this frame and require H1
+above −40 dB. Fit a straight line through the origin by principal
+axis on 0.5–2.8 s. The in-phase amplitude I may change arbitrarily.
+The perpendicular component Q measures how much H1 departs from
+a single phase modulo sign. Use 3.1–5.5 s for scoring, with at
+least 38 early and 39 late observations. The analysis windows on
+either side of the gap do not overlap.
+
+For a second freely decaying tone of fixed frequency f, predict Q
+by least squares on the early frames using I and the sine and cosine
+of 2π f t minus the reconstructed phase, each sinusoid multiplied
+by exp(−λ t). Here t is time since 0.5 s. The coefficient on I
+allows for bias in the early axis caused by incomplete beat cycles.
+Predict late Q conditional on the measured clock and I. Compare with
+the initial axis alone (predict Q = 0), the fitted axis with its
+oscillatory terms removed, and a smooth control using I and
+(1, t) times exp(−λ t). The smooth control is the limiting shape of
+a slow beat with no completed oscillation.
+
+Calibrate one frequency and decay per key using at least four
+non-reserved hard ranks, including on previously held keys. Center
+the search on their median late comb pitch and test offsets ±0.40
+through ±6.00 Hz in 0.05 Hz steps. Test λ of 0, 0.25, 0.5 and 1
+per second. Minimize median late RMS error relative to Q across
+these ranks. Select the smooth control decay independently. Evaluate
+on reserved ranks 32, 35, 38 and 41. This tests repeatability across
+strikes of a key. It cannot test prediction of an unseen key.
+
+| Reserved hard ranks | Strikes | Late RMS Q/H1 | Full / initial | Smooth / initial | Full / fitted axis | Full wins over fitted axis |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 44/48 | 2.24% | 0.855 | 1.282 | 1.003 | 18/44 |
+| E1–D♯2 rank 41 | 11/12 | 2.24% | 0.756 | 1.317 | 1.002 | 4/11 |
+| E2–D♯3 | 36/48 | 0.51% | 0.758 | 1.220 | 1.007 | 14/36 |
+
+Each ratio is a median of paired RMS ratios. A value below one
+favors the numerator. The full fit improves on the initial phase
+axis on 36/44 lowest strikes, but retaining only its revised axis
+gives essentially the same median performance. The oscillating term
+reduces RMS error by over 20% against all three controls on one of
+44 lowest strikes and four of 36 in the next octave. The maximum
+decay rate wins on 14 of 20 eligible keys. This limits the late
+test's sensitivity to a rapidly disappearing component.
+
+For an earlier check, keep the same frequency and decay, estimate
+the phase axis and coefficients through 1.8 s, then score 2.1–3.1 s.
+The full versus fitted-axis ratio is 1.013 on E1–D♯2 (19/44 wins),
+1.008 on its rank 41 (5/11), and 0.855 on E2–D♯3 (22/36). The
+second octave shows a possible early contribution. The evidence
+does not justify a general extra oscillator in the lowest register.
+A split below 0.4 Hz, a short attack mode, coupled motion or a varying
+mode frequency could escape this check. Changes in electrical H1 alone
+are insufficient to identify a mechanical source.
+
+TestHarpClockWinding checks polarity changes, outliers, missing
+lines and independence from H1 and H2. TestHarpClockSecondary injects
+a known second tone alongside a gliding harmonic series, with and
+without the high-pass. TestHarpClockTransient checks the smooth control.
+
+### Does one flux curve explain different excursions?
+
+Use the same LOW_ROOT, LOW_ZIP and decoder setup. The investigation
+reads 748 recordings and prints the report. No audio, instrument,
+player or fitted bank is changed.
+
+```sh
+HARP_CURVE=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^Test(LowHarpCurve|HarpCurve.*)$' -v
+```
+
+**Measurement.** Use two consecutive H3–12 clock advances to estimate
+the local period over 100 ms. At centers 0.55, 0.75, …, 5.35 s,
+resample four complete cycles onto 512 points each by cubic interpolation.
+Use complex Fourier coefficients of the mean cycle. Require H24 below
+12 kHz, H1–5 at least −45 dB relative to opening RMS and RMS variation
+between cycles at most 25% of the mean waveform through H24. This
+retains 11,332 centers. For scoring require H13–24 above −60 dB
+relative to opening RMS and RMS variation in that band at most 50%
+of its coherent amplitude. Apply the same measured masks to every
+electrical assumption. These criteria favor periodic sustain.
+
+**Physical restriction.** Assume one sinusoidal displacement
+x = A cos θ and negligible change of A and speed over a cycle.
+For a static, single-valued flux F(x), the flux is even about a
+turning point and the voltage is odd. After undoing the assumed
+electrical response, choose the phase origin that minimizes cosine
+power on H1–12. For the reference, use only rank 42 at 0.55 s.
+Discard the even part of voltage, integrate each sine term by
+dividing by harmonic order and use cos(hθ) = T_h(cos θ) to obtain
+a polynomial in displacement. Use up to H48, limited to 12 kHz.
+A global sign, scale and constant of integration are immaterial.
+
+For a smaller excursion r relative to the reference, evaluate the
+same polynomial at r cos θ and differentiate its Fourier series.
+Search r from 0.05 to 1 in steps of 0.0025. Only the normalized
+H1–5 magnitudes determine r. This tests whether the central part of
+one measured flux curve accounts for other strikes and times. It
+assumes the reference spans the target excursion and the same rest
+position. Absolute displacement and field strength remain unknown.
+
+**Comparisons.** Hold out ranks 18, 32, 35, 38 and 41. The same-key
+curve can use rank 42 even on a previously held key. For a common
+curve across keys, select one rank-42 reference among training bass
+keys by minimum summed squared H1–5 shape distance on hard training
+bass strikes. MIDI 38 was selected for the raw and combined cases.
+This tests direct sharing without changes of pickup offset. It does
+not exhaust possible common field shapes. A separate repeatability
+control searches the entire rank-42 sustain of the same key for the
+closest H1–5 shape and takes that cycle directly.
+
+Use the earlier circuit assumptions, with no new electrical fitting.
+Divide complex harmonic voltages by the assumed response before
+inferring the curve and excursion. Reapply the response at the
+target frequencies before scoring against the original recording.
+The Stage approximation uses 0.9 H, a bypassed bass network and
+10 kΩ load. The 35 Hz edit is approximated by a fourth-order
+Butterworth high-pass. The true chain is unknown. A magnitude-only
+check omits the high-pass phase rotation. These are sensitivity
+tests on recordings also used in earlier research.
+
+**Results.** Take the absolute error of H13–24 relative to H1–5
+in dB, average within a strike, then take the median across strikes.
+The same 1,554 reserved centers qualify for all comparisons. None
+qualify at soft ranks or from E4 upward. E3–D♯4 has only 48 centers
+on 15 strikes. The evidence is strongest for hard bass sustain.
+
+| Assumed chain, same-key curve | E1–D♯2, 48 strikes | E1–D♯2 rank 41, 12 strikes | E2–D♯3, 46 strikes |
+| --- | ---: | ---: | ---: |
+| No correction | 9.19 | 7.78 | 6.05 |
+| Stage load alone | 9.32 | 7.61 | 8.13 |
+| High-pass magnitude alone | 9.10 | 7.92 | 6.05 |
+| High-pass magnitude and phase | 1.80 | 1.38 | 2.74 |
+| High-pass and Stage load | 0.68 | 0.58 | 0.91 |
+| Common curve, both corrections | 7.94 | 6.75 | 6.96 |
+| Closest measured rank-42 cycle, both corrections | 1.02 | 0.60 | 0.91 |
+
+The large change comes from the high-pass phase assumption. It
+changes the relative phases *within* a cycle, so it changes the
+flux reconstructed from the odd voltage. The preceding clock test
+compared changes *between* nearby frames where a nearly constant
+filter phase cancels. In the lowest octave the smallest even RMS
+fraction over all choices of time origin on H1–24 falls from 41.6%
+raw to 4.6% with both corrections. The measured cycle scatter in
+the original domain is 0.65%. These are medians of strike means.
+
+A same-key curve beats the shared curve on 45/48 lowest and 44/46
+next-octave strikes. For previously withheld keys and reserved
+ranks in these octaves the errors are 0.97 and 7.11 dB respectively.
+Only the shared test withholds the entire key. The same-key result
+uses a different strike of that key. With both corrections, on 1,191
+bass centers inferred at ≤75% of reference excursion, the same-key
+error is 0.78 dB. On 147 centers at ≥95% it is 0.74 dB. These
+subgroups use inferred amplitudes and have different coverage.
+
+**Waveform and decay checks.** Choose gain, polarity and the remaining
+half-cycle orientation on H1–5 after choosing the phase origin on
+H1–12. With both corrections, the same-key complex RMS error for
+H1–24 in the recorded domain is 5.58% in the lowest octave. On
+H13–24 alone the error is 32.08% of that band's RMS. For matching
+the measured rank-42 cycles the corresponding errors are 4.08% and
+18.94%. Predicting summed upper-band power leaves appreciable line
+and phase errors.
+
+Separately, hold gain constant within each strike. Use the inferred
+excursion at each endpoint and include the frequency factor from
+flux differentiation. On 37 lowest strikes with both endpoints,
+H13–24 changes by a median −21.60 dB from 0.55 to 3.95 s, versus
+−21.26 predicted. Median absolute paired error is 1.50 dB. On all
+12 rank-41 strikes the medians are −19.35 and −17.71 dB with paired
+bias +2.11 dB. The loudest test rank still tends to fade too slowly.
+Two bass strikes with both endpoints inferred near full excursion
+have a median absolute error of 15.66 dB. The bounded single-frame
+inversion can fail to track the excursion. Only six strikes in the
+next octave pass the endpoint checks.
+
+This supports testing a static field with differences in pickup
+position or geometry across keys. The data do not establish the
+actual electrical response or require an amplitude-dependent field.
+The estimate uses recorded low harmonics at every center. It does
+not predict tine displacement or decay from hammer velocity.
+TestHarpCurveNested verifies compression of a known field and
+independence from target upper harmonics. The remaining public tests
+check cycle folding, broken symmetry and the complex circuit response
+against sample-by-sample filtering.
+
+### Can one pickup geometry explain the key-to-key differences?
+
+Use the same LOW_ROOT, LOW_ZIP and decoder setup as for the cycle
+study. The report runs in memory. It does not update the fitted
+instrument, mechanical simulation or listening assets.
+
+```sh
+HARP_GEOMETRY=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpGeometry$' -v
+```
+
+**Assumed geometry.** The [Rhodes service manual, chapter 4](https://www.fenderrhodes.com/org/manual/ch4.html)
+describes vertical voicing and pickup clearance as separate adjustments.
+[US4040321A, discussion of Fig. 8](https://patents.google.com/patent/US4040321A/en)
+describes an earlier pole with one symmetric ridge. This study tests
+that topology. The recorded pickups have not been identified. Adopt
+0.125 inch as a nominal half-width W for scale, using the diameter
+of the different head 38d in the patent. Absolute distances scale
+together and cannot be measured from these normalized cycles.
+
+Approximate a long ridge transverse to the motion, with two uniformly
+magnetized faces receding from the peak. At projected coordinate u,
+the axial distance to the tip is d = g + s |u| where g is clearance
+and s is a common slope. Integrate the normal field from line sources
+across the face. Use it as a proxy for linked flux at the tine tip.
+
+    F(x) ∝ ∫ from −W to W of d / (d² + (x−u)²) du
+    x = vertical offset + excursion cos θ
+
+Evaluate the integral analytically in ridgeFlux. Project one period
+at 512 points and differentiate in Fourier space. This omits the
+finite transverse length of the edge, magnetic feedback, finite tine
+volume and return field. Slope ranges from 0 to 1.2 in steps of 0.1,
+so the largest shoulder depth is 0.150 inch. These are modeling
+bounds. They do not specify the construction of the ETI instrument.
+
+**Calibration.** Use the preceding cycle measurements with both
+electrical corrections. Use only the rank-42 cycle group centered
+at 0.55 s for each key. Minimize error in signed H1–24 sine
+coefficients after projecting out a real gain and allowing reversal
+of displacement. One unknown reference excursion per key is needed
+because the recording contains no calibrated displacement. It is
+a motion estimate, separate from the two pickup coordinates. Its
+search range is 0.005–1 inch. Offset magnitude spans 0–0.125 inch.
+
+Fit a common slope on the 16 training keys in E1–D♯3 by minimizing
+RMS normalized residual after individual positioning. Use this same
+slope for three comparisons. Pool both pickup coordinates, pool only
+clearance, or allow each key its own clearance and offset. For the
+pooled coordinates minimize training loss on the grid, with 1/128
+inch spacing for g and 0.005 inch for offset. Initialize excursion
+on a natural-log grid from −4.5 to 0 at 0.05 spacing. Refine the
+per-key coordinates and excursion by local search. No held strike
+selects a setting. Keys excluded from slope fitting still provide
+a rank-42 calibration, so the test measures transfer across strikes
+on an individually voiced instrument.
+
+**Scoring.** Keep all 1,554 qualifying reserved centers from the
+cycle study. Infer motion between 5% and 100% of each reference
+excursion from H1–5 magnitudes only and reapply the assumed circuit.
+The table reports median per-strike mean absolute error in H13–24
+relative to H1–5, in dB. Use the manual's usual clearance range
+of 1/16–1/8 inch. The last column uses a separate measured curve
+per key in place of the analytic field.
+
+| Group | Strikes | Fixed position | Offset per key | Both per key | Measured per key |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 48 | 7.57 | 2.64 | 1.99 | 0.68 |
+| E1–D♯2 rank 41 | 12 | 6.34 | 1.61 | 1.55 | 0.58 |
+| E2–D♯3 | 46 | 6.38 | 2.22 | 2.16 | 0.91 |
+| Bass keys excluded from slope fitting | 31 | 6.75 | 2.77 | 2.00 | 0.97 |
+| E3–D♯4 | 15 | 9.69 | 1.46 | 2.22 | 1.40 |
+
+Only 48 centers qualify in the third octave. No soft or E4–B4
+centers qualify. For E1–D♯2, changing both coordinates beats fixed
+position on 37/48 strikes and offset alone on 39/48. But the median
+complex RMS error on H1–24 is 7.01% with both, 6.86% with offset
+alone and 5.58% with measured curves. On H13–24 alone those errors
+are 43.74%, 45.65% and 32.08%. Matching summed power can hide errors
+in individual lines.
+
+**Decay and robustness.** Compare H13–24 from 0.55 to 3.95 s
+at constant gain as in the cycle study. On the 37 qualifying lowest
+strikes, median absolute change error is 6.23 dB with fixed position,
+2.26 dB with individual offsets and 2.31 dB with both adjustments.
+At rank 41, individual positioning gives 2.29 dB absolute error and
++1.04 dB paired bias. On the six qualifying next-octave strikes
+absolute error reaches 13.35 dB with both adjustments, versus
+1.76 dB for measured curves. The small sample limits inference but
+the failure rules out treating the band-level results as a complete
+decay solution.
+
+The selected slope is 1.2, the upper limit. With ordinary clearance
+limits 16/24 bass keys are within 0.0001 inch of a boundary.
+The fixed-position fit selects clearance 0.0625 and offset 0.045
+inch. With individual offsets, shared clearance is 0.0703 inch.
+As a sensitivity check, extend the lower bound to 0.020 inch,
+a spacing described in the manual for higher registers. This
+is deliberately a wider range for the bass. The selected slope
+stays at 1.2 and only one bass key remains at a clearance limit.
+The lowest-octave errors become 1.72 dB with individual offsets and
+1.98 dB with both adjustments. For rank 41 they become 1.41 and
+1.37 dB respectively. Clearance's incremental benefit is sensitive
+to the assumed range.
+
+Repeat the calibration independently on rank 40, using the same
+slope. Do not feed this check back into the predictions. On 24 bass
+keys, median absolute differences between rank-42 and rank-40
+estimates are 0.00039 inch for offset and zero for clearance in
+the ordinary range, where many keys hit the same limit. With the
+wider range the differences are 0.00047 and 0.00049 inch. The
+corresponding median differences in offset divided by clearance are
+0.0052 and 0.0064. These describe numerical repeatability under
+the assumptions, not physical measurement precision.
+
+F♯1 (MIDI 30) is a major exception. Its rank-42 calibration leaves
+85.2% normalized residual, compared with a 3.7% median for the 24
+bass keys. Its fitted clearance and reference excursion reach opposite
+limits. On rank 40 its residual is 4.4%. Keep the rank-42 failure in
+every primary score. A single calibration cycle group can be unreliable.
+
+The evidence supports an adjustable vertical offset with one common
+field shape. It leaves absolute clearance, pole slope and the relation
+between physical motion and inferred excursion unresolved. The model
+uses observed low harmonics during sustain, so these results cannot
+establish how a free-running mechanical render will sound.
+
+TestHarpGeometryLimit and TestHarpGeometryIntegral check the point
+limit and direct quadrature. TestHarpGeometryProjection checks the
+extreme search range against a denser projection. The recovery and
+split tests check synthetic position recovery and exclusion of held
+keys from the shared calibration loss.
+
+### Does one pickup position per key recover the mechanical decay?
+
+Use the same LOW_ROOT, LOW_ZIP and decoder setup as above. The
+mechanical comparison also reads the existing viscoelastic fit from
+the low panel. This test writes no fit or listening assets.
+
+```sh
+HARP_CALIBRATE=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpCalibration$' -v
+```
+
+**Calibration across strikes.** Freeze the previous ridge slope at
+1.2, nominal half-width at 0.125 inch and both circuit corrections.
+For each key with the previous reference, estimate just clearance
+and absolute vertical offset. Both stay fixed across ranks and time.
+Use ranks 30, 31, 33, 34, 36, 37, 39, 40 and 42, including all
+usable four-cycle groups from 0.55 to 5.35 s at 0.20 s spacing.
+The 24 bass keys provide 5,208 groups. Reserve 32, 35, 38 and 41.
+Even keys excluded from slope fitting supply individual calibration
+data. The comparison tests new strikes on those same keys.
+
+At each candidate position, find the best excursion for each group
+independently using the signed H1–24 residual from the geometry
+study. Search 134 log-spaced excursions from 0.005 to 1 nominal
+inch and interpolate between adjacent normalized spectra. For
+relative RMS residual e, average log(1 + (e/0.05)²) within each
+rank, then average the ranks equally. Refine clearance and offset
+locally from the best grid point. Discard the calibration excursions.
+Neither the mechanical envelope nor absolute recorded levels enter
+this fit. A change of recording gain between strikes cancels.
+
+For validation, recover excursion from the normalized H1–5 magnitudes
+alone on a denser grid of 1,061 points. Preserve all 1,554 eligible
+H13–24 centers on 109 reserved strikes. The table gives median
+per-strike mean absolute error in H13–24 relative to H1–5 in dB.
+The original search was limited to 5–100% of rank 42's estimated
+initial excursion. The second column of errors uses the original
+position with the same 0.005–1 range and grid as the robust fit.
+The final column counts improvements over the original on paired
+strikes. Use the usual 1/16–1/8 inch clearance range here.
+
+| Group | Original | Original position, full range | Robust | Improved |
+| --- | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 1.99 | 1.89 | 1.57 | 28/48 |
+| E1–D♯2 rank 41 | 1.55 | 1.59 | 1.35 | 7/12 |
+| F♯1 | 191.11 | 133.06 | 2.96 | 4/4 |
+| E2–D♯3 | 2.16 | 2.16 | 1.74 | 20/46 |
+| Bass keys excluded from slope fitting | 2.00 | 1.93 | 1.76 | 15/31 |
+| E3–D♯4 | 2.22 | 2.25 | 2.04 | 10/15 |
+
+The extreme F♯1 errors reflect effectively zero predicted high
+power. Their precise size depends on the numerical floor. The
+first rank-42 group still has 94.5% residual at the robust position,
+against 4.5% median across that key's 216 calibration groups. It
+can no longer determine the position by itself. Improvements are
+uneven elsewhere. Lowest-octave complex RMS error drops from 7.01%
+to 6.48% on H1–24 and from 43.74% to 42.91% on H13–24. Substantial
+individual harmonic errors remain.
+
+Split the calibration ranks into alternating groups and refit each
+independently as a stability check. Across 24 bass keys the median
+absolute offset difference is 0.00012 nominal inch. Median clearance
+difference is zero, with 15/24 full fits at a bound. Extending the
+lower clearance limit to 0.020 inch leaves one at a bound. Split
+differences become 0.00026 inch for offset and 0.00031 for clearance.
+The scaling ambiguity of the preceding study still applies.
+
+**Motion check.** Use the frozen viscoelastic hammer and fundamental
+tip envelope from [the displacement audit](low-scaling.md). A single
+conversion between model and pickup units comes from the median dB
+ratio at 0.55 s on the 144 training bass strikes. At that time the
+median absolute errors on reserved strikes are 1.23 dB in the first
+octave and 0.84 dB in the second. The increase from rank 32 to 41
+is overpredicted by a paired median 1.71 and 1.47 dB respectively.
+This comparison uses spectral shape, so the file volumes do not
+set the implied strength of the strikes.
+
+For decay, the conversion cancels. Use every pair with usable low
+harmonics at 0.55 and 3.95 s, even when H13–24 are too weak to
+score. Values are median amplitude changes in dB. The paired error
+is the median of mechanical minus inferred change. Positive means
+the simulation sustains too long. The last column repeats the paired
+error with the wider clearance range.
+
+| Group | Pairs | Inferred | Mechanical | Paired error | Wider range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 48 | −6.14 | −2.87 | +3.18 | +3.23 |
+| E1–D♯2 rank 41 | 12 | −6.53 | −3.26 | +3.18 | +3.26 |
+| E2–D♯3 | 44 | −7.99 | −8.02 | +0.28 | +0.40 |
+| E3–D♯4 | 19 | −9.29 | −15.15 | −6.14 | −6.09 |
+
+All 48 lowest-octave pairs decay too slowly in the simulation. All
+19 qualifying third-octave pairs decay too fast. The latter sample
+selects notes still measurable late in the sustain. No E4–B4 pairs
+qualify. As a sensitivity check require H1–5 distance at most 0.10
+at both ends. The excursions within 0.02 of each minimum distance
+must avoid both limits and span a ratio no greater than 1.25.
+The 41 remaining lowest pairs give +3.17 dB. All 19 third-octave
+pairs pass this check.
+
+**Consequence for the high harmonics.** Hold the inferred 0.55 s
+excursion fixed. Compare two ways of obtaining the 3.95 s excursion
+with the same robust position. Either infer it from H1–5 again or
+multiply the starting value by the mechanical decay ratio. Use the
+observed frequency and circuit at each end, with one constant gain
+within the strike. Report median absolute error in the change of
+H13–24 voltage level, in dB, only for pairs with a resolved high band.
+
+| Group | Pairs | Original fit | Robust, inferred motion | Robust, mechanical decay |
+| --- | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 37 | 2.31 | 1.25 | 12.06 |
+| E1–D♯2 rank 41 | 12 | 2.29 | 0.77 | 10.42 |
+| E2–D♯3 | 6 | 13.35 | 12.94 | 16.99 |
+
+Mechanical decay leaves excess high energy on all 37 lowest pairs.
+At rank 41 the inferred-motion prediction decays slightly too fast
+(−0.77 dB paired bias). The wider clearance range gives −0.66 dB
+with inferred motion and +10.61 dB with mechanical decay. The six
+next-octave pairs remain poorly explained even with inferred motion.
+
+The bass discrepancy is consistent with insufficient loss of fundamental
+motion amplified by nonlinear pickup conversion. The inferred motion
+is conditional on a sinusoidal trajectory and the assumed magnetic
+field. It is not a displacement measurement. These results argue
+against increasing damping uniformly or fitting independent harmonic
+tails. They do not identify a loss mechanism or validate a free-running
+render.
+
+### Which mechanical losses explain the register change?
+
+The same TestLowHarpCalibration run prints the loss breakdown from
+rhodes_harp_dissipation_test.go. It uses the frozen hammer, assembly,
+mode loss coefficients and two pickup calibrations above. There is
+no parameter search for damping. Use positive dB for attenuation
+throughout this section. A larger value means faster decay.
+
+**Accounting for the fundamental.** Split the linear amplitude rate
+d into the four contributions in modeLoss.rates. Over interval t
+each contributes 20 dᵢ t / ln(10) dB. With A equal to the model's
+fundamental displacement envelope times angular frequency at the
+start of the interval, the additional attenuation from the existing
+amplitude-dependent loss coefficient c is
+
+    10 log10(1 + c A² (1 − exp(−2 d t)) / d).
+
+The test checks the sum against the handoff envelope at both endpoints
+to within 1e−9 dB on every strike. This partitions attenuation along
+the modeled trajectory. The fractions of elastic energy alone would
+not give the same numbers.
+
+Median contributions in dB over 0.55–3.95 s, using the ordinary
+clearance range. Each column is a separate median. The two mount
+columns give translation and rotation at the elastic center.
+
+| Group | Strikes | Tine | Bar | Translation | Rotation | Amplitude dependent | Total model | Inferred |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 48 | 1.84 | 0.50 | 0.16 | 0.10 | 0.27 | 2.87 | 6.14 |
+| E1–D♯2 rank 41 | 12 | 1.84 | 0.50 | 0.16 | 0.10 | 0.73 | 3.26 | 6.53 |
+| E2–D♯3 | 44 | 3.30 | 0.63 | 1.86 | 1.78 | 0.49 | 8.02 | 7.99 |
+| E3–D♯4 | 19 | 5.32 | 0.16 | 0.005 | 8.88 | 0.36 | 15.15 | 9.29 |
+
+For E3–D♯4 the four linear terms already exceed the entire inferred
+loss on 19/19 strikes. The two mount terms alone exceed it on 12/19,
+rotation alone on 8/19. Even eliminating all tine and bar dissipation
+could not solve those 12 cases at fixed mode shapes and mount rates.
+Only 19 strikes survive this late. Ending at 2.15 s instead gives 41,
+of which 40 still lose too much from linear terms alone. At that
+earlier endpoint the mount terms alone exceed the total on 7/41.
+
+**Separating linear and amplitude-dependent loss.** Infer excursions
+from the low harmonics as above. For two strikes on the same key
+write x = 1 / excursion². Under the assumed free decay equation,
+
+    x(end) = exp(2 d t) x(start) + K.
+
+K is common to the strikes at a given interval and key. Take the
+difference between ranks 32 and 41 at each endpoint. Ten times the
+base-10 logarithm of the end difference divided by the start
+difference gives the linear attenuation in dB. The unknown common
+displacement scale cancels. Require at least 3 dB greater starting
+excursion at rank 41 and no crossing at the end. No launch speed
+or cross-file volume comparison enters this estimate. Keep estimates
+inconsistent with nonnegative loss visible in the report.
+
+Check this relation by interpolating x(end) at the starting x of
+ranks 35 and 38 between the two outer strikes. Their end values
+are reserved for scoring. This tests the assumed dependence on
+amplitude over the observed range. It cannot independently verify
+the extrapolation to infinitesimal motion.
+
+Median linear attenuation in dB. The paired column is model minus
+inferred, computed per key. The last column gives the median absolute
+attenuation error for the intermediate ranks under the two-strike
+relation, with the number of checked strikes in parentheses.
+
+| End | Group | Keys | Inferred | Model | Paired | Intermediate error |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 3.95 s | E1–D♯2 | 12 | 5.15 | 2.53 | −2.80 | 0.09 (24) |
+| 3.95 s | E2–D♯3 | 9 | 6.41 | 6.40 | +0.26 | 0.17 (16) |
+| 3.95 s | E3–D♯4 | 4 | 7.26 | 14.60 | +7.97 | 0.10 (8) |
+| 2.15 s | E1–D♯2 | 12 | 2.47 | 1.19 | −1.34 | 0.11 (24) |
+| 2.15 s | E2–D♯3 | 12 | 3.20 | 3.69 | +0.15 | 0.11 (22) |
+| 2.15 s | E3–D♯4 | 10 | 3.90 | 7.03 | +3.18 | 0.07 (19) |
+
+Two second-octave intermediate starts fall outside the bracketing
+excursions at each endpoint and are excluded from interpolation.
+One lowest-octave pair at 3.95 s is inconsistent with nonnegative
+coefficients. The model still underestimates linear loss for all
+12 lowest keys at both endpoints. Restricting the longer comparison
+to eight keys with unambiguous inversions gives −2.81 dB. Extending
+the clearance range gives −2.75 dB on all 12. The extra attenuation
+at rank 41 relative to 32 is also underestimated, but by a paired
+median of just 0.26 dB at 3.95 s in this octave.
+
+At 2.15 s all ten qualifying third-octave keys have excessive linear
+loss. Their rank-41 versus rank-32 difference is underestimated by
+0.85 dB. Reducing the amplitude-dependent term would make this
+contrast worse. The sign of the linear error is stable with wider
+clearance, with median excess +3.24 dB.
+
+**Where the model changes.** Near E3 the existing pilotFrame and
+registerZones change the modeled bar section and length scale at
+F3 (MIDI 53). Compare 0.55–2.15 s so all four ranks are present
+for every key. The last two columns include amplitude-dependent loss.
+
+| Key | Bar | Translation | Rotation | Model total | Inferred total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| D3 | 0.36 | 2.30 | 1.82 | 6.75 | 6.71 |
+| D♯3 | 0.37 | 2.82 | 2.03 | 7.58 | 5.58 |
+| E3 | 0.38 | 3.48 | 2.26 | 8.57 | 5.23 |
+| F3 | 0.07 | 0.0035 | 4.36 | 7.11 | 4.93 |
+| F♯3 | 0.07 | 0.0025 | 4.27 | 7.15 | 4.45 |
+| G3 | 0.08 | 0.0015 | 4.18 | 7.21 | 4.80 |
+
+The simulated elastic energy fraction in translation drops from
+0.0004835 at E3 to about 0.0000005 at F3. The rotation fraction
+rises from 0.0008061 to 0.0014672. The fundamental frequencies
+before and after pitch correction agree to 0.01 Hz at both keys.
+The loss change follows the mode shapes. The large excess already
+at E3 rules out explaining the whole discrepancy by the F3 change.
+
+These results isolate a problem with the simulated mount contribution
+near this transition. The geometry and mount coefficients are both
+uncertain. They do not establish which is responsible or where the
+real instrument dissipates energy. In the bass the main discrepancy
+is a missing baseline loss. The two-strike comparison cannot assign
+it uniquely to the tine, tone bar or support. The same ETI recordings
+have been examined in earlier studies, and all excursion estimates
+remain conditional on the pickup.
+
+### Can the suspension account for the missing bass loss?
+
+Run with the same private LOW_ROOT, LOW_ZIP and decoder setup.
+HARP_SUPPORT adds read-only diagnostics to the calibration study.
+
+```sh
+HARP_CALIBRATE=1 HARP_SUPPORT=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpCalibration$' -v
+```
+
+**What is known about the hardware.** The [Rhodes service manual](https://www.fenderrhodes.com/org/manual/ch4.html)
+describes two adjustable springs per tone generator. The
+[service note on sustain](https://www.fenderrhodes.com/service/upper-note-sustain.html)
+identifies a possible bypass of the rubber isolation through screw
+contact. [US3644656A](https://patents.google.com/patent/US3644656A/en)
+places a slot and delayed twist on bars 1–25 and a different twist
+on 26–53. This is the basis for the model's E3/F3 boundary. The
+[ETI thesis](https://www.dropbox.com/s/cwtgvlb3xu7hul6/2023_ET_Bachelorarbeit_V5.3_DIGI.pdf?dl=0)
+by Eduard Telik, appendix C, photos 9 and 10, shows both geometries.
+The photos do not establish the exact transition key or dimensions.
+
+Telik reports tightening some tine attachment screws to improve
+sustain and resting a screwdriver on the height adjustment screw for
+two notes (printed p. 34). His C3 is MIDI 60 (p. 14), so his D4 and
+D♯4 are MIDI 74 and 75, outside the present panel. This is evidence
+of sensitivity to the mounting conditions. There are no measured
+grommet stiffnesses or rail responses here.
+
+**Scope.** Keep the register fit, tuning weight positions, hammer,
+loss coefficients and pickup assumptions fixed. Use the preceding
+two-strike estimate of linear attenuation from ranks 32 and 41.
+The comparison starts at 0.55 s and uses the ordinary clearance
+range unless stated otherwise. The 2.15 s endpoint has more upper
+keys than 3.95 s. All displayed register summaries are medians over
+eligible keys. Positive missing loss means the simulation rings too
+long. These are diagnostics of the fundamental in the small-motion
+limit. They do not predict the entire voltage waveform.
+
+**Does modal coupling change the answer?** The existing approximation
+multiplies each undamped elastic support fraction by its loss factor
+and half the modal angular frequency. The fitted factors are 1 for
+translation and 0.38948 for rotation. Check the approximation using
+the full elastic eigenbasis, including modes above the render cutoff.
+Represent the two restraints by their local complex stiffnesses with
+the same loss factors. This is a frequency-local diagnostic.
+
+Let vⱼ be the signed translation and rotation components of the
+stiffness-normalized eigenvector, D the diagonal matrix of i times
+the loss factors, and 0 the tracked tine fundamental. Condense all
+other modes into the two support coordinates and solve near ω₀.
+
+    C(z) = Σⱼ≠₀ vⱼ vⱼᵀ / (1 − z² / ωⱼ²)
+    z² / ω₀² = 1 + v₀ᵀ (I + D C(z))⁻¹ D v₀
+
+With exp(i z t), Im(z) gives the support decay rate. Apply the same
+frequency scaling as the original model and add the existing linear
+tine and bar rates separately. The calculation includes coupling
+through the support only. Tests check a direct two-mode determinant,
+rotation of the coordinate basis, completeness of the support
+projection and agreement with the original elastic fractions.
+
+| End | Group | Keys | Inferred linear dB | Original mount dB | Coupled mount dB | Missing original dB | Missing coupled dB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.15 s | E1–D♯2 | 12 | 2.47 | 0.10 | 0.08 | +1.34 | +1.36 |
+| 2.15 s | E2–D♯3 | 12 | 3.20 | 1.79 | 1.36 | −0.15 | +0.25 |
+| 2.15 s | E3–D♯4 | 10 | 3.90 | 4.04 | 3.99 | −3.18 | −3.02 |
+| 3.95 s | E1–D♯2 | 12 | 5.15 | 0.22 | 0.16 | +2.79 | +2.85 |
+| 3.95 s | E2–D♯3 | 9 | 6.41 | 2.81 | 2.23 | −0.26 | +0.32 |
+| 3.95 s | E3–D♯4 | 4 | 7.25 | 9.17 | 8.94 | −7.97 | −7.27 |
+
+In E2–D♯3 the median absolute linear error at 3.95 s falls from
+1.12 to 0.60 dB. The shift in signed error shows why the absolute
+error matters. At E3 the 2.15 s mount contribution falls from 5.74
+to 4.00 dB, whereas F3 moves from 4.36 to 4.34 dB. Thus the apparent
+drop in total mount loss at the bar transition is sensitive to the
+diagonal approximation. Neither note loses little enough.
+
+**Mesh check.** Recompute the same assembly with 96 elements per beam
+at the original 48-element tuning weight location. Compare rates in
+1/s after pitch normalization. Translation and rotation columns use
+the original approximation. The coupled rate includes both motions.
+
+| Key | Elements | Translation | Rotation | Coupled |
+| --- | ---: | ---: | ---: | ---: |
+| D♯3 | 48 | 0.2030 | 0.1461 | 0.2491 |
+| D♯3 | 96 | 0.2026 | 0.1458 | 0.2486 |
+| E3 | 48 | 0.2503 | 0.1626 | 0.2880 |
+| E3 | 96 | 0.2601 | 0.1773 | 0.3077 |
+| F3 | 48 | 0.00025 | 0.3135 | 0.3126 |
+| F3 | 96 | 0.00024 | 0.3126 | 0.3116 |
+
+The change from translation to rotation persists. The coupled rates
+at E3 and F3 nearly coincide on the finer mesh. Individual slotted
+bars can be mesh sensitive. At D♯2 the coupled rate moves from
+0.0283 to 0.0210/s. Two resolutions establish sensitivity, not
+convergence of the slot approximation.
+
+**Can the grommets supply the whole residual?** Keep the elastic
+shapes and the original tine and bar rates. Attribute everything
+else in the inferred linear loss to two identical restraints.
+Let K be total installed reference stiffness (396,418 N/m), U and R
+the support energy fractions, and d the inferred linear decay rate.
+The common loss stiffness divided by reference stiffness required
+by this first-order calculation is
+
+    ηreq = (d − dtine − dbar) / [ω (U + R) / 2].
+
+This replaces both original mount terms in the accounting. The
+normalization is a fixed stiffness, independent of frequency. Large
+values signal a breakdown of the assumed explanation. They are
+not measurements of rubber loss tangent.
+
+A [generalized Maxwell material](https://msecore.northwestern.edu/331/331text.pdf)
+with positive branch strengths contributes loss stiffness terms
+proportional to x/(1+x²), x = ωτ. For a frequency ratio r ≥ 1,
+each term can change only by a factor between 1/r and r. The sum
+obeys the same necessary condition. Compare keys of the same pitch
+class one or two octaves apart, starting in E1–D♯2.
+
+| End | E1–D♯2 median ηreq | E2–D♯3 | E3–D♯4 | Incompatible one octave | Incompatible two octaves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2.15 s | 7.79 | 0.515 | 0.077 | 12/12 | 10/10 |
+| 3.95 s | 7.99 | 0.496 | 0.075 | 9/9 | 4/4 |
+
+The same pairs fail with wider pickup clearance. The short comparison
+also fails on 8/8 and 7/7 pairs passing the ordinary unambiguous-motion
+check. These are point estimates with no independent measurement
+of their uncertainty. This excludes a single shared relaxation
+spectrum as the sole explanation **under fixed elastic shapes and
+reference stiffness**. Frequency-dependent storage stiffness can
+move the modes. Installed [rubber isolation properties](https://eprints.soton.ac.uk/487483/1/Measurement_modeling_and_analysis_of_the_dynamic_properties_of_resilient_elements_used_for_vibra_1_.pdf)
+can also depend on preload and amplitude.
+
+**Power transferred to the harp.** For peak force phasors F at the
+screws and rail mobility matrix Y, average power is
+Re(Fᴴ Y F)/2. The [mobility formulation](https://dael.euracoustics.org/confs/acoustics2008/data/articles/002408.pdf)
+requires the contact responses and their cross terms. No rail
+measurement is available. To gauge the required scale only, use
+the frozen spring forces at two independent equal contacts, each
+with stiffness k = K/2. Their squared amplitudes sum to k times
+twice the modal energy times (U + R). Dividing power by twice the
+modal energy gives the amplitude decay rate. The implied real
+mobility is 2 ω ηreq / K. At 2.15 s the octave medians are 0.01268,
+0.00175 and 0.00062 m/s per N.
+
+The frozen-force approximation cannot be used when the rail moves
+appreciably. For a lossless spring in series with a purely resistive
+receiver of real mobility Y, the normalized loss stiffness seen at
+the moving attachment is x/(1+x²), x = kY/ω. It cannot exceed 0.5
+even with perfect impedance matching. All 12 lowest keys exceed
+this limit at both endpoints. A reactive rail resonance, correlated
+motion between mounts, or a changing source mode shape falls outside
+this bound. The recordings alone do not identify the harp impedance
+or separate energy entering the harp from local dissipation.
+
+**Baseline loss in air.** Apply [Sader's oscillating cylinder result](https://ampc.ms.unimelb.edu.au/afm/ref_files/Sader_JAP_1998.pdf)
+locally along the bare tine. Use still air with assumed density
+ρ = 1.20 kg/m³ and dynamic viscosity μ = 1.81 × 10⁻⁵ Pa s. At radius
+a use Re = ρ ω a² / μ, z = √(−i Re), and imaginary hydrodynamic
+response Im[4 K₁(z) / (z K₀(z))]. Integrate half of ρ π a² ω times
+that response times squared mass-normalized mode displacement along
+the tine. Check quadrature against a finer integral and the high-Re
+asymptote. This estimates small-motion drag. It omits aerodynamic
+loading of the tuning spring and bar, finite-amplitude wakes and
+nearby surfaces. The existing fitted losses could already absorb
+some of this contribution.
+
+| End | Median missing bass rate | Missing bass dB | Air dB | Paired remainder dB | Higher keys with insufficient room for bass rate |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 2.15 s | 0.0961/s | 1.34 | 0.25 | 1.08 | 7/12 second, 7/10 third |
+| 3.95 s | 0.0946/s | 2.79 | 0.53 | 2.30 | 6/9 second, 4/4 third |
+
+On all 12 lowest keys the missing loss exceeds the air estimate at
+both endpoints. The final column tests whether adding the median
+missing rate to the original tine and bar rates would exceed inferred
+linear loss even with zero mount dissipation. With wider clearance
+the 2.15 s counts are 6/12 and 8/10. A uniform extra rate cannot
+explain the keyboard with the existing intrinsic rates.
+
+**Conclusion.** Support coupling matters for the transition but does
+little for the bass. The evidence points to revisiting how the tine
+and joint share baseline loss before fitting more grommet parameters.
+The current assembly treats the tine-to-block attachment as rigid.
+These measurements do not identify joint friction as the cause.
+
+### Can rotation or microscopic slip at the tine root explain the decay?
+
+Use the same LOW_ROOT, LOW_ZIP and decoder environment as above.
+The diagnostic prints its results without saving a fit or audio.
+The regular assembly calculation retains a rigid root.
+
+```sh
+HARP_CALIBRATE=1 HARP_ROOT=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpCalibration$' -v
+go test ./internal/study/struck -count=1 -run '^Test(HarpRoot|Assembly)'
+```
+
+**Two different interfaces.** [Rhodes' patent, US3418417A](https://patents.google.com/patent/US3418417A/en)
+describes the force fit between wire and block. The
+[service manual, chapter 6](https://www.fenderrhodes.com/service-manuals/1979/ch6.html)
+shows a separate screw clamping the generator assembly to the tone bar.
+The screw adjustment reported by [Telik, p. 34](https://www.dropbox.com/s/cwtgvlb3xu7hul6/2023_ET_Bachelorarbeit_V5.3_DIGI.pdf?dl=0)
+concerns this second contact. Neither the installed stiffness nor the
+friction law of either contact has been measured on the ETI instrument.
+
+**Elastic test.** Add a relative rotation φ to the 48-element assembly.
+The bar side keeps the original root angle. A point at distance x on
+the tine gains displacement xφ, including the tuning weight. Translation
+at the joint is continuous. For the force fit only the tine moves
+relative to the bar side. For the screw contact the centered 25 g block
+also follows φ. Its existing inertia J contributes the cross term
+with the bar-side angular velocity and the extra Jφ̇²/2 kinetic energy.
+Leave the rear arm on the bar side. Both are idealizations with the
+pivot at the root and no opening or sliding translation.
+
+Set rotational stiffness Kθ = EI(0)/ℓ. Here EI(0) = 0.409 N m² for the
+modeled 2.54 mm steel root. The three decade-spaced values of ℓ are
+equivalent lengths in bending, used only to probe sensitivity. They
+are not measured contact lengths. Keep the existing tuning mass and
+its position. Match each flexible mode to the corresponding rigid
+tine mode by the mass-weighted displacement overlap on the tine
+and tuning mass within 0.5–1.5 times its original frequency.
+
+For each mode the added coordinate gives the joint fraction S of
+elastic energy. Verify the sum of fractions, static tip compliance
+increment L²/Kθ, rigid limit, and the eigenfrequency identity
+∂ ln f / ∂ ln Kθ = S/2. For decay use the original nominal-pitch
+normalization, recomputing tine, bar and mount rates on the changed
+mode. An additional small joint loss factor η would contribute
+ω S η/2 to linear amplitude decay. Divide the remaining required
+rate by ω S/2 using the preceding two-strike estimate with p = 2.
+This is a sensitivity diagnostic. Large inferred η values exceed
+the small-loss approximation and negative ones require adding energy.
+
+Median results for all 12 E1–D♯2 keys. Frequency shifts are relative
+to the rigid model at fixed tuning weight. The overtone column gives
+the shift of the first tine overtone relative to the fundamental.
+The last column uses the 0.55–3.95 s interval.
+
+| Contact | Kθ (N m/rad) | Fundamental (cents) | Overtone ratio (cents) | Joint energy | Required η |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Force fit | 4,086 | −0.38 | −0.16 | 0.044% | 1.343 |
+| Force fit | 409 | −3.77 | −1.53 | 0.435% | 0.135 |
+| Force fit | 40.9 | −37.01 | −13.26 | 4.192% | 0.014 |
+| Screw | 4,086 | −0.38 | −0.09 | 0.044% | 1.343 |
+| Screw | 409 | −3.77 | −1.01 | 0.435% | 0.135 |
+| Screw | 40.9 | −37.31 | −26.73 | 4.257% | 0.014 |
+
+At 409 N m/rad, elastic rotation alone leaves 2.80 dB missing
+in the lowest octave versus 2.79 dB with the rigid joint. The same
+force-fit compliance shifts the fundamental by −5.78 cents in the
+second octave and −9.07 in the third. The screw contact gives −5.82
+and −9.00 cents. The corresponding absolute overtone-ratio shifts
+in the third octave are 5.19 and 36.80 cents. Mode mixing makes
+overtone comparisons less certain, especially at the softer screw
+settings. These shifts quantify model sensitivity, not errors against
+measured overtone frequencies.
+
+For **both contacts at every tested stiffness**, all 10 qualifying
+third-octave keys at 2.15 s and all four at 3.95 s already have too
+much linear loss before adding joint damping. The wider pickup
+clearance gives the same sign. This conflicts with a shared positive
+joint loss as a standalone correction. The two contacts give almost
+identical fundamental shifts in the bass, limiting identification
+from fundamental decay alone.
+
+**Microscopic slip.** [Deaner et al.](https://engrsd.wiscweb.wisc.edu/wp-content/uploads/sites/709/2014/10/Deaner_Allen_Starr_Segalman-IwanViscousDamping_paper.pdf)
+describe amplitude-dependent dissipation in bolted structures. Test
+one specific hypothesis, cubic work per cycle, without assuming that
+all frictional joints follow that power. At fixed mode shape the peak
+moment scales with excursion A and stored energy scales with A².
+Cubic work therefore gives an extra decay rate proportional to A.
+Compare p = 1 with the existing p = 2 dependence using
+
+    dA/dt = −(d + b A^p) A
+    X = A^(−p)
+    X(t) = exp(p d t) X(0) + b [exp(p d t) − 1] / d.
+
+Use the continuous limit at d = 0. Keep pickup calibration independent
+of these comparisons. Rank is an ordering of strikes, never a velocity
+or voltage multiplier. The common excursion scale cancels in inferred
+linear loss and relative decay forecasts.
+
+First keep d fixed at the original model value. Attribute all additional
+loss on rank 32 to cubic work and predict rank 41 on the same key.
+Clamp a negative extra term to zero. No bass key needs clamping.
+The predicted rank-41 attenuation is too large on all 12 lowest keys
+at both endpoints. Median paired excess is 0.83 dB at 2.15 s and
+1.19 dB at 3.95 s. For the eight clear pairs it is 0.69 and 1.29 dB.
+The wider clearance gives 0.81 and 1.12 dB on all 12. Even allowing
+p = 1, the two-rank estimate still calls for 2.12 dB more linear
+loss in the bass by 3.95 s.
+
+Next use only the 0.55 and 2.15 s excursions of ranks 32 and 41 to
+determine both step coefficients per key. Predict ranks 35 and 38
+from their starting excursion, including a forecast through 3.95 s.
+Require the start to be bracketed and both laws to have nonnegative
+coefficients. All 34 eligible outer pairs pass this sign check. The
+table gives median absolute error of excursion change in dB. The
+per-key coefficients are diagnostic and discarded.
+
+| Group | 2.15 s strikes | p = 1 | p = 2 | 3.95 s strikes | p = 1 | p = 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 24 | 0.098 | 0.109 | 24 | 0.094 | 0.157 |
+| E2–D♯3 | 22 | 0.068 | 0.110 | 21 | 0.109 | 0.205 |
+| E3–D♯4 | 19 | 0.022 | 0.074 | 10 | 0.060 | 0.055 |
+
+The wider clearance gives late errors of 0.110 versus 0.174 dB
+in the lowest octave and 0.109 versus 0.212 in the second. These
+are small differences on the same piano and conditional on the
+magnetic inversion. They test an amplitude dependence, without
+locating the physical dissipation.
+
+**Can the same slip explain the pitch change?** Check one explicit
+weakly softening contact. Let the initial restoring law be
+F(x) = kx − c x|x|, with branches obtained by the
+[Masing reversal rule](https://www.sciencedirect.com/science/article/abs/pii/S0020746207002004).
+For harmonic displacement of amplitude A the loop area is 4cA³/3
+and the in-phase stiffness is k − cA. With linear stored energy kA²/2
+the equivalent extra amplitude decay rate h = bA gives fractional
+pitch depression 3πh/(4ω) to first order. TestHarpRootSoftening
+checks the relation by numerical integration of both branches.
+It applies to this hysteresis law and does not bound every form of
+contact friction.
+
+Take b from the early p = 1 estimate above, with no pitch fit. Use
+the observed change in inferred excursion at 0.55 and 3.95 s to
+compute the associated change in h. This is a conditional pitch
+check, separate from the late decay forecast. Compare the median
+rise in cents from the H3–12 phase clock. The rank-41 early decay
+participated in estimating b. The intermediate ranks did not.
+
+| Group | Ranks | Strikes | Observed rise | Predicted rise | Median absolute error |
+| --- | --- | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 35, 38 | 24 | 7.60 | 0.40 | 7.31 |
+| E1–D♯2 | 41 | 12 | 5.64 | 0.56 | 4.87 |
+| E2–D♯3 | 35, 38 | 21 | 6.45 | 0.51 | 5.69 |
+| E2–D♯3 | 41 | 12 | 5.65 | 0.82 | 4.66 |
+| E3–D♯4 | 35, 38 | 10 | 2.15 | 0.54 | 1.49 |
+| E3–D♯4 | 41 | 5 | 2.79 | 0.78 | 1.93 |
+
+All qualifying strikes rise between these centers. This interval
+differs from the earlier attack study, which found downward motion
+between 0.17 and 0.825 s for some strikes. As a cross-check use H2
+alone, excluded from the H3–12 clock, in 0.50–0.60 and 3.90–4.00 s
+windows. Use the same prepared private bass panel.
+
+```sh
+HARP_ROOT=1 go test ./internal/study/struck -count=1 -run '^TestLowHarpRootClock$' -v
+```
+
+H2 gives a 7.98-cent median rise for the 24 lowest intermediate
+strikes and 5.61 cents for the 12 at rank 41. Median absolute
+differences from the H3–12 changes are 0.11 and 0.10 cents. The
+wider pickup clearance gives predicted rises of 0.38 and 0.53 cents.
+Both pitch estimates use electrical recordings and cannot separate
+mechanical motion from changes in pickup phase or recording speed.
+
+**Decision.** Keep the rigid reference. The compliance probes show
+why an extra lossy joint with one shared setting would aggravate
+the higher-register error. A rate proportional to amplitude merits
+further study alongside baseline loss. Its small forecast advantage
+does not identify the contact and its associated softening explains
+only a fraction of the observed pitch rise. No fitted bank, render
+or listening comparison changed.
+
+### Does the pickup pull the pitch up as the tine settles?
+
+Use the prepared LOW_ROOT, LOW_ZIP and decoder setup above. The
+Go study reads the existing assembly and recordings without writing
+a fit or render.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpRestoring'
+HARP_RESTORING=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpRestoring$' -v
+```
+
+**Check the observation first.** Use 36 keys from E1 through D♯4,
+the same nine calibration ranks per key and the same two circuit
+corrections as the pickup study. Estimate excursion from normalized
+H1–5 magnitudes and pitch from the H3–12 phase clock. A constant
+change of recording gain cancels. Require the ordinary cycle quality
+checks without requiring a measurable H13–24 band. A clear excursion
+requires a distance at most 0.10 and all matches within 0.02 of the
+best distance to span a ratio of at most 1.25, clear of the grid ends.
+
+For each of the six pairs of reserved ranks 32, 35, 38 and 41 on
+a key, take the lower rank at 0.55 s as the target. Compare the
+higher rank at that time and again when it first decays through
+the target excursion. Require a larger starting excursion, clear
+starts and clear bracketing points. Interpolate log pitch against
+log excursion between adjacent 0.20 s centers, stopping at a missing
+frame. No force model or pitch fitting enters this check.
+
+| Group | Keys | Pairs | Median absolute difference at 0.55 s (cents) | At equal excursion | Closer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 11 | 53 | 2.824 | 0.076 | 53 |
+| E2–D♯3 | 12 | 70 | 1.803 | 0.048 | 70 |
+| E3–D♯4 | 12 | 72 | 0.676 | 0.031 | 68 |
+
+The higher ranks initially sound lower in pitch on median. The
+median signed differences at equal excursion are −0.003, −0.024
+and −0.031 cents respectively. Allowing clearance down to 0.020 inch
+also gives 0.065 cent median absolute mismatch on 55 bass pairs.
+Pairs share strikes. These are repeatability figures conditional on
+the pickup inversion, with no independent measurement of displacement.
+The two estimators use different features of overlapping harmonics
+and the pitch clock also sets the cycle length.
+
+**Bending and inertia.** Use the 48-element fundamental of the
+rigid assembly. Follow the competing terms in
+[Venstra, Westra and van der Zant, Eq. 2](https://repository.tudelft.nl/file/File_a51ea5e8-f158-404d-9e63-884810e7aaec?preview=1#page=2)
+and compute the coefficients for each modeled tine. Normalize its
+shape φ to unit tip displacement. Write y = qφ, J(s) = ∫₀ˢ φ′² ds
+and axial retraction = q²J(s)/2 to leading order. For modal mass M
+and stiffness k, the energy terms are
+
+- kinetic energy (M + Bq²) q̇²/2 with B = ∫ρₗJ² ds + mₛJ(sₛ)²,
+  including the tuning mass at its fitted position,
+- elastic energy (kq² + Cq⁴)/2 with C = ∫EI φ″²φ′² ds.
+
+Keep the bar and support linear. At peak tip motion A the leading
+fractional frequency shift is (3C/4k − B/4M)A². Six-point Gaussian
+quadrature integrates the element polynomials. For a uniform
+clamped-free beam the numerical check recovers the small difference
+(0.306682 − 0.287298)(A/L)².
+
+**Magnetic attraction.** [Rhodes' MK8 guide, chapter 5](https://rhodesmusic.com/wp-content/uploads/2023/07/MK8-User-Guide.pdf#page=29)
+warns of upward pitch changes on long bass tines near the pickup.
+That observation on a different model provides a direction to test.
+[Shear and Wright](https://www.mat.ucsb.edu/Publications/Shear_Wright_NIME_2011.pdf#page=2)
+describe the position dependence of the electrical signal. For the
+mechanical force, approximate the tip as a small linearly induced
+moment with potential −E|H|², following the field dependence in
+[Bruus, §10.3](https://homes.nano.aau.dk/lg/Lab-on-Chip2008_files/HenrikBruus_Microfluidics%20lectures.pdf#page=187).
+Here H is dimensionless. Use both field components of the same
+two sloping faces as the sensing calculation. In units of half-width
+W = 3.175 mm, the axial component reproduces the slope-1.2 ridge
+integral. Keep the existing fixed-gap sensing inversion. For force
+only, include the gap increase q²J(tip)/2 along the tip trajectory.
+
+With u = q/W, a = A/W and F = d|H|²/du along that path, the first-order
+fractional shift is −E ⟨cos θ F(a cos θ)⟩/(a k W²). Average over
+512 midpoint angles on a half cycle. Treat static pull as included
+in the calibrated offset. Check the derivative by finite differences,
+the projection with a known cubic force and convergence against
+2,048 angles. This approximation neglects the finite magnetic extent
+of the steel, saturation and changes in orbit shape.
+
+**One force scale.** Fit E ≥ 0 by least squares on the change in
+pitch from 0.55 to 2.15 s after subtracting the bending prediction.
+Use only clear pairs on the 16 training keys below E3 and the nine
+calibration ranks. Keep E fixed for all other times, strikes and
+keys. Both endpoint excursions come from the recording. This tests
+the restoring law conditional on motion. It cannot forecast decay.
+
+With nominal clearance constrained to 1/16–1/8 inch, 134 of 144
+training strikes qualify and E = 41.70 µJ in this field normalization.
+The largest estimated static displacement across keys is 0.098 mm,
+the largest absolute change in small-signal stiffness is 6.8% and the
+largest magnetic shift across clear frames is 43.64 cents. These
+are model estimates. First-order averaging may leave appreciable
+error at this scale. Absolute tuning cancels in the pitch differences.
+
+The table covers **reserved strikes** from 0.55 to 3.95 s. Each
+pitch column is a separate median in cents. Errors are medians of
+absolute errors per strike. The final column counts improvements
+over constant pitch. The first three rows require clear excursion
+at both ends. The last two include ambiguous excursions.
+
+| Group | Strikes | Measured rise | Bending | Bending + pull | Flat error | Combined error | Improved |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 41 | 7.18 | −0.13 | 7.76 | 7.18 | 2.58 | 40 |
+| E2–D♯3 | 44 | 5.73 | −0.13 | 6.76 | 5.73 | 1.28 | 44 |
+| E3–D♯4 | 19 | 2.17 | −0.10 | 3.58 | 2.17 | 0.61 | 19 |
+| E1–D♯2 all | 48 | 6.95 | −0.14 | 7.66 | 6.95 | 2.34 | 47 |
+| E1–D♯2 rank 41 all | 12 | 5.64 | −0.29 | 5.35 | 5.64 | 2.19 | 12 |
+
+For the lowest octave the combined error is 0.92 cent over the early
+interval on 41 clear reserved strikes. During 2.15–3.95 s, outside
+the fitting interval, it is 1.23 cents versus 4.34 for constant
+pitch on 47 clear strikes. All 47 improve. Only 19 of 48 strikes in
+the highest octave retain usable observations at both ends of the
+long interval, so interpret that register cautiously.
+
+**Sensitivity.** Relaxing minimum clearance to 0.020 inch and
+repeating the same training procedure gives 21.80 µJ on 132 strikes.
+On the same 48 bass strikes the predicted rise drops to 4.30 cents
+with 2.92 cents error. At rank 41 it drops to 3.34 cents with 2.90
+cents error. Both fits improve the same count of bass strikes. The
+force scale depends strongly on the inferred pickup position.
+
+**Decision.** The repeatable link between excursion and pitch is
+stronger evidence than the numerical value of the magnetic force.
+Bending alone predicts the wrong direction in the median. Attraction
+explains much of the rise, with substantial errors on individual
+keys. A conservative field supplies no net energy loss per closed
+cycle, so the missing damping remains unresolved. This check also
+leaves the attack before 0.55 s open. The instrument and listening
+assets are unchanged.
+
+### Can the magnetic field predict a complete strike?
+
+Run the time-domain test with the same LOW_ROOT, LOW_ZIP and decoder
+as the preceding study. It writes no audio or model files.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpCoupled'
+HARP_COUPLED=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpCoupled$' -v
+```
+
+**What changes.** Start each strike with the existing rank-dependent
+hammer speed and stationary assembly. Keep the 48-element mode shapes,
+viscoelastic hammer, spreading contact and loss coefficients. Recompute
+the field and currents during contact and throughout the free response.
+All retained vertical modes contribute to the total displacement x and
+receive the corresponding magnetic forces. Use the fundamental tip
+displacement q for axial retraction. The same curved trajectory now
+enters both sensing and force. There is no measured pitch, phase,
+excursion or decay envelope supplied during playback.
+
+For the fundamental, transform to a constant-mass coordinate
+u = q + Bq³/(6M) to the order of the preceding energy expansion.
+Use q = u − Bu³/(6M) and apply dq/du to the contact and field forces.
+The extra restoring force per mass in physical units is
+−(8/3)ω²(3C/(4k) − B/(4M))u³. Propagate each damped linear oscillator
+exactly for a half step on either side of the nonlinear impulses.
+Apply the existing energy-dependent loss as a velocity force
+−2b[(v + d u)² + ω²u²]v in solver units. Its weak-loss cycle average
+gives the earlier amplitude law.
+
+**One field and two current paths.** Evaluate H at the moving tip
+with the preceding pole geometry. With fixed effective inductance,
+use static potential −E|H|² and linkage λ = D Re(H). Subtract the
+static force at rest because the fitted offset includes the static
+pull. For the [reciprocal transducer](https://iopscience.iop.org/article/10.1088/0964-1726/21/10/105039),
+the induced source e = −dλ/dt and reaction force i∇λ use the same
+gradient. This is a reduced model with an axial coil sensitivity.
+It does not solve a three-dimensional magnetization problem.
+
+For n parallel coils in the active group, let iₗ be its circulating
+current contribution and iₛ the current in the volume load. Set
+n = 4 for MIDI 28–31 and 3 elsewhere. With S = 1/4 + 23/3, use
+R = 180 Ω per coil, L = 0.9 H / S per coil and a 10 kΩ load.
+
+    L diₗ/dt + R iₗ = (1 − 1/n)e
+    SL diₛ/dt + (SR + 10000)iₛ = e/n
+    i = iₗ + iₛ/n
+
+Solve for the two midpoint currents and the induced voltage together.
+The voltage depends on the velocity after half the current impulse.
+The load sees 10000 iₛ with the existing wiring polarity. Average
+four substeps per 48 kHz sample and apply the assumed 35 Hz edit
+after the circuit. The control keeps the same pickup, mechanics and
+voltage calculation with the two magnetic forces disabled. It is an
+isolation test and draws no mechanical energy for its output.
+
+**Checks.** Verify the two field gradients by finite differences and
+the circuit work against resistive heat plus inductor energy. In a
+two-mode test with no hammer or mechanical loss, the worst relative
+energy imbalance stays below 2 × 10⁻⁶ at four substeps and falls by
+more than 65% on doubling from two. A prescribed sinusoidal motion
+checks time-domain electrical power against the harmonic sum below
+within 0.04% at three excursions in both group sizes.
+
+**Calibration.** Keep the ordinary clearance range, existing per-key
+pickup positions and training split of the preceding study. Estimate
+three shared scales on 134 training strikes with clear excursions at
+0.55 and 2.15 s. No per-key pitch, launch or damping correction is
+fitted. Same-key calibration strikes still supply pickup positions.
+Absolute recording gain cancels.
+
+1. Reuse E = 41.70 µJ from the first-order pitch calculation.
+2. Set U to the median ratio of inferred displacement at 0.55 s to
+   the frozen mechanical envelope in [solver units](low-scaling.md).
+3. Regress the excess log amplitude loss over the same interval on
+   the electrical loss per D². For each of eight 0.20 s midpoint
+   intervals interpolate log excursion between the two endpoints.
+   Sum harmonic power for a sinusoid of amplitude A using the real
+   part of the circuit admittance seen by the active coil. Divide by
+   Mω²A² for the log amplitude rate. Use the unforced mechanical loss
+   as the baseline. This approximation gives D = 1.060 mWb turns.
+   Under a linear induced-moment approximation, completing the square
+   in E|H|² + Di Re(H) + Li²/2 gives a consistency condition D² ≤ 2EL.
+   The estimate is 12% of this limit in squared units.
+
+**Scale warning.** U = 117.69 m/s per launch unit would imply that
+speed at rank 42. The earlier E1/42 viscoelastic audit at U = 1
+gave 0.672 mm compression. Direct rescaling would imply 79 mm.
+The shared effective hammer mass from the earlier A2 reference is
+0.112 g. For context, [Sønderbo, table 3.2](https://vbn.aau.dk/ws/files/719175589/Master_Thesis_Real_time_physical_model_of_the_Rhodes_Electric_Piano_Tobias_Sonderbo.pdf#page=18)
+uses 11 g and a maximum speed of 4 m/s in a different Rhodes model.
+Neither quantity was measured on the ETI instrument. The fitted
+conversion is incompatible with a literal hammer interpretation.
+The dimensions, speed, contact and magnetic scales must be treated
+as conditional. The electrical estimate can also absorb errors in
+mechanical damping.
+
+**Reserved strikes.** Render ranks 32, 35, 38 and 41 on all 36 keys
+for 4.2 s, starting at impact. Compare each voltage signal with the
+recording using its own H3–12 clock. Use uncorrected voltage spectra
+because the model includes the load and edit. Require the previous
+cycle quality checks on all three traces. For H13–24 also require
+the recording to pass the high-band checks at both ends. Retain weak
+model harmonics when the clock remains available. The fractions below
+give paired strikes over usable recordings. All errors are medians
+of per-strike absolute differences. Each other column is also a
+separate median. Improvements count paired reductions in error.
+
+| Group | Pitch interval (s) | Pairs | Measured change (cents) | Coupled | Error without forces | Coupled error | Improved |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 0.55–2.15 | 48/48 | 3.08 | 1.37 | 3.18 | 1.75 | 48 |
+| E1–D♯2 | 0.55–3.95 | 48/48 | 6.95 | 2.75 | 7.15 | 4.19 | 46 |
+| E1–D♯2 rank 41 | 0.55–3.95 | 12/12 | 5.64 | 0.87 | 5.94 | 4.25 | 12 |
+| E2–D♯3 | 0.55–2.15 | 47/48 | 2.64 | 3.15 | 2.79 | 0.80 | 44 |
+| E2–D♯3 | 0.55–3.95 | 37/44 | 6.15 | 6.29 | 6.19 | 1.17 | 37 |
+| E3–D♯4 | 0.55–2.15 | 24/41 | 1.40 | 2.07 | 1.49 | 0.68 | 18 |
+| E3–D♯4 | 0.55–3.95 | 0/19 | — | — | — | — | — |
+
+The third octave has no valid three-way late comparison. A failed
+clock prevents scoring even if the recording still sustains. Selection
+can favor the longer-lived model outputs. The weak-field synthetic
+test reproduces the preceding first-order estimate within 10⁻⁹ in
+fractional frequency. Repeating F1, F2 and F3 rank 41 at eight
+substeps gives relative waveform RMS differences of 0.0067%, 0.0100%
+and 0.0208% over 4.2 s and heat differences below 0.002%.
+
+**Attack.** Use the earlier five-frame spectral score on the first
+96 ms with one opening RMS per signal. Independently estimate the
+pitch change from H2 between 120–220 ms and 750–900 ms. All 144
+reserved strikes yield an estimate.
+
+| Group | Attack score without forces | Coupled | Improved | Recorded H2 glide (cents) | Coupled glide | Glide error without forces | Coupled error |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 40.04 | 40.33 | 7/48 | +0.75 | +0.42 | 1.41 | 0.79 |
+| E1–D♯2 rank 41 | 37.65 | 37.57 | 4/12 | −7.13 | +0.05 | 7.04 | 7.15 |
+| E2–D♯3 | 12.89 | 12.94 | 22/48 | +1.00 | +1.07 | 1.10 | 0.25 |
+| E3–D♯4 | 14.60 | 14.35 | 15/48 | +0.57 | +0.78 | 0.65 | 0.26 |
+
+**Harmonic decay.** Measure the change in each band's coherent
+power in dB from 0.55 s. A less negative change means more sustain.
+
+| Group | Band | End (s) | Pairs | Measured change | Coupled | Error without forces | Coupled error | Improved |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | H6–12 | 3.95 | 48/48 | −13.62 | −7.15 | 7.53 | 5.68 | 48 |
+| E1–D♯2 | H13–24 | 3.95 | 37/37 | −21.60 | −11.89 | 12.04 | 9.92 | 37 |
+| E1–D♯2 rank 41 | H13–24 | 3.95 | 12/12 | −19.35 | −8.30 | 11.98 | 11.26 | 12 |
+| E2–D♯3 | H6–12 | 3.95 | 37/44 | −22.06 | −28.53 | 3.83 | 4.78 | 19 |
+| E2–D♯3 | H13–24 | 2.15 | 23/23 | −16.27 | −15.28 | 6.57 | 3.82 | 19 |
+| E2–D♯3 | H13–24 | 3.95 | 6/6 | −29.28 | −30.82 | 14.78 | 12.07 | 3 |
+| E3–D♯4 | H6–12 | 2.15 | 24/41 | −22.64 | −34.59 | 10.03 | 11.88 | 0 |
+
+**Decision.** Feedback helps the pitch rise, especially in the
+second octave. In the lowest octave it leaves a large deficit at
+rank 41. The preceding calculation supplied inferred excursions at
+both ends and gave a 5.35-cent rise there. The complete simulation
+predicts just 0.87 cent. Several assumptions change together,
+including the trajectory, the sensor gap during motion and the
+current feedback. The difference cannot be attributed to one of
+them alone. The early downward glide is absent. Increasing electrical
+loss globally would risk aggravating the fast upper decay. Keep this
+as a research solver. Establish a consistent hammer-to-tip motion
+scale before interpreting magnetic parameters or changing the player.
+
+### Where does the 118 m/s hammer scale come from?
+
+Use the same LOW_ROOT, LOW_ZIP and decoder. This audit traces the
+viscoelastic strikes **before magnetic feedback**, the exact reference
+that set the speed scale in TestLowHarpCoupled. It reads 468 strikes
+on 36 keys, including 144 reserved strikes. It writes no fit or audio.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpEnergy'
+HARP_ENERGY=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpEnergy$' -v
+```
+
+**What the recordings constrain.** [Telik, pp. 31–32](https://www.dropbox.com/s/cwtgvlb3xu7hul6/2023_ET_Bachelorarbeit_V5.3_DIGI.pdf?dl=0)
+reports sorting dynamics by peak level without measuring key force
+or speed. Use the same normalized H1–5 magnitudes at 0.55 s and
+pickup calibration as before. A change of recording gain cancels.
+Multiplying clearance, offset, half-width and excursion by any common
+factor c divides the ridge field by c. Normalizing the spectrum removes
+this change too. Absolute displacement therefore inherits the assumed
+3.175 mm half-width. The following energy requirements depend on that
+choice and on the sinusoidal inversion.
+
+On the same 134 clear training pairs the inferred excursion divided by
+the mechanical envelope reproduces U = 117.692 m/s per launch unit.
+The 10th and 90th percentiles are 93.94 and 151.46. U scales the
+entire mechanical trajectory, including indentation. It is the speed
+at rank 42 under this convention. Multiplying only hammer speed in
+the nonlinear solver would change the contact itself.
+
+**Check the normalization.** For a mass-normalized fundamental, let
+T and P be tip and strike-point amplitudes. The tip mass M = 1/T²
+and force projection g = P/T give the single-mode driving-point mass
+M/g² = 1/P². The existing hammer mass is 0.25 times the A2 *tip*
+mass, giving 0.11218 g for every key. It is independent of the mass
+seen at the strike point. For the lowest octave the median tip mass
+is 0.623 g, g = 0.1665 and M/g² = 22.48 g. The last figure concerns
+one mode. Other modes participate in the short contact.
+
+With all modes of each 48-element assembly before pitch scaling, sum
+PⱼTⱼ/ωⱼ² and compare with static displacement at strike x per unit
+tip force. For support offset b and tip distance L the independent
+solution is
+
+    1/K_translation + (L−b)(x−b)/K_rotation + ∫₀ˣ (L−s)(x−s)/EI(s) ds.
+
+The maximum relative discrepancy is 4.9 × 10⁻¹⁵ over 36 keys.
+This verifies the projection and units within the assumed assembly.
+
+**Trace the actual impulses.** Record every hammer impulse and modal
+velocity jump at 192 kHz. At each step add the signed fundamental
+jump to a complex accumulator, then rotate and attenuate it by
+exp((iω−d)Δt). Define C as its final magnitude divided by the sum of
+absolute jumps. Define G as that sum divided by |g|J/M, where J is
+total hammer impulse. With launch speed v, hammer mass m, rebound
+energy fraction R and envelope ratio D from separation to 0.55 s,
+
+    A(0.55) = v (1 + √R) (m/M) |g| G C D / ω.
+
+Each strike rebounds. This reconstruction agrees with the handoff
+envelope within 10⁻⁹ relative error for all 468 strikes. On the 12
+lowest rank-41 strikes the median pressure-patch correction G is
+1.0049, C is 0.9890 and D is 0.9345. Finite pulse cancellation in
+the fundamental and early free decay are small here. The dominant
+reduction occurs in projecting hammer momentum onto that mode.
+
+Median percentages of launch energy at separation follow. Columns
+are independent medians. Higher tine modes and the remaining bar and
+support modes are separated by the existing mode classification.
+
+| Group | Strikes | Rebound | Fundamental | Higher tine | Other | Contact loss | Modal loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 48 | 86.29 | 1.82 | 6.46 | 1.03 | 3.72 | 0.62 |
+| E1–D♯2 rank 41 | 12 | 83.58 | 1.81 | 8.72 | 1.22 | 4.02 | 0.62 |
+| E2–D♯3 | 48 | 93.09 | 2.19 | 0.03 | 0.38 | 3.87 | 0.28 |
+| E3–D♯4 | 48 | 93.76 | 1.72 | 0.002 | 0.28 | 4.12 | 0.12 |
+
+**Energy test.** Take 4 m/s as a generous speed for every strike,
+using [Sønderbo, table 3.2](https://vbn.aau.dk/ws/files/719175589/Master_Thesis_Real_time_physical_model_of_the_Rhodes_Electric_Piano_Tobias_Sonderbo.pdf#page=18)
+as a comparison model. Its 11 g and 4 m/s are assumptions for a
+different hammer. At that speed the current hammer carries 0.897 mJ.
+Estimate the energy required in the linear fundamental at 0.55 s
+as E = M(ωA)²/2 using nominal pitch. Even perfect transfer with no
+subsequent loss would require m ≥ 2E/v². All values below are medians.
+The last column counts strikes exceeding the current launch budget.
+
+| Group | Inferred A (mm) | E (mJ) | Ideal minimum mass (g) | Ideal minimum speed with 0.112 g (m/s) | Over budget |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 9.63 | 3.40 | 0.425 | 7.79 | 48/48 |
+| E1–D♯2 rank 41 | 13.30 | 6.71 | 0.839 | 10.94 | 12/12 |
+| E2–D♯3 | 5.46 | 3.06 | 0.382 | 7.38 | 48/48 |
+| E3–D♯4 | 2.82 | 2.61 | 0.326 | 6.82 | 46/48 |
+
+The stricter inversion check leaves 41/41, 48/48 and 46/48 over
+budget in the three octaves. The alternative 11 g energy budget
+of 88 mJ covers all 144. This establishes energy availability only.
+Changing the absolute field length by c scales E by c². Keeping the
+current dimensionless trajectories and forcing U down to 4 m/s by
+field rescaling alone would require a half-width of just 0.108 mm.
+
+**Can a heavier hammer deliver that energy through the same pulse?**
+Hold the time course of force and its modal projections fixed up
+to a common multiplier. Calculate modal work W by summing
+M Δvⱼ(vⱼ + Δvⱼ/2) at each kick. This includes modal loss during
+contact. For this fixed pulse define Mₚ = J²/(2W) and let f be the
+fraction of W remaining in the fundamental. Passivity requires
+
+    W ≤ vJ − J²/(2m)
+    J ≤ 2v / (1/m + 1/Mₚ)
+    E_fund ≤ f J_max²/(2Mₚ).
+
+On the lowest rank-41 strikes Mₚ has median 3.32 g and f is 14.6%.
+Removing contact loss at the current mass raises the available
+fundamental energy by only 2.1% in median. With 11 g and the same
+normalized pulses, even zero contact loss and no subsequent decay
+leave 3/12 below the required energy, including 2/8 clear inversions.
+One ambiguous case still fails as m tends to infinity. Across all
+reserved strikes the 11 g pulse bound fails on four lowest-octave
+strikes and none higher. A different mass would change contact
+duration and the impulse spectrum. These bounds isolate the role of
+the existing pulse and do not predict the response of an 11 g hammer.
+
+**Check without an absolute ruler.** Compare same-key excursion at
+0.55 s between ranks. Global speed and field-length conversions cancel.
+These are median dB increases from rank 32, with 12 keys per row.
+The last column gives the paired median excess at rank 41.
+
+| Group | Inferred 35 / 38 / 41 | Mechanical 35 / 38 / 41 | Excess at 41 |
+| --- | ---: | ---: | ---: |
+| E1–D♯2 | 2.82 / 5.80 / 6.86 | 2.89 / 5.76 / 8.58 | +1.71 |
+| E2–D♯3 | 2.65 / 4.82 / 7.06 | 2.93 / 5.79 / 8.53 | +1.47 |
+| E3–D♯4 | 2.37 / 4.39 / 6.10 | 3.10 / 6.03 / 8.71 | +2.75 |
+
+The eight clear lowest pairs at rank 41 give +2.33 dB. A common
+rescaling cannot fix this relative discrepancy. Impact, rank mapping,
+early damping and inversion error can all contribute.
+
+**Decision.** The current hammer inertia and pickup length cannot
+jointly support a literal physical interpretation at the comparison
+speeds. The projection checks found no missing unit conversion.
+Constrain effective hammer inertia and contact duration together
+before refitting magnetic parameters. The recording alone cannot
+identify a unique mass, speed or pole dimension. No change was made
+to hammer parameters, the coupled solver or the listening assets.
+
+### Can a hammer specified in SI units drive the coupled tine?
+
+Use the prepared LOW_ROOT, LOW_ZIP and decoder. This Go experiment
+runs in memory and leaves the player and fitted banks unchanged.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarp(SI|Coupled)'
+HARP_SI=1 go test ./internal/study/struck -timeout=20m -count=1 -run '^TestLowHarpSI$' -v
+```
+
+**Fitted quantities.** Specify one effective moving mass m in kg, a
+rank-42 speed V in m/s and the lowest zone's instantaneous contact
+force F₀ in newtons at d₀ = 0.5 mm. For an ideal pivot with inertia I
+and normal tip speed r times angular speed, equating kinetic energies
+gives m = I/r². A measured part weight alone need not give this mass.
+The fitted value describes the contact coordinate in the model.
+
+Keep the rank ramp v = V × 0.01^((42−rank)/41), the existing relative
+hardnesses of the five zones, the spreading patch, the 3/2 exponent
+and the standard linear solid with relaxed fraction 0.9 and time
+constant 0.1 ms. The instantaneous elastic term is F₀(d/d₀)^1.5
+in the lowest zone. Multiply by relative zone hardness, relaxation
+and the indentation gradient. Apply the resulting impulse divided
+by m to the hammer and the projected opposite impulse divided by the
+common modal mass 1/T² to the assembly. Displacements throughout
+this contact are in metres.
+
+The hammer can unload while still travelling upwards. Track it
+through gaps in contact until it retreats below the starting plane
+without loading the tine. Count positive-force episodes, with no
+tension and no reset of the relaxation state between episodes.
+This approximates escape. The model omits the rest of the action
+and its mechanical stops.
+
+Use the same tuned modes, strike point, pickup positions, magnetic
+scales, circuit and modal loss as the coupled study. Converting
+modal velocities to m/s requires dividing the old coefficient of
+squared velocity by U². The earlier U = 117.692 survives only in
+that unit conversion and in the comparison run. It never multiplies
+the new launch speed. Integration uses four substeps at 48 kHz.
+
+**Search.** Use the same 134 clear training strikes. The starting
+force reference is 85.74 N, obtained by evaluating the different
+power law in [Sønderbo, table 3.2](https://vbn.aau.dk/ws/files/719175589/Master_Thesis_Real_time_physical_model_of_the_Rhodes_Electric_Piano_Tobias_Sonderbo.pdf#page=18)
+at 0.5 mm. This establishes a search scale only. Test nine masses,
+seven maximum speeds from 1 to 4 m/s by 0.5 and six force multipliers
+from 1/16 to 2 by powers of two. Refine the best speed and force at
+each mass over ±0.25 m/s in 0.125 steps and ±1 octave in half-octave
+steps, retaining the speed bounds and upper force bound. This gives
+378 initial and 176 local combinations.
+
+Screen each setting with the coupled solver through escape. Require
+escape within 50 ms, contact loss fraction between −0.0001 and 1
+and compression below the reference depth corresponding to the
+patch limit. Estimate excursion at 0.55 s by propagating the
+fundamental envelope analytically after escape using the existing
+loss coefficients. Select by RMS error of the excursion ratio in dB.
+For the leading setting at each mass, repeat with the full coupled
+simulation through 0.60 s. Measure half the peak-to-peak primary
+displacement over four nominal periods centered on 0.55 s. Select
+the smallest coupled training RMS. The spectral attack score has no
+role in selection. Neither speed nor contact is adjusted per strike.
+
+**Mass profile.** Each row uses its own best screened speed and force.
+The last column reports median attack error on the same training
+strikes. The full coupled calculation only compares these finalists.
+
+| Mass (g) | V (m/s) | F₀ (N) | Screen RMS (dB) | Coupled RMS (dB) | Attack |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.750 | 4.000 | 2.68 | 3.168 | 3.296 | 31.58 |
+| 4.125 | 4.000 | 10.72 | 1.704 | 1.719 | 17.06 |
+| 5.500 | 3.125 | 3.79 | 1.714 | 1.729 | 15.10 |
+| 6.875 | 2.625 | 5.36 | 1.733 | 1.746 | 14.91 |
+| 8.250 | 2.375 | 171.49 | 1.749 | 1.752 | 15.85 |
+| 9.625 | 2.125 | 5.36 | 1.848 | 1.851 | 17.50 |
+| 11.000 | 2.125 | 3.79 | 2.135 | 2.125 | 20.64 |
+| 16.500 | 2.750 | 2.68 | 2.213 | 2.237 | 28.87 |
+| 22.000 | 4.000 | 2.68 | 2.859 | 2.919 | 44.18 |
+
+The selected 4.125 g setting hits the speed ceiling. Its rank-42
+momentum is 16.5 mN s, compared with 17.2, 18.0 and 19.6 mN s for
+the next three masses. Those four fits span just 0.033 dB in
+coupled RMS despite large changes in stiffness. The grid establishes
+a tradeoff. It cannot identify the original hammer mass or construct
+a confidence interval. Selection also depends on the assumed pickup
+half-width and the unmeasured speed ramp.
+
+**Reserved strikes.** Freeze 4.125 g, 4 m/s and 10.718 N. Compare
+against the previous coupled study with magnetic feedback enabled
+in both runs. Each starts from rest and renders 4.2 s. Report
+median absolute excursion error at 0.55 s and the earlier five-frame
+spectral attack score. Lower is better. Wins count paired reductions.
+The rank-41 subset is included in the first row.
+
+| Group | n | Previous excursion (dB) | SI (dB) | Wins | Previous attack | SI attack | Wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 48 | 1.32 | 1.13 | 25 | 40.33 | 21.22 | 46 |
+| E1–D♯2 rank 41 | 12 | 1.58 | 1.54 | 9 | 37.57 | 25.51 | 11 |
+| E2–D♯3 | 48 | 0.87 | 0.89 | 23 | 12.94 | 13.45 | 13 |
+| E3–D♯4 | 48 | 1.54 | 1.20 | 34 | 14.35 | 12.55 | 25 |
+
+The 41 clear bass inversions give 1.08 dB median absolute error.
+At rank 41 the signed bass excursion bias is +1.32 dB. The SI
+hammer still drives these hard strikes too strongly on median.
+
+**Impact checks.** Report medians over all reserved strikes. Duration
+sums positive-force time. Force and depth are per-strike maxima.
+Rebound and modal energies are fractions of launch energy at hammer
+escape. Modal columns use the quadratic energy in the corresponding
+canonical coordinate. Contact loss is launch energy less rebound
+and integrated contact work on the modes. The table omits other
+modes, field storage and losses in the assembly and circuit.
+
+| Group | Active (ms) | Depth (mm) | Force (N) | Rebound | Contact loss | Fundamental | Higher tine |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D♯2 | 2.54 | 0.498 | 9.95 | 28.41% | 2.19% | 41.77% | 10.08% |
+| E1–D♯2 rank 41 | 2.47 | 0.728 | 17.85 | 26.88% | 2.50% | 41.12% | 11.53% |
+| E2–D♯3 | 1.94 | 0.608 | 13.44 | 24.97% | 1.93% | 48.09% | 4.28% |
+| E3–D♯4 | 1.46 | 0.701 | 17.67 | 33.80% | 2.95% | 51.26% | 0.32% |
+
+Three bass and two second-octave strikes have multiple force episodes.
+The other 139 have one. Repeated loading alone cannot account for
+the broader bass attack improvement. The largest compression is
+1.083 mm or less. All 144 strikes lose energy at the contact.
+[Muenster and Pfeifle, §3.1.1](https://www.conforg.fr/isma2014/cdrom/data/articles/000062.pdf#page=3)
+report 6.42 ms average contact from high-speed video of a Mk I.
+Our positive-force times are shorter. The instruments, velocities
+and definitions of contact differ, so this is an unresolved check
+on contact duration rather than an ETI training target.
+
+The tests cover the rigid-plane elastic limit, impulse projection,
+unit conversion, unloading, recontact and escape. With no damping
+or field the elastic assembly recovers launch energy within 0.01%
+at 16 substeps in the synthetic tests. Doubling the study rate from
+four to eight substeps on rank 41 at F1, F2 and F3 changes contact
+time by at most 2.61 μs and the fundamental energy fraction by less
+than 0.000007. Relative waveform RMS error is below 0.026%.
+
+**Remaining errors.** On the 12 lowest rank-41 strikes the measured
+early H2 glide is −7.13 cents in median, versus +0.06 cents in SI.
+Between 0.55 and 3.95 s the recording rises 5.64 cents, the previous
+model 0.87 and SI 0.95. H13–24 falls 19.35 dB, 8.30 dB and 8.42 dB
+respectively. Across the 37 comparable second-octave strikes the
+late pitch-change error goes from 1.17 to 1.34 cents. The third octave
+still has no valid three-way 3.95 s pitch comparison. The SI hammer
+improves the bass transient while leaving the critical sustain errors
+largely intact. Keep this in the study tooling. The player, fitted
+banks and listening assets are unchanged.
+
+### Does effective hammer mass vary with the tip?
+
+Run with the same LOW_ROOT, LOW_ZIP and decoder as the SI study.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpInertia$'
+HARP_INERTIA=1 go test ./internal/study/struck -timeout=20m -count=1 -run '^TestLowHarpInertia$' -v
+```
+
+**What is known.** I found no hammer weight or pivot inertia in the
+[Rhodes service manual](https://www.fenderrhodes.com/org/manual2.pdf).
+[Chapter 4](https://www.fenderrhodes.com/service-manuals/1979/ch4.html)
+specifies tip heights and hardness for escapement and voicing. It also
+allows changes to the transition keys. [Sønderbo, §3.3 and table 3.2](https://vbn.aau.dk/ws/files/719175589/Master_Thesis_Real_time_physical_model_of_the_Rhodes_Electric_Piano_Tobias_Sonderbo.pdf#page=18)
+uses 11 g in the impact model. I found no weighing procedure or
+uncertainty for that value. [Telik, pp. 30–34 and appendix C](https://www.dropbox.com/s/cwtgvlb3xu7hul6/2023_ET_Bachelorarbeit_V5.3_DIGI.pdf?dl=0)
+identifies a 1980 Mark II Seventy Three with uneven action and
+documents gain changes. Its tip dimensions and strike speeds remain
+unknown.
+
+A scale reading for the moving assembly would still leave the mass
+distribution unknown. For a rigid pivot, [rotational kinetic energy](https://openstax.org/books/university-physics-volume-1/pages/10-4-moment-of-inertia-and-rotational-kinetic-energy)
+gives effective mass I/r², where r is the normal tip speed per unit
+angular speed. A point mass halfway along an arm contributes one
+quarter as much as the same mass at its end for a tangential strike.
+Keep 11 g in the search. A ±1 g constraint would need a defensible
+estimate of effective mass and its uncertainty.
+
+**Conditional test.** Map the manual's 88 positions by pitch, with
+A0 as 1 and E1 as 8. Use the specified fractions of an inch. The
+printed metric conversion for 3/8 inch differs from 9.525 mm.
+The three heights covered by the coupled panel are 1/4 inch through D3,
+5/16 from D♯3 through C4 and 3/8 from C♯4 through D♯4.
+Keep the existing stiffness zones based on the [Rhodes replacement
+guide, p. 3](https://rhodesmusic.com/wp-content/uploads/2024/02/Rhodes-Hammer-Tip-Kit-Installation-Procedure-v.2.pdf#page=3)
+fixed in both fits. Those transitions differ from the historical
+table. This isolates the mass effect without assuming the ETI
+instrument has a particular set of replacement tips.
+
+Assume a common arm, lever, tip footprint and density. For bass
+effective mass m and fraction f contributed by its tip, use
+m(key) = m × [1 + f × (height(key)/bass height − 1)]. Test f from
+0 to 1 in eighths. Zero gives the shared model. One is an extreme
+limit with no arm inertia. Actual tip shape and composition could
+violate this scaling. No weight is fitted separately for any key.
+
+Use all 206 clear 0.55 s training observations on 24 keys from the
+36-key panel. The previous 134-strike calibration of magnetic and
+loss parameters stays fixed. Removing the 2.15 s requirement and
+including the third octave gives 125, 63 and 18 hammer observations
+across the three heights. As above, constant recording gain cancels
+from the normalized spectra, while peak rank remains a proxy for
+speed. Pickup geometry uses other ranks on each key.
+
+Screen the shared model over 378 global and 156 local settings.
+At each of the nine base masses retain its best screened speed and
+force. Evaluate every tip fraction on those same nine settings with
+the fully coupled solver through 0.60 s, checking contact feasibility.
+This profiles a common set of speed and force choices across fractions.
+A separate continuous optimum for each fraction could differ. Select
+the best shared and best strictly positive fits by training excursion
+RMS alone. Reserve ranks 32, 35, 38 and 41 on all 36 keys for comparison.
+
+**Training.** The extra observations change the optimum relative to
+the narrower SI study. Use the same expanded panel for both fits.
+
+| Profile | Base mass (g) | Speed (m/s) | Force (N) | Tip fraction | Excursion RMS (dB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shared optimum | 5.500 | 3.250 | 171.49 | 0 | 1.8151 |
+| Graded optimum | 8.250 | 2.375 | 121.26 | 0.625 | 1.7995 |
+| Graded settings with height effect off | 8.250 | 2.375 | 121.26 | 0 | 1.8622 |
+| Published mass with fitted speed and force | 11.000 | 2.375 | 10.72 | 0 | 2.3672 |
+
+The shared optimum hits the force ceiling. The graded optimum
+assigns 5.16 g of effective mass to the bass tip alone, yielding
+8.25, 9.54 and 10.83 g across the three groups. These are fitted
+values under the stated assumptions. They provide no independent
+evidence for the weight of the actual parts. At the 11 g setting,
+every positive tip fraction increases training error.
+
+**Reserved ranks.** Compare the separately selected optima. Report
+RMS excursion error at 0.55 s and median normalized spectral attack
+error, both lower-is-better. Wins count lower absolute errors per
+strike for the graded fit. The three groups partition the panel.
+
+| Keys | n | Shared RMS (dB) | Graded RMS (dB) | Wins | Shared attack | Graded attack | Wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1–D3 | 92 | 1.661 | 1.675 | 39 | 19.93 | 14.51 | 82 |
+| D♯3–C4 | 40 | 1.562 | 1.698 | 23 | 14.63 | 11.89 | 35 |
+| C♯4–D♯4 | 12 | 2.202 | 2.139 | 6 | 19.29 | 25.74 | 7 |
+| All | 144 | 1.687 | 1.725 | 68 | 17.92 | 13.96 | 124 |
+
+Restricting to the 137 clear inversions gives 1.686 versus 1.725 dB.
+On the 52 strikes above D3, nine of 13 keys improve in mean absolute
+excursion error, but the pooled RMS increases from 1.731 to 1.809 dB.
+The attack improvement on 82 of 92 lower strikes comes entirely from
+the change in shared parameters. The height term is zero there.
+
+**Isolate the height effect.** Freeze 8.25 g, 2.375 m/s and 121.26 N
+and switch only f from zero to 0.625 on the 52 affected strikes.
+Excursion RMS increases from 1.770 to 1.809 dB, median absolute
+error from 1.131 to 1.271 dB and median attack error from 12.97 to
+13.22. The height term reduces absolute excursion error on 25 of
+52 strikes and attack error on 25 of 52. The other 92 strikes are
+identical by construction.
+
+Retain a shared effective mass. These results give no consistent
+predictive advantage to scaling mass by the manual's tip heights.
+They cannot exclude real inertia differences, especially outside
+E1–D♯4. A measurement of pivot inertia and strike lever arm on a
+matching action would give a physical basis for narrowing the fit.
+The study leaves the player and fitted banks unchanged.
