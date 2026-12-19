@@ -1,0 +1,28 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+32 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 3] gaps_um=[160 160 0] strength=0 offsets=[-2.35000 -0.10000 1.20000]
+32 gaps exchange=0 cents=0 loss=0 side=0 rock=0 resonant=false train=0.493790490
+32 axis exchange=0.45 cents=0 loss=0.35 side=0.5 rock=0 resonant=false train=0.475726961
+32 rock exchange=0 cents=0 loss=0 side=0 rock=0 resonant=true train=0.493790490
+32 flat exchange=0.45 cents=0 loss=0.35 side=0.5 rock=0 resonant=false train=0.475726961
+32 combined exchange=0.45 cents=0 loss=0.35 side=1 rock=0 resonant=true train=0.473614301
+32 swap_flat exchange=0.45 cents=0 loss=0.35 side=1 rock=0 resonant=false train=0.490430596
+32 audit resonant=false count=755 min_worst_db=[6.6935602 9.6391780 9.6391780]
+32 audit resonant=true count=755 min_worst_db=[8.9870196 8.2610504 8.9870196]
+80 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 3 3 3 3 3 0.75] gaps_um=[0 0 30] strength=4 offsets=[-1.05000 0.25000 0.85000]
+80 gaps exchange=0 cents=0 loss=0 side=0 rock=0 resonant=false train=0.595780326
+80 axis exchange=0 cents=0 loss=0 side=0 rock=0 resonant=false train=0.595780326
+80 rock exchange=0 cents=0 loss=0 side=0 rock=0.5 resonant=true train=0.590826509
+80 flat exchange=0.45 cents=0 loss=1 side=-1 rock=-0.5 resonant=false train=0.586683544
+80 combined exchange=6 cents=0 loss=0.35 side=-1 rock=1 resonant=true train=0.546585114
+80 swap_flat exchange=6 cents=0 loss=0.35 side=-1 rock=1 resonant=false train=1.091092258
+80 audit resonant=false count=755 min_worst_db=[7.2345680 7.2652342 7.4950462]
+80 audit resonant=true count=755 min_worst_db=[8.1212621 8.0472556 8.1212621]
+127 HP=100Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 1.5] gaps_um=[80 0 0] strength=0 offsets=[-2.15000 -0.10000 2.80000]
+127 gaps exchange=0 cents=0 loss=0 side=0 rock=0 resonant=false train=0.628639125
+127 axis exchange=0.45 cents=0 loss=0.35 side=1 rock=0 resonant=false train=0.590877666
+127 rock exchange=0 cents=0 loss=0 side=0 rock=0.5 resonant=true train=0.619226566
+127 flat exchange=0.45 cents=0 loss=0.35 side=1 rock=0 resonant=false train=0.590877666
+127 combined exchange=6 cents=0 loss=0.35 side=1 rock=0 resonant=true train=0.596155438
+127 swap_flat exchange=6 cents=0 loss=0.35 side=1 rock=0 resonant=false train=0.677071790
+127 audit resonant=false count=755 min_worst_db=[6.4981627 5.6768894 9.5799822]
+127 audit resonant=true count=755 min_worst_db=[5.1218870 11.6516717 11.6516717]

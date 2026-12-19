@@ -1,0 +1,340 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+85 32 hz=1111.616198 B=0.0019952623 base=2.04814 slope=0 lag=9 weight=0 wires=3 cents=0.35 strength=2.98828125 pre=4224 floor=26.679205 mono_ratio=0.596766754
+feature 85 32 modal bounded mono 2 5.06761884 1.14850921
+feature 85 32 modal bounded model 2.25 5.03683353 1.41834801
+feature 85 32 dwg bounded mono 2 5.06761884 1.14850921
+feature 85 32 dwg bounded model 2.25 5.03318336 1.42582338
+feature 85 32 modal beats mono 2 5.06761884 1.14850921
+feature 85 32 modal beats model 2.25 5.09394814 1.51571509
+feature 85 32 dwg beats mono 2 5.06761884 1.14850921
+feature 85 32 dwg beats model 2.25 5.08608911 1.52306759
+feature 85 32 modal envelope mono 2 5.06761884 1.14850921
+feature 85 32 modal envelope model 2.5 4.88448638 1.21120452
+feature 85 32 dwg envelope mono 2 5.06761884 1.14850921
+feature 85 32 dwg envelope model 2.5 4.87978167 1.21917785
+87 32 hz=1251.717296 B=0.0031622777 base=2.25759 slope=0 lag=0 weight=0 wires=3 cents=0.35 strength=2 pre=4224 floor=6.32112213 mono_ratio=0.811994195
+feature 87 32 modal bounded mono 3 3.45384876 -2.43131942
+feature 87 32 modal bounded model 1.25 0.954016103 2.84095185
+feature 87 32 dwg bounded mono 3 3.45384876 -2.43131942
+feature 87 32 dwg bounded model 1.25 0.963970545 2.84337623
+feature 87 32 modal beats mono 3 3.45384876 -2.43131942
+feature 87 32 modal beats model 1.25 0.39746873 2.76047179
+feature 87 32 dwg beats mono 3 3.45384876 -2.43131942
+feature 87 32 dwg beats model 1.25 0.402421631 2.76277922
+feature 87 32 modal envelope mono 3 3.45384876 -2.43131942
+feature 87 32 modal envelope model 1.25 0.787488663 2.84429588
+feature 87 32 dwg envelope mono 3 3.45384876 -2.43131942
+feature 87 32 dwg envelope model 1.25 0.796026597 2.84662721
+88 32 hz=1325.765328 B=0.0035481339 base=1.025 slope=0 lag=5 weight=1.875 wires=3 cents=0.85 strength=4 pre=6720 floor=4.44533574 mono_ratio=0.867504087
+feature 88 32 modal bounded mono 2.25 5.02872455 0.209216013
+feature 88 32 modal bounded model 2.5 5.0241613 0.198880217
+feature 88 32 dwg bounded mono 2.25 5.02872455 0.209216013
+feature 88 32 dwg bounded model 2.5 5.01493165 0.204408277
+feature 88 32 modal beats mono 2.25 5.02872455 0.209216013
+feature 88 32 modal beats model 2.5 4.70422503 0.312793398
+feature 88 32 dwg beats mono 2.25 5.02872455 0.209216013
+feature 88 32 dwg beats model 2.5 4.68560905 0.31885492
+feature 88 32 modal envelope mono 2.25 5.02872455 0.209216013
+feature 88 32 modal envelope model 2.5 4.70422503 0.312793398
+feature 88 32 dwg envelope mono 2.25 5.02872455 0.209216013
+feature 88 32 dwg envelope model 2.5 4.68560905 0.31885492
+89 32 hz=1408.255164 B=0.0039810717 base=0.15 slope=0.297005 lag=7 weight=-1.3125 wires=3 cents=0.35 strength=4 pre=6048 floor=4.32249603 mono_ratio=0.641506162
+feature 89 32 modal bounded mono 3 6.57965665 -1.68346127
+feature 89 32 modal bounded model 3.25 5.00626081 -1.29492461
+feature 89 32 dwg bounded mono 3 6.57965665 -1.68346127
+feature 89 32 dwg bounded model 3.25 5.03271079 -1.32492336
+feature 89 32 modal beats mono 3 6.57965665 -1.68346127
+feature 89 32 modal beats model 3.25 5.00626081 -1.29492461
+feature 89 32 dwg beats mono 3 6.57965665 -1.68346127
+feature 89 32 dwg beats model 3.25 5.03271079 -1.32492336
+feature 89 32 modal envelope mono 3 6.57965665 -1.68346127
+feature 89 32 modal envelope model 3.25 5.00626081 -1.29492461
+feature 89 32 dwg envelope mono 3 6.57965665 -1.68346127
+feature 89 32 dwg envelope model 3.25 5.03271079 -1.32492336
+90 32 hz=1489.841405 B=0.0035481339 base=2.94163 slope=0 lag=0 weight=0 wires=3 cents=1.65 strength=0.625 pre=7680 floor=10.8350975 mono_ratio=0.669325807
+feature 90 32 modal bounded mono 2.5 3.22900759 -0.153906941
+feature 90 32 modal bounded model 3 3.57025505 1.77839894
+feature 90 32 dwg bounded mono 2.5 3.22900759 -0.153906941
+feature 90 32 dwg bounded model 3 3.5402609 1.75123879
+feature 90 32 modal beats mono 2.5 3.22900759 -0.153906941
+feature 90 32 modal beats model 3 3.57025505 1.77839894
+feature 90 32 dwg beats mono 2.5 3.22900759 -0.153906941
+feature 90 32 dwg beats model 3 3.5402609 1.75123879
+feature 90 32 modal envelope mono 2.5 3.22900759 -0.153906941
+feature 90 32 modal envelope model 3 3.48350953 1.66815174
+feature 90 32 dwg envelope mono 2.5 3.22900759 -0.153906941
+feature 90 32 dwg envelope model 3 3.45324557 1.6395302
+91 32 hz=1579.343986 B=0.0039810717 base=1.13879 slope=0.0372113 lag=6 weight=-2.25 wires=3 cents=1.65 strength=0 pre=14304 floor=16.8879787 mono_ratio=0.616003513
+feature 91 32 modal bounded mono 1.75 6.38738173 0.627559531
+feature 91 32 modal bounded model 3.5 2.67755863 -1.70909464
+feature 91 32 dwg bounded mono 1.75 6.38738173 0.627559531
+feature 91 32 dwg bounded model 3.5 2.66221202 -1.67356514
+feature 91 32 modal beats mono 1.75 6.38738173 0.627559531
+feature 91 32 modal beats model 2.25 2.57249591 -0.921532432
+feature 91 32 dwg beats mono 1.75 6.38738173 0.627559531
+feature 91 32 dwg beats model 2.25 2.56091378 -0.898834444
+feature 91 32 modal envelope mono 1.75 6.38738173 0.627559531
+feature 91 32 modal envelope model 3.5 2.82937688 -1.68297053
+feature 91 32 dwg envelope mono 1.75 6.38738173 0.627559531
+feature 91 32 dwg envelope model 3.5 2.81182413 -1.64804129
+92 32 hz=1677.611623 B=1.2589254e-05 base=3.52828 slope=0 lag=0 weight=0 wires=3 cents=1.65 strength=1.75 pre=6720 floor=16.2294021 mono_ratio=0.758968132
+feature 92 32 modal bounded mono 2.25 5.29513793 0.921531283
+feature 92 32 modal bounded model 3 3.86536823 2.58276144
+feature 92 32 dwg bounded mono 2.25 5.29513793 0.921531283
+feature 92 32 dwg bounded model 3 4.14225531 2.75722946
+feature 92 32 modal beats mono 2.25 5.29513793 0.921531283
+feature 92 32 modal beats model 3 3.86536823 2.58276144
+feature 92 32 dwg beats mono 2.25 5.29513793 0.921531283
+feature 92 32 dwg beats model 3 4.14225531 2.75722946
+feature 92 32 modal envelope mono 2.25 5.29513793 0.921531283
+feature 92 32 modal envelope model 3 3.91176247 2.59988066
+feature 92 32 dwg envelope mono 2.25 5.29513793 0.921531283
+feature 92 32 dwg envelope model 3 4.19902587 2.77246533
+32 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 3]
+85 32 bounded spectral=0.374144594 penalty=0.047020808 offsets=[-2.1000 0.2500 1.3000] strength=2.98828125 participation=[0.5 1 0.5] gap_um=[0 0 0]
+85 32 beats spectral=0.375137660 penalty=0.048602507 offsets=[-2.1500 0.3000 1.3000] strength=2.98828125 participation=[0.5 1 0.5] gap_um=[0 0 0]
+85 32 envelope spectral=0.375052823 penalty=0.045827769 offsets=[-2.1000 0.2000 1.3000] strength=2.5 participation=[0.5 1 0.5] gap_um=[0 0 0]
+87 32 bounded spectral=0.320896770 penalty=0.032836655 offsets=[-0.7500 -0.2000 0.1500] strength=2 participation=[1.0625 1 0.5] gap_um=[0 0 0]
+87 32 beats spectral=0.326169654 penalty=0.032724460 offsets=[-0.5500 0.0000 0.0500] strength=2.125 participation=[1.0625 1 0.5625] gap_um=[0 0 0]
+87 32 envelope spectral=0.320291811 penalty=0.032793893 offsets=[-0.7000 -0.2000 0.1500] strength=2.125 participation=[1.0625 1 0.5] gap_um=[0 0 0]
+88 32 bounded spectral=0.217154328 penalty=0.024389104 offsets=[-0.9000 0.0000 1.2500] strength=4 participation=[1 1 1.5] gap_um=[0 0 0]
+88 32 beats spectral=0.216813996 penalty=0.017302314 offsets=[-0.9000 0.0000 1.3000] strength=4 participation=[0.9375 1 1.5] gap_um=[0 0 0]
+88 32 envelope spectral=0.216813996 penalty=0.017302314 offsets=[-0.9000 0.0000 1.3000] strength=4 participation=[0.9375 1 1.5] gap_um=[0 0 0]
+89 32 bounded spectral=0.445886802 penalty=0.045379976 offsets=[-2.5000 0.0000 1.3000] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+89 32 beats spectral=0.445886802 penalty=0.045379976 offsets=[-2.5000 0.0000 1.3000] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+89 32 envelope spectral=0.445886802 penalty=0.045379976 offsets=[-2.5000 0.0000 1.3000] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+90 32 bounded spectral=0.304408212 penalty=0.027943944 offsets=[-1.6000 -0.5000 1.3000] strength=0.625 participation=[1.4375 1 0.625] gap_um=[0 0 0]
+90 32 beats spectral=0.304408212 penalty=0.027943944 offsets=[-1.6000 -0.5000 1.3000] strength=0.625 participation=[1.4375 1 0.625] gap_um=[0 0 0]
+90 32 envelope spectral=0.304656546 penalty=0.026335888 offsets=[-1.5500 -0.5000 1.3000] strength=0.625 participation=[1.4375 1 0.5625] gap_um=[0 0 0]
+91 32 bounded spectral=0.495903592 penalty=0.053507393 offsets=[-2.3500 -0.1000 1.2000] strength=0 participation=[0.5 1 0.5] gap_um=[0 0 0]
+91 32 beats spectral=0.513911947 penalty=0.063518574 offsets=[-2.1500 -0.0500 1.4000] strength=0.25 participation=[0.5 1 0.5] gap_um=[0 0 0]
+91 32 envelope spectral=0.497922333 penalty=0.051233966 offsets=[-2.3500 -0.0500 1.2000] strength=0 participation=[0.5 1 0.5] gap_um=[0 0 0]
+92 32 bounded spectral=0.334414069 penalty=0.036979825 offsets=[-1.1000 -0.1000 1.6500] strength=1.75 participation=[0.5 1 0.6875] gap_um=[0 0 0]
+92 32 beats spectral=0.334414069 penalty=0.036979825 offsets=[-1.1000 -0.1000 1.6500] strength=1.75 participation=[0.5 1 0.6875] gap_um=[0 0 0]
+92 32 envelope spectral=0.334249356 penalty=0.036748477 offsets=[-1.1000 -0.1000 1.6500] strength=1.875 participation=[0.5 1 0.6875] gap_um=[0 0 0]
+85 127 hz=1111.616198 B=0.0035481339 base=2.01031 slope=0 lag=9 weight=0 wires=3 cents=0.35 strength=0.875 pre=25632 floor=0.419154558 mono_ratio=0.69345517
+feature 85 127 modal bounded mono 1.75 4.90008574 1.83903568
+feature 85 127 modal bounded model 2.75 3.53729378 1.13923027
+feature 85 127 dwg bounded mono 1.75 4.90008574 1.83903568
+feature 85 127 dwg bounded model 2.75 3.53708045 1.14722123
+feature 85 127 modal beats mono 1.75 4.90008574 1.83903568
+feature 85 127 modal beats model 2.5 3.5675378 1.15696245
+feature 85 127 dwg beats mono 1.75 4.90008574 1.83903568
+feature 85 127 dwg beats model 2.5 3.56274828 1.16570159
+feature 85 127 modal envelope mono 1.75 4.90008574 1.83903568
+feature 85 127 modal envelope model 2.5 3.62512733 1.09904389
+feature 85 127 dwg envelope mono 1.75 4.90008574 1.83903568
+feature 85 127 dwg envelope model 2.5 3.62070399 1.10740264
+87 127 hz=1252.078858 B=0.0050118723 base=1.67878 slope=0.487888 lag=0 weight=0 wires=3 cents=0.35 strength=1 pre=17664 floor=0.248077658 mono_ratio=0.864167266
+feature 87 127 modal bounded mono 3.5 2.26324349 -1.8299821
+feature 87 127 modal bounded model 1.5 0.307418399 0.557051316
+feature 87 127 dwg bounded mono 3.5 2.26324349 -1.8299821
+feature 87 127 dwg bounded model 1.5 0.306087597 0.568331472
+feature 87 127 modal beats mono 3.5 2.26324349 -1.8299821
+feature 87 127 modal beats model 1.5 0.269242701 0.598256034
+feature 87 127 dwg beats mono 3.5 2.26324349 -1.8299821
+feature 87 127 dwg beats model 1.5 0.267948465 0.610125611
+feature 87 127 modal envelope mono 3.5 2.26324349 -1.8299821
+feature 87 127 modal envelope model 1.5 0.307418399 0.557051316
+feature 87 127 dwg envelope mono 3.5 2.26324349 -1.8299821
+feature 87 127 dwg envelope model 1.5 0.306087597 0.568331472
+88 127 hz=1325.765328 B=0.0028183829 base=2.88537 slope=0.248269 lag=0 weight=0 wires=3 cents=1.65 strength=0.625 pre=22176 floor=0.166831825 mono_ratio=0.896719667
+feature 88 127 modal bounded mono 2.5 3.79885576 0.326557848
+feature 88 127 modal bounded model 3.25 3.83757431 1.82939321
+feature 88 127 dwg bounded mono 2.5 3.79885576 0.326557848
+feature 88 127 dwg bounded model 3.25 3.8460551 1.81705174
+feature 88 127 modal beats mono 2.5 3.79885576 0.326557848
+feature 88 127 modal beats model 3 3.92250309 1.46186283
+feature 88 127 dwg beats mono 2.5 3.79885576 0.326557848
+feature 88 127 dwg beats model 3 3.94509162 1.44646876
+feature 88 127 modal envelope mono 2.5 3.79885576 0.326557848
+feature 88 127 modal envelope model 3 3.75621174 1.52490406
+feature 88 127 dwg envelope mono 2.5 3.79885576 0.326557848
+feature 88 127 dwg envelope model 3 3.76607265 1.50955813
+89 127 hz=1402.167559 B=0.0039810717 base=1.70226 slope=0.0656332 lag=0 weight=0 wires=3 cents=0.85 strength=4 pre=18816 floor=0.442248763 mono_ratio=0.573974202
+feature 89 127 modal bounded mono 3.25 4.42994592 -1.03812268
+feature 89 127 modal bounded model 3.5 4.82920992 -2.0838491
+feature 89 127 dwg bounded mono 3.25 4.42994592 -1.03812268
+feature 89 127 dwg bounded model 3.5 4.86624555 -2.06069907
+feature 89 127 modal beats mono 3.25 4.42994592 -1.03812268
+feature 89 127 modal beats model 3.5 4.94134003 -1.98514711
+feature 89 127 dwg beats mono 3.25 4.42994592 -1.03812268
+feature 89 127 dwg beats model 3.5 4.95382023 -1.96399947
+feature 89 127 modal envelope mono 3.25 4.42994592 -1.03812268
+feature 89 127 modal envelope model 3.5 4.67541204 -2.12734729
+feature 89 127 dwg envelope mono 3.25 4.42994592 -1.03812268
+feature 89 127 dwg envelope model 3.5 4.69917521 -2.1034097
+90 127 hz=1490.271750 B=0.0039810717 base=3.36881 slope=0 lag=0 weight=0 wires=3 cents=1.65 strength=0 pre=19200 floor=0.646543946 mono_ratio=0.529255699
+feature 90 127 modal bounded mono 3.25 4.81641944 2.04921708
+feature 90 127 modal bounded model 3.75 2.60879958 -0.931825409
+feature 90 127 dwg bounded mono 3.25 4.81641944 2.04921708
+feature 90 127 dwg bounded model 3.75 2.6126331 -0.911756246
+feature 90 127 modal beats mono 3.25 4.81641944 2.04921708
+feature 90 127 modal beats model 3.75 2.60879958 -0.931825409
+feature 90 127 dwg beats mono 3.25 4.81641944 2.04921708
+feature 90 127 dwg beats model 3.75 2.6126331 -0.911756246
+feature 90 127 modal envelope mono 3.25 4.81641944 2.04921708
+feature 90 127 modal envelope model 3.75 2.60879958 -0.931825409
+feature 90 127 dwg envelope mono 3.25 4.81641944 2.04921708
+feature 90 127 dwg envelope model 3.75 2.6126331 -0.911756246
+91 127 hz=1579.800184 B=0.0025118864 base=0.15 slope=0.325021 lag=6 weight=-3 wires=3 cents=3 strength=0 pre=18048 floor=0.636873226 mono_ratio=0.748693046
+feature 91 127 modal bounded mono 1.75 3.21987937 1.84450534
+feature 91 127 modal bounded model 1.25 2.93061818 0.268191148
+feature 91 127 dwg bounded mono 1.75 3.21987937 1.84450534
+feature 91 127 dwg bounded model 1.25 2.94434214 0.25512088
+feature 91 127 modal beats mono 1.75 3.21987937 1.84450534
+feature 91 127 modal beats model 1.25 4.07022197 0.00267031721
+feature 91 127 dwg beats mono 1.75 3.21987937 1.84450534
+feature 91 127 dwg beats model 1.25 4.05349825 0.00711322671
+85 80 hz=1111.616198 B=0.0035481339 base=0.792909 slope=0 lag=9 weight=-1.125 wires=3 cents=0.35 strength=1.625 pre=9600 floor=2.78814483 mono_ratio=0.666088021
+feature 85 80 modal bounded mono 1.75 4.64527377 1.90485671
+feature 85 80 modal bounded model 2.5 4.51367368 1.17147307
+feature 91 127 modal envelope mono 1.75 3.21987937 1.84450534
+feature 91 127 modal envelope model 1.25 2.66069592 0.45871563
+feature 85 80 dwg bounded mono 1.75 4.64527377 1.90485671
+feature 85 80 dwg bounded model 2.5 4.526791 1.15847687
+feature 91 127 dwg envelope mono 1.75 3.21987937 1.84450534
+feature 91 127 dwg envelope model 1.25 2.65100893 0.45149331
+feature 85 80 modal beats mono 1.75 4.64527377 1.90485671
+feature 85 80 modal beats model 2.25 4.86371847 1.19375549
+feature 85 80 dwg beats mono 1.75 4.64527377 1.90485671
+feature 85 80 dwg beats model 2.25 4.88387546 1.1825705
+92 127 hz=1678.096206 B=0.0031622777 base=3.27227 slope=0.248801 lag=0 weight=0 wires=3 cents=1.65 strength=0 pre=23040 floor=0.310887076 mono_ratio=0.81776739
+feature 92 127 modal bounded mono 2.75 4.15492413 2.76914262
+feature 92 127 modal bounded model 3.75 2.38271033 -1.14590814
+feature 92 127 dwg bounded mono 2.75 4.15492413 2.76914262
+feature 92 127 dwg bounded model 3.75 2.38307436 -1.1398697
+feature 92 127 modal beats mono 2.75 4.15492413 2.76914262
+feature 92 127 modal beats model 2 2.53143694 -0.121533069
+feature 85 80 modal envelope mono 1.75 4.64527377 1.90485671
+feature 85 80 modal envelope model 2.5 4.69246082 1.18975482
+feature 92 127 dwg beats mono 2.75 4.15492413 2.76914262
+feature 92 127 dwg beats model 2 2.52582788 -0.120124483
+feature 85 80 dwg envelope mono 1.75 4.64527377 1.90485671
+feature 85 80 dwg envelope model 2.25 4.70435213 1.23885879
+feature 92 127 modal envelope mono 2.75 4.15492413 2.76914262
+feature 92 127 modal envelope model 3.75 2.55988928 -1.3489641
+feature 92 127 dwg envelope mono 2.75 4.15492413 2.76914262
+feature 92 127 dwg envelope model 3.75 2.55860325 -1.3434935
+127 HP=100Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 1.5]
+85 127 bounded spectral=0.483361281 penalty=0.047539635 offsets=[-2.2000 0.1500 1.3000] strength=0.875 participation=[0.5625 1 0.6875] gap_um=[0 0 0]
+85 127 beats spectral=0.486542184 penalty=0.045646986 offsets=[-2.2000 0.2000 1.3000] strength=1.125 participation=[0.625 1 0.75] gap_um=[0 0 0]
+85 127 envelope spectral=0.485973158 penalty=0.045602370 offsets=[-2.2000 0.2000 1.3000] strength=1 participation=[0.5625 1 0.6875] gap_um=[0 0 0]
+87 127 bounded spectral=0.369575521 penalty=0.037258387 offsets=[-0.2500 0.3000 0.3500] strength=1 participation=[1.25 1 1.25] gap_um=[0 0 0]
+87 127 beats spectral=0.369939019 penalty=0.037393643 offsets=[-0.2500 0.3000 0.3500] strength=1 participation=[1.375 1 1.3125] gap_um=[0 0 0]
+87 127 envelope spectral=0.369575521 penalty=0.037258387 offsets=[-0.2500 0.3000 0.3500] strength=1 participation=[1.25 1 1.25] gap_um=[0 0 0]
+88 127 bounded spectral=0.367813941 penalty=0.040127064 offsets=[-1.4000 -0.1000 1.7500] strength=0.625 participation=[1.5 1 0.8125] gap_um=[0 0 0]
+88 127 beats spectral=0.372371969 penalty=0.042204536 offsets=[-1.4500 -0.1500 1.6500] strength=0.5 participation=[1.5 1 0.8125] gap_um=[0 0 0]
+88 127 envelope spectral=0.374319554 penalty=0.035128093 offsets=[-1.4500 -0.2000 1.6500] strength=1 participation=[1.5 1 1.0625] gap_um=[0 0 0]
+89 127 bounded spectral=0.515310477 penalty=0.056380914 offsets=[-1.0500 -0.1500 2.6000] strength=4 participation=[0.5 1 0.625] gap_um=[0 0 0]
+89 127 beats spectral=0.518318252 penalty=0.056385542 offsets=[-1.0000 -0.1000 2.6500] strength=4 participation=[0.5 1 0.6875] gap_um=[0 0 0]
+89 127 envelope spectral=0.517056480 penalty=0.056075561 offsets=[-1.0000 -0.1000 2.6000] strength=4 participation=[0.5 1 0.6875] gap_um=[0 0 0]
+90 127 bounded spectral=0.403729717 penalty=0.039959623 offsets=[-2.6000 -0.1000 1.4500] strength=0 participation=[0 0 0] gap_um=[0 0 0]
+90 127 beats spectral=0.403729717 penalty=0.039959623 offsets=[-2.6000 -0.1000 1.4500] strength=0 participation=[0 0 0] gap_um=[0 0 0]
+90 127 envelope spectral=0.403729717 penalty=0.039959623 offsets=[-2.6000 -0.1000 1.4500] strength=0 participation=[0 0 0] gap_um=[0 0 0]
+91 127 bounded spectral=0.643791487 penalty=0.065228079 offsets=[-2.1500 -0.1000 2.8000] strength=0 participation=[0.5 1 0.5] gap_um=[0 0 0]
+91 127 beats spectral=0.646652828 penalty=0.078494877 offsets=[-2.1000 -0.0500 3.0000] strength=0 participation=[0.5 1 0.5] gap_um=[0 0 0]
+91 127 envelope spectral=0.645377099 penalty=0.059198384 offsets=[-2.0500 0.0000 2.8000] strength=0 participation=[0.5 1 0.5] gap_um=[0 0 0]
+92 127 bounded spectral=0.459422212 penalty=0.057431428 offsets=[-1.4500 0.0000 2.1000] strength=0 participation=[1.25 1 0.5] gap_um=[0 0 0]
+92 127 beats spectral=0.463042447 penalty=0.058379208 offsets=[-1.5000 0.0000 2.1000] strength=0.125 participation=[1.3125 1 0.5] gap_um=[0 0 0]
+92 127 envelope spectral=0.462998212 penalty=0.051813778 offsets=[-1.4000 0.0000 2.1500] strength=0.625 participation=[1.5 1 0.5] gap_um=[0 0 0]
+87 80 hz=1252.078858 B=0.0044668359 base=2.12121 slope=0.636678 lag=0 weight=0 wires=3 cents=0.35 strength=0 pre=14976 floor=1.39382181 mono_ratio=0.863730755
+feature 87 80 modal bounded mono 3.5 3.53446125 -1.58322798
+feature 87 80 modal bounded model 3.5 3.44516434 -2.79061297
+feature 87 80 dwg bounded mono 3.5 3.53446125 -1.58322798
+feature 87 80 dwg bounded model 3.5 3.43122385 -2.81365874
+feature 87 80 modal beats mono 3.5 3.53446125 -1.58322798
+feature 87 80 modal beats model 3.5 3.39808928 -2.78733138
+feature 87 80 dwg beats mono 3.5 3.53446125 -1.58322798
+feature 87 80 dwg beats model 3.5 3.38411612 -2.8102744
+feature 87 80 modal envelope mono 3.5 3.53446125 -1.58322798
+feature 87 80 modal envelope model 3.5 3.44516434 -2.79061297
+feature 87 80 dwg envelope mono 3.5 3.53446125 -1.58322798
+feature 87 80 dwg envelope model 3.5 3.43122385 -2.81365874
+88 80 hz=1325.765328 B=0.0035481339 base=1.525 slope=0 lag=5 weight=1.125 wires=3 cents=0.85 strength=4 pre=7680 floor=0.572823713 mono_ratio=0.902198616
+feature 88 80 modal bounded mono 2.5 3.9591317 0.169295298
+feature 88 80 modal bounded model 2.5 3.99292247 0.467774821
+feature 88 80 dwg bounded mono 2.5 3.9591317 0.169295298
+feature 88 80 dwg bounded model 2.5 3.98355842 0.473566922
+feature 88 80 modal beats mono 2.5 3.9591317 0.169295298
+feature 88 80 modal beats model 2.5 3.99292247 0.467774821
+feature 88 80 dwg beats mono 2.5 3.9591317 0.169295298
+feature 88 80 dwg beats model 2.5 3.98355842 0.473566922
+feature 88 80 modal envelope mono 2.5 3.9591317 0.169295298
+feature 88 80 modal envelope model 2.75 3.86774242 0.845256521
+feature 88 80 dwg envelope mono 2.5 3.9591317 0.169295298
+feature 88 80 dwg envelope model 2.75 3.86000549 0.85149467
+89 80 hz=1402.167559 B=0.0070794578 base=0.15 slope=0.582532 lag=7 weight=-0.625 wires=3 cents=0.35 strength=4 pre=8160 floor=1.23531258 mono_ratio=0.555345585
+feature 89 80 modal bounded mono 3 8.25475432 -1.49797293
+feature 89 80 modal bounded model 3.5 4.80916531 -1.74113886
+feature 89 80 dwg bounded mono 3 8.25475432 -1.49797293
+feature 89 80 dwg bounded model 3.5 4.80449466 -1.73028028
+feature 89 80 modal beats mono 3 8.25475432 -1.49797293
+feature 89 80 modal beats model 3.5 4.76710841 -1.73289861
+feature 89 80 dwg beats mono 3 8.25475432 -1.49797293
+feature 89 80 dwg beats model 3.5 4.77073279 -1.72159932
+feature 89 80 modal envelope mono 3 8.25475432 -1.49797293
+feature 89 80 modal envelope model 3.5 4.80916531 -1.74113886
+feature 89 80 dwg envelope mono 3 8.25475432 -1.49797293
+feature 89 80 dwg envelope model 3.5 4.80449466 -1.73028028
+90 80 hz=1489.841405 B=0.0035481339 base=3.60754 slope=0 lag=0 weight=0 wires=3 cents=1.65 strength=0.25 pre=9120 floor=2.95769584 mono_ratio=0.561626462
+feature 90 80 modal bounded mono 3 2.89027896 1.21412289
+feature 90 80 modal bounded model 3.25 3.52479987 2.31769526
+feature 90 80 dwg bounded mono 3 2.89027896 1.21412289
+feature 90 80 dwg bounded model 3.25 3.55623609 2.29614403
+feature 90 80 modal beats mono 3 2.89027896 1.21412289
+feature 90 80 modal beats model 3.25 3.66238847 2.19292707
+feature 90 80 dwg beats mono 3 2.89027896 1.21412289
+feature 90 80 dwg beats model 3.25 3.68212038 2.17392372
+feature 90 80 modal envelope mono 3 2.89027896 1.21412289
+feature 90 80 modal envelope model 3 3.77184526 1.97954745
+feature 90 80 dwg envelope mono 3 2.89027896 1.21412289
+feature 90 80 dwg envelope model 3.25 3.77037726 2.08986434
+91 80 hz=1579.343986 B=0.0039810717 base=2.66702 slope=0 lag=6 weight=-0 wires=3 cents=0.85 strength=4 pre=7776 floor=1.65427236 mono_ratio=0.714200831
+feature 91 80 modal bounded mono 1.75 6.23701094 0.556244167
+feature 91 80 modal bounded model 2.5 4.8215522 0.563962333
+feature 91 80 dwg bounded mono 1.75 6.23701094 0.556244167
+feature 91 80 dwg bounded model 2.5 4.81727694 0.584982853
+feature 91 80 modal beats mono 1.75 6.23701094 0.556244167
+feature 91 80 modal beats model 2.25 5.34720416 0.601271498
+feature 91 80 dwg beats mono 1.75 6.23701094 0.556244167
+feature 91 80 dwg beats model 2.25 5.33706753 0.622390156
+feature 91 80 modal envelope mono 1.75 6.23701094 0.556244167
+feature 91 80 modal envelope model 2.5 4.10785497 0.446213775
+feature 91 80 dwg envelope mono 1.75 6.23701094 0.556244167
+feature 91 80 dwg envelope model 2.5 4.11138859 0.466268512
+92 80 hz=1678.096206 B=0.0031622777 base=3.50519 slope=0.226524 lag=0 weight=0 wires=3 cents=1.65 strength=1.875 pre=4992 floor=1.21713711 mono_ratio=0.802871575
+feature 92 80 modal bounded mono 1.5 3.66482061 0.0791159271
+feature 92 80 modal bounded model 2.5 4.18781271 2.06922447
+feature 92 80 dwg bounded mono 1.5 3.66482061 0.0791159271
+feature 92 80 dwg bounded model 2.5 4.19937712 2.0774577
+feature 92 80 modal beats mono 1.5 3.66482061 0.0791159271
+feature 92 80 modal beats model 2.5 4.18781271 2.06922447
+feature 92 80 dwg beats mono 1.5 3.66482061 0.0791159271
+feature 92 80 dwg beats model 2.5 4.19937712 2.0774577
+feature 92 80 modal envelope mono 1.5 3.66482061 0.0791159271
+feature 92 80 modal envelope model 2.5 3.70221817 2.09995857
+feature 92 80 dwg envelope mono 1.5 3.66482061 0.0791159271
+feature 92 80 dwg envelope model 2.5 3.71176943 2.10761572
+80 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 3 3 3 3 3 0.75]
+85 80 bounded spectral=0.485565283 penalty=0.043006925 offsets=[-2.2000 0.2500 1.3000] strength=1.625 participation=[0.5 1 0.5] gap_um=[0 0 0]
+85 80 beats spectral=0.487346359 penalty=0.042142867 offsets=[-2.2000 0.3500 1.3000] strength=1.625 participation=[0.5 1 0.5] gap_um=[0 0 0]
+85 80 envelope spectral=0.485682855 penalty=0.042754005 offsets=[-2.2000 0.3000 1.3000] strength=1.75 participation=[0.5 1 0.5] gap_um=[0 0 0]
+87 80 bounded spectral=0.367964509 penalty=0.034516322 offsets=[-2.7500 -0.1000 1.3000] strength=0 participation=[1 1 0.5] gap_um=[0 0 0]
+87 80 beats spectral=0.368412971 penalty=0.034103202 offsets=[-2.7500 -0.1000 1.3000] strength=0.125 participation=[1.0625 1 0.5] gap_um=[0 0 0]
+87 80 envelope spectral=0.367964509 penalty=0.034516322 offsets=[-2.7500 -0.1000 1.3000] strength=0 participation=[1 1 0.5] gap_um=[0 0 0]
+88 80 bounded spectral=0.282372224 penalty=0.015941329 offsets=[-0.7000 0.1500 1.6500] strength=4 participation=[0.875 1 1.25] gap_um=[0 0 0]
+88 80 beats spectral=0.282372224 penalty=0.015941329 offsets=[-0.7000 0.1500 1.6500] strength=4 participation=[0.875 1 1.25] gap_um=[0 0 0]
+88 80 envelope spectral=0.281094384 penalty=0.016115022 offsets=[-0.7500 0.1500 1.6500] strength=4 participation=[0.9375 1 1.3125] gap_um=[0 0 0]
+89 80 bounded spectral=0.504678105 penalty=0.049271626 offsets=[-1.1000 -0.2500 2.6000] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+89 80 beats spectral=0.504736668 penalty=0.049918701 offsets=[-1.1000 -0.3000 2.6000] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+89 80 envelope spectral=0.504678105 penalty=0.049271626 offsets=[-1.1000 -0.2500 2.6000] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+90 80 bounded spectral=0.473933643 penalty=0.054568703 offsets=[-1.8000 -0.5000 1.3000] strength=0.25 participation=[1.4375 1 0.8125] gap_um=[0 0 0]
+90 80 beats spectral=0.475225602 penalty=0.050713994 offsets=[-1.7500 -0.5000 1.3000] strength=0.5 participation=[1.5 1 0.75] gap_um=[0 0 0]
+90 80 envelope spectral=0.478159923 penalty=0.047205701 offsets=[-1.7000 -0.5000 1.3000] strength=0.875 participation=[1.5 1 0.875] gap_um=[0 0 0]
+91 80 bounded spectral=0.607231778 penalty=0.066771891 offsets=[-1.0500 0.2500 0.8500] strength=4 participation=[0.5 1 0.9375] gap_um=[0 0 0]
+91 80 beats spectral=0.615774005 penalty=0.067416866 offsets=[-1.1000 0.2000 0.8500] strength=4 participation=[0.5 1 0.75] gap_um=[0 0 0]
+91 80 envelope spectral=0.600148709 penalty=0.063567636 offsets=[-0.9500 0.4000 0.8500] strength=4 participation=[0.5625 1 1.1875] gap_um=[0 0 0]
+92 80 bounded spectral=0.452934320 penalty=0.061235576 offsets=[-2.2500 0.0500 0.2500] strength=1.875 participation=[0.5 1 0.5] gap_um=[0 0 0]
+92 80 beats spectral=0.452934320 penalty=0.061235576 offsets=[-2.2500 0.0500 0.2500] strength=1.875 participation=[0.5 1 0.5] gap_um=[0 0 0]
+92 80 envelope spectral=0.453292755 penalty=0.057809339 offsets=[-2.2500 0.1000 0.3500] strength=1.625 participation=[0.8125 1 0.5] gap_um=[0 0 0]

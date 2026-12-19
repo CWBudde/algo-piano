@@ -1,0 +1,10 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+32 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 3] center=1579.34398600 initial_cents=1.65 lowest_tried=1576.97387755 participation=[0.5 1 0.5] gaps_m=[0.00015999999999999999 0.00015999999999999999 0]
+strength=0 modal_transfer=0 dwg_transfer=0
+strength=0.25 modal_transfer=0.00289654303 dwg_transfer=0.00257483858
+strength=1 modal_transfer=0.0114796971 dwg_transfer=0.0101958565
+strength=2 modal_transfer=0.0226898512 dwg_transfer=0.0201302916
+strength=4 modal_transfer=0.0443788648 dwg_transfer=0.0392942044
+strength=6 modal_transfer=0.0651984255 dwg_transfer=0.0576249884
+strength=8 modal_transfer=0.0852623597 dwg_transfer=0.0752334506
+strength=12 modal_transfer=0.123445065 dwg_transfer=0.10858698

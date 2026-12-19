@@ -1,0 +1,109 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+91 32 hz=1579.343986 B=0.0039810717 base=1.13879 slope=0.0372113 lag=6 weight=-2.25 wires=3 cents=1.65 strength=0 pre=14304 floor=16.8879787 mono_ratio=0.616003513
+32 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 3]
+91 32 original mass_g=6.10329665 stiffness=4756828460 exponent=3 loss=0.25 mix=0
+91 32 mass_0.75_0.5 zero=0.496143278 small=0.495108462 fit=0.494120729 small_um=[80 80 0] fit_um=[80 160 0]
+91 32 mass_0.75_0.5_zero modal active_ms=1.500000 impulse_Ns=0.00887896089
+91 32 mass_0.75_0.5_zero dwg active_ms=1.500000 impulse_Ns=0.00886747719
+91 32 mass_0.75_0.5_small modal active_ms=1.604167 impulse_Ns=0.00888001785
+91 32 mass_0.75_0.5_small dwg active_ms=1.604167 impulse_Ns=0.00886854105
+91 32 mass_0.75_0.5_fit modal active_ms=1.645833 impulse_Ns=0.00888190131
+91 32 mass_0.75_0.5_fit dwg active_ms=1.666667 impulse_Ns=0.00887042538
+91 32 mass_0.75_0.75 zero=0.499468879 small=0.498690242 fit=0.497187155 small_um=[80 80 0] fit_um=[80 160 0]
+91 32 mass_0.75_0.75_zero modal active_ms=1.354167 impulse_Ns=0.00888668485
+91 32 mass_0.75_0.75_zero dwg active_ms=1.375000 impulse_Ns=0.00887101381
+91 32 mass_0.75_0.75_small modal active_ms=1.458333 impulse_Ns=0.00888857754
+91 32 mass_0.75_0.75_small dwg active_ms=1.479167 impulse_Ns=0.00887278017
+91 32 mass_0.75_0.75_fit modal active_ms=1.520833 impulse_Ns=0.00889203185
+91 32 mass_0.75_0.75_fit dwg active_ms=1.520833 impulse_Ns=0.00887603064
+91 32 mass_0.75_1 zero=0.502688171 small=0.501955264 fit=0.500061230 small_um=[30 80 0] fit_um=[30 160 0]
+91 32 mass_0.75_1_zero modal active_ms=1.270833 impulse_Ns=0.00888789856
+91 32 mass_0.75_1_zero dwg active_ms=1.291667 impulse_Ns=0.00886917802
+91 32 mass_0.75_1_small modal active_ms=1.333333 impulse_Ns=0.00889034072
+91 32 mass_0.75_1_small dwg active_ms=1.354167 impulse_Ns=0.00887139777
+91 32 mass_0.75_1_fit modal active_ms=1.395833 impulse_Ns=0.0088974715
+91 32 mass_0.75_1_fit dwg active_ms=1.395833 impulse_Ns=0.00887798988
+91 32 mass_0.75_1.5 zero=0.507120770 small=0.505748692 fit=0.503712245 small_um=[80 0 80] fit_um=[160 0 160]
+91 32 mass_0.75_1.5_zero modal active_ms=1.166667 impulse_Ns=0.00888035323
+91 32 mass_0.75_1.5_zero dwg active_ms=1.187500 impulse_Ns=0.00885754746
+91 32 mass_0.75_1.5_small modal active_ms=1.270833 impulse_Ns=0.00888712543
+91 32 mass_0.75_1.5_small dwg active_ms=1.291667 impulse_Ns=0.00886356758
+91 32 mass_0.75_1.5_fit modal active_ms=1.354167 impulse_Ns=0.0089051027
+91 32 mass_0.75_1.5_fit dwg active_ms=1.375000 impulse_Ns=0.00887952694
+91 32 mass_0.75_2 zero=0.509823263 small=0.507967570 fit=0.505572748 small_um=[80 0 80] fit_um=[160 0 160]
+91 32 mass_0.75_2_zero modal active_ms=1.104167 impulse_Ns=0.00886699687
+91 32 mass_0.75_2_zero dwg active_ms=1.125000 impulse_Ns=0.00884160704
+91 32 mass_0.75_2_small modal active_ms=1.208333 impulse_Ns=0.00887754252
+91 32 mass_0.75_2_small dwg active_ms=1.208333 impulse_Ns=0.00885094721
+91 32 mass_0.75_2_fit modal active_ms=1.291667 impulse_Ns=0.00890528782
+91 32 mass_0.75_2_fit dwg active_ms=1.312500 impulse_Ns=0.0088754555
+91 32 mass_1_0.5 zero=0.496539271 small=0.494108773 fit=0.491725880 small_um=[80 0 0] fit_um=[160 160 0]
+91 32 mass_1_0.5_zero modal active_ms=1.604167 impulse_Ns=0.0118498949
+91 32 mass_1_0.5_zero dwg active_ms=1.625000 impulse_Ns=0.0118346323
+91 32 mass_1_0.5_small modal active_ms=1.666667 impulse_Ns=0.0118508589
+91 32 mass_1_0.5_small dwg active_ms=1.687500 impulse_Ns=0.0118356516
+91 32 mass_1_0.5_fit modal active_ms=1.812500 impulse_Ns=0.0118550168
+91 32 mass_1_0.5_fit dwg active_ms=1.833333 impulse_Ns=0.0118400249
+91 32 mass_1_0.75 zero=0.495442511 small=0.493496129 fit=0.492038088 small_um=[80 0 0] fit_um=[160 160 0]
+91 32 mass_1_0.75_zero modal active_ms=1.458333 impulse_Ns=0.0118680345
+91 32 mass_1_0.75_zero dwg active_ms=1.479167 impulse_Ns=0.0118464502
+91 32 mass_1_0.75_small modal active_ms=1.520833 impulse_Ns=0.0118692712
+91 32 mass_1_0.75_small dwg active_ms=1.541667 impulse_Ns=0.0118476438
+91 32 mass_1_0.75_fit modal active_ms=1.666667 impulse_Ns=0.0118741561
+91 32 mass_1_0.75_fit dwg active_ms=1.687500 impulse_Ns=0.0118525625
+91 32 mass_1_1 zero=0.495903592 small=0.494668501 fit=0.493790490 small_um=[80 30 0] fit_um=[160 160 0]
+91 32 mass_1_1_zero modal active_ms=1.375000 impulse_Ns=0.0118785836
+91 32 mass_1_1_zero dwg active_ms=1.395833 impulse_Ns=0.0118522804
+91 32 mass_1_1_small modal active_ms=1.458333 impulse_Ns=0.0118800513
+91 32 mass_1_1_small dwg active_ms=1.458333 impulse_Ns=0.0118535786
+91 32 mass_1_1_fit modal active_ms=1.583333 impulse_Ns=0.0118867499
+91 32 mass_1_1_fit dwg active_ms=1.604167 impulse_Ns=0.0118597829
+91 32 mass_1_1.5 zero=0.499670056 small=0.498586959 fit=0.497716113 small_um=[80 0 0] fit_um=[160 160 0]
+91 32 mass_1_1.5_zero modal active_ms=1.250000 impulse_Ns=0.0118852086
+91 32 mass_1_1.5_zero dwg active_ms=1.270833 impulse_Ns=0.0118525703
+91 32 mass_1_1.5_small modal active_ms=1.312500 impulse_Ns=0.0118895251
+91 32 mass_1_1.5_small dwg active_ms=1.333333 impulse_Ns=0.0118561821
+91 32 mass_1_1.5_fit modal active_ms=1.458333 impulse_Ns=0.0119010691
+91 32 mass_1_1.5_fit dwg active_ms=1.479167 impulse_Ns=0.0118658093
+91 32 mass_1_2 zero=0.503418902 small=0.501764945 fit=0.500389236 small_um=[80 0 80] fit_um=[160 0 160]
+91 32 mass_1_2_zero modal active_ms=1.187500 impulse_Ns=0.011881129
+91 32 mass_1_2_zero dwg active_ms=1.208333 impulse_Ns=0.0118445926
+91 32 mass_1_2_small modal active_ms=1.291667 impulse_Ns=0.0118885272
+91 32 mass_1_2_small dwg active_ms=1.312500 impulse_Ns=0.0118506071
+91 32 mass_1_2_fit modal active_ms=1.395833 impulse_Ns=0.0119078702
+91 32 mass_1_2_fit dwg active_ms=1.416667 impulse_Ns=0.0118663986
+91 32 mass_1.25_0.5 zero=0.504047462 small=0.498896686 fit=0.494258771 small_um=[80 0 0] fit_um=[160 80 0]
+91 32 mass_1.25_0.5_zero modal active_ms=1.708333 impulse_Ns=0.0148215512
+91 32 mass_1.25_0.5_zero dwg active_ms=1.729167 impulse_Ns=0.0148028192
+91 32 mass_1.25_0.5_small modal active_ms=1.770833 impulse_Ns=0.0148228085
+91 32 mass_1.25_0.5_small dwg active_ms=1.791667 impulse_Ns=0.0148041793
+91 32 mass_1.25_0.5_fit modal active_ms=1.875000 impulse_Ns=0.0148256814
+91 32 mass_1.25_0.5_fit dwg active_ms=1.895833 impulse_Ns=0.0148072451
+91 32 mass_1.25_0.75 zero=0.499585866 small=0.495601390 fit=0.492248109 small_um=[80 0 0] fit_um=[160 160 0]
+91 32 mass_1.25_0.75_zero modal active_ms=1.562500 impulse_Ns=0.0148482667
+91 32 mass_1.25_0.75_zero dwg active_ms=1.583333 impulse_Ns=0.0148208414
+91 32 mass_1.25_0.75_small modal active_ms=1.625000 impulse_Ns=0.014849503
+91 32 mass_1.25_0.75_small dwg active_ms=1.645833 impulse_Ns=0.0148221647
+91 32 mass_1.25_0.75_fit modal active_ms=1.770833 impulse_Ns=0.0148551415
+91 32 mass_1.25_0.75_fit dwg active_ms=1.791667 impulse_Ns=0.0148282091
+91 32 mass_1.25_1 zero=0.496949689 small=0.493420272 fit=0.491495097 small_um=[80 0 0] fit_um=[160 80 0]
+91 32 mass_1.25_1_zero modal active_ms=1.458333 impulse_Ns=0.0148674938
+91 32 mass_1.25_1_zero dwg active_ms=1.479167 impulse_Ns=0.0148332425
+91 32 mass_1.25_1_small modal active_ms=1.520833 impulse_Ns=0.0148688013
+91 32 mass_1.25_1_small dwg active_ms=1.541667 impulse_Ns=0.0148345121
+91 32 mass_1.25_1_fit modal active_ms=1.625000 impulse_Ns=0.0148719863
+91 32 mass_1.25_1_fit dwg active_ms=1.645833 impulse_Ns=0.0148377216
+91 32 mass_1.25_1.5 zero=0.495540104 small=0.492899672 fit=0.492271819 small_um=[80 0 0] fit_um=[160 80 0]
+91 32 mass_1.25_1.5_zero modal active_ms=1.333333 impulse_Ns=0.014889918
+91 32 mass_1.25_1.5_zero dwg active_ms=1.354167 impulse_Ns=0.0148461336
+91 32 mass_1.25_1.5_small modal active_ms=1.395833 impulse_Ns=0.0148922436
+91 32 mass_1.25_1.5_small dwg active_ms=1.416667 impulse_Ns=0.0148479275
+91 32 mass_1.25_1.5_fit modal active_ms=1.500000 impulse_Ns=0.014896946
+91 32 mass_1.25_1.5_fit dwg active_ms=1.520833 impulse_Ns=0.0148518814
+91 32 mass_1.25_2 zero=0.496597740 small=0.494357557 fit=0.494169177 small_um=[80 0 0] fit_um=[160 30 0]
+91 32 mass_1.25_2_zero modal active_ms=1.270833 impulse_Ns=0.0148985216
+91 32 mass_1.25_2_zero dwg active_ms=1.291667 impulse_Ns=0.0148486781
+91 32 mass_1.25_2_small modal active_ms=1.312500 impulse_Ns=0.0149028934
+91 32 mass_1.25_2_small dwg active_ms=1.333333 impulse_Ns=0.014851905
+91 32 mass_1.25_2_fit modal active_ms=1.375000 impulse_Ns=0.0149131057
+91 32 mass_1.25_2_fit dwg active_ms=1.395833 impulse_Ns=0.0148598684

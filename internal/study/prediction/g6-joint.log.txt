@@ -1,0 +1,16 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+32 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 3] center=1579.34398600 trials=560
+32 bounded offsets=[-2.35000 -0.10000 1.20000] gaps_um=[0 0 0] spectral=0.495903592 microphones=0.625485469
+32 gaps offsets=[-2.35000 -0.10000 1.20000] gaps_um=[160 160 0] spectral=0.493790490 microphones=0.625485454
+32 joint offsets=[-4.50000 -1.00000 1.50000] gaps_um=[80 0 160] spectral=0.461838771 microphones=0.427873416
+32 joint_mic offsets=[-4.25000 -1.31250 0.87500] gaps_um=[160 0 0] spectral=0.494508680 microphones=0.315254677
+80 HP=25Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 3 3 3 3 3 0.75] center=1579.34398600 trials=580
+80 bounded offsets=[-1.05000 0.25000 0.85000] gaps_um=[0 0 0] spectral=0.607231778 microphones=0.676466920
+80 gaps offsets=[-1.05000 0.25000 0.85000] gaps_um=[0 0 30] spectral=0.595780326 microphones=0.676466925
+80 joint offsets=[-1.11250 0.25000 0.85000] gaps_um=[0 0 30] spectral=0.590587161 microphones=0.677408540
+80 joint_mic offsets=[-4.12500 -1.87500 0.62500] gaps_um=[0 30 30] spectral=0.624309437 microphones=0.360321875
+127 HP=100Hz LP=1200Hz T60x1.5 gains=[0.35 1.5 1.5 3 3 3 3 1.5] center=1579.80018431 trials=610
+127 bounded offsets=[-2.15000 -0.10000 2.80000] gaps_um=[0 0 0] spectral=0.643791487 microphones=0.685191384
+127 gaps offsets=[-2.15000 -0.10000 2.80000] gaps_um=[80 0 0] spectral=0.628639125 microphones=0.685191416
+127 joint offsets=[-2.15000 -0.10000 2.73750] gaps_um=[80 0 0] spectral=0.628424309 microphones=0.684283271
+127 joint_mic offsets=[-4.50000 -2.31250 0.37500] gaps_um=[80 0 0] spectral=0.641512212 microphones=0.278621085
