@@ -109,6 +109,18 @@ linear-decay error around E3–D♯4 from 4.39 to 0.62 dB under a
 quadratic drag law. The improvement persisted with the original
 energy law. Every lowest-octave key got worse.
 
+The [tonebar and mount investigation](../../scripts/struck-study/README.md#do-the-tonebars-and-two-mounts-explain-the-e3-to-f3-change)
+found that sideways bending worsened the error on all ten eligible
+E3–D♯4 keys. Redistributing fixed damping between the screws left
+too much loss on nine. The Mark II replacement spring groups change
+at E3/F3, where the model also changes the slot and twist. Using
+the longer F3 arm suggested by the patent drawing reduced predicted
+support loss from 4.63 to 1.28 dB. Two [photographic comparisons](../../scripts/struck-study/rhodes-bar-measurements.md)
+show F3 projecting about 8% and 12% longer than E3. Neither establishes
+the 22% step used in that calculation. The mounting coils alone also
+appear much softer than the fitted support. The ETI lengths and
+installed spring rates remain unknown.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

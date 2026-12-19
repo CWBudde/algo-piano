@@ -5529,3 +5529,152 @@ of bar section and twist. The original excess starts before it.
 Keep the playback model unchanged. The results point to checking
 the actual motion at the two mounts and the bar geometry near E3/F3
 before assigning a different rubber loss factor to each register.
+
+### Do the tonebars and two mounts explain the E3 to F3 change?
+
+**Working length has the most leverage of the changes tested.** The
+patent drawing and the fitted lengths disagree even on the direction
+of the step. The two-plane model predicts more loss on F3. Unequal
+screw damping at fixed total loss still leaves too much attenuation
+on nine of ten eligible keys in E3–D♯4. No playback changes.
+
+Run the Go checks from the repository root. The second command uses
+the existing private LOW_ROOT, LOW_ZIP and decoder setup.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpBar'
+HARP_BAR=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpBar$' -v
+```
+
+**What the geometry supports.** [US3644656A](https://patents.google.com/patent/US3644656A/en)
+gives 0.490 × 0.125 inch stock in this range. Bars 1–25 have a
+centered 0.25 × 1 inch slot before a delayed quarter turn. Bars
+26–53 turn next to the block screw. The model approximates the
+rounded slot with a rectangular cut from 0.2 to 1.2 inches, and
+spreads the rotation over half an inch starting at 1.55 or 0
+inches. Those exact positions and the twist profile are assumptions.
+The lowest twelve patent bars have a double bend for clearance,
+absent from the existing straight beam. Including the assumed
+1.75 inch rear arm, the fitted lengths for bars 1 and 12 are 11.42
+and 8.99 inches against the patent's 11.12 and 8.62.
+
+[Telik, appendix C, photos 5, 6, 9 and 10](https://www.dropbox.com/s/cwtgvlb3xu7hul6/2023_ET_Bachelorarbeit_V5.3_DIGI.pdf?dl=0)
+show the ETI mounting hardware, slotted and unslotted regions, bass
+offsets and early twists. The overhead view starts at stamp 33 (F3)
+with its tip cropped. Near stamp 41 the projected bolt-to-tip span
+is roughly four mounting-screw spacings, consistent in scale with
+the modeled 4.01 inches at MIDI 61. Perspective, height and cropping
+prevent precise measurements of the change, twist length or last
+offset bar. The patent describes an earlier design.
+
+**Mounting springs and tuning weights.** The [Mark II parts table](https://www.vintagevibe.com/products/fender-rhodes-tone-bar-springs)
+specifies bass springs at both holes on stamps 8–32, middle at both
+on 33–64. The [Rhodes replacement kit](https://rhodesmusic.com/product/tonebar-spring-kit/)
+also changes groups there. On a 73-key Mark II, 32/33 map to
+positions 25/26, MIDI 52/53. The tuning weight on the tine has
+a separate schedule. The installed mounting springs, rates and
+preloads on the ETI piano remain unverified.
+
+The [service manual](https://www.fenderrhodes.com/org/manual/ch6.html)
+distinguishes the block fastener from the two screws, washers,
+rubber grommets and mounting springs. In a small vertical displacement
+with contact maintained, compression on one side increases while
+the opposing load relaxes. Both contribute restoring stiffness.
+[Direct contact with the screw](https://www.fenderrhodes.com/service/upper-note-sustain.html)
+can bypass the rubber. The model represents the pair by one real
+translation stiffness K ≈ 396 kN/m and a rotation stiffness K h²,
+where h = 0.5 inch. This is equivalent to equal point stiffnesses
+K/2 at 0.5 and 1.5 inches behind the block screw on a rigid rail.
+There is no distinct spring, rubber, preload, screw contact or rail
+motion in that reduction. Its fitted loss factors 1 and 0.389 for
+translation and rotation cannot come from two identical independent
+contacts, which would give the same factor in both coordinates.
+
+**Check independent contacts.** Rotate the signed support components
+into (u − r)/√2 and (u + r)/√2. Keep the two real stiffnesses equal.
+Recompute the complex pole with all modes for 201 contact loss pairs
+(1 + δ, 1 − δ), δ from −1 to 1 by 0.01. This keeps the translation
+loss stiffness fixed. The minimum over the grid is a sensitivity
+limit within this assumption, selected by smallest predicted loss
+on each key without looking at the recordings. It is not a shared
+hardware setting. The minimum falls to 0.10 dB on E3 but only to
+3.93 dB on F3. The earlier fixed-mode conclusion survives the
+coupled calculation for both decay laws.
+
+**Check lateral and torsional motion.** Integrate both flexural
+curvatures in the rotating principal axes and project into two
+bending planes. Use identical block properties and restraints in
+each plane as a control. Track the mode with highest vertical tine
+mass overlap with the clamped fundamental, including the tuning
+weight. The minimum overlap was 0.957. Solve the complex pole by
+condensing the other modes onto all four support coordinates.
+The public tests recover the original pole with mixing disabled,
+check invariance under axis rotation and mirror the bass offset.
+
+[Beam theory](https://www.sciencedirect.com/science/article/pii/S0022460X14000327)
+distinguishes mixing of bending planes from coupling into torsion.
+Here the straight centered bar has zero torsional participation by
+symmetry. Add Saint-Venant twist with roll fixed at the block, polar
+rotary inertia and [rectangular torsion constants](https://www.mdpi.com/2075-5309/15/21/3926)
+with Poisson ratio 0.30. Approximate the slot by two independent
+strips in torsion. For the lowest twelve, offset the mass by 0.25
+inch over a two-inch run with half-inch ramps and interpolate the
+patent's return position from 6.50 to 5.30 inches. This isolates
+eccentric inertia on a straight elastic axis. It omits curved-axis
+stiffness, warping, block roll and mounting asymmetry. The maximum
+torsional strain energy share was 0.0021% and the extra change in
+loss from that offset alone was under 0.004 dB. This test concerns
+the fundamental only.
+
+**Results.** Keep the prior tuning positions, intrinsic attenuation,
+pickup inference and pitch normalization fixed. Use ranks 32 and 41
+over 0.55–2.15 s as above. The inferred linear term cancels common
+excursion scale. Rank is not calibrated velocity. Values are median
+absolute errors in linear attenuation in dB. Each pair uses p = 1
+then p = 2. The screw experiment uses the original bending plane.
+The two-plane experiment uses the original support law.
+
+| Register | Keys | Original | Equal contacts | Minimum contact loss | Both planes with bass offset |
+|---|---:|---:|---:|---:|---:|
+| E1–D♯2 | 12 | 1.02 / 1.36 | 0.99 / 1.25 | 1.13 / 1.41 | 1.02 / 1.36 |
+| E2–D♯3 | 12 | 0.55 / 0.38 | 1.79 / 1.23 | 0.62 / 1.19 | 0.55 / 0.37 |
+| E3–D♯4 | 10 | 4.39 / 3.02 | 10.51 / 9.19 | 3.61 / 2.41 | 4.75 / 3.38 |
+
+All ten upper keys worsen with both planes for both powers. On
+seven, the p = 1 estimate already falls below the fixed intrinsic
+loss. No passive mount alone can reconcile those assumptions.
+
+**Why length matters.** In [Fig. 3 on sheet 2](https://patentimages.storage.googleapis.com/5b/1a/f6/13bfe158f6a3e8/US3644656.pdf#page=3)
+the cap-screw center to tip spans roughly 297 and 362 pixels for
+bars 25 and 26 with the page scaled to 4096 pixels high. Test that
+ratio of about 1.22 at F3 against the model's 0.975. Hold E3 fixed.
+These are predicted vertical bar motions at the two screw locations
+relative to the fixed rail. Far and near refer to distance from
+the block screw. Phase uses exp(iωt). Loss is the support contribution
+alone in dB over 1.6 s, with both planes active.
+
+| Key | Working inches | Far / near amplitude | Relative phase | 48 elements | 96 elements |
+|---|---:|---:|---:|---:|---:|
+| E3 | 5.107 | 0.52 | −136° | 4.01 | 4.29 |
+| F3 | 4.977 | 0.92 | 178° | 4.63 | 4.61 |
+| F3 drawing ratio | 6.231 | 2.10 | 115° | 1.28 | 1.28 |
+
+With 48 elements and the original lengths, sideways motion of the
+beams and tuning weight accounts for 0.07% of total kinetic energy
+at E3 and 3.16% at F3. Mixing adds 0.013 and 0.287 dB. At 96 elements
+it adds 0.013 and 0.279 dB. Absolute E3 loss is more sensitive
+to the mesh at the slot edges. The longer F3 moves away from
+nearly equal and opposite support motion. Inferred room for F3
+support loss is 0.36 or 1.34 dB depending on the nonlinear law.
+Agreement with the latter alone cannot validate a schematic length.
+
+The most useful independent check would be a calibrated overhead
+measurement of bolt-to-tip length, slot and twist for stamps 30–36,
+with spring identification and, if available, simultaneous motion
+at both mounts relative to the rail. Keep the existing coefficients
+until those quantities can be separated.
+
+The [follow-up measurements](rhodes-bar-measurements.md) compare
+seven adjacent bars in two photographs and estimate the stiffness
+scale of the mounting coils. Both images show a longer F3 arm.
+The installed lengths and spring rates on the ETI piano remain open.
