@@ -86,6 +86,16 @@ tests found no shared adjustment that explains both registers.
 helped the later pitch rise, especially in the second octave. The source
 of the missing bass loss remains open.
 
+**Can the same magnetic response explain both?** The
+[magnetic relaxation test](../../scripts/struck-study/README.md#can-magnetic-relaxation-explain-both-pitch-and-decay)
+compared ranks 32 and 41 on 36 keys. From 0.55 to 2.15 s the stronger
+strike lost more inferred motion on all 29 keys with clear observations.
+Linear magnetic lag in the assumed field predicts the opposite on every
+one. After allowing for existing mechanical and circuit losses, that lag
+still falls short on all eight usable lowest-octave keys. Keep the pitch
+and damping questions separate until independent motion measurements
+can test the pickup assumptions.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

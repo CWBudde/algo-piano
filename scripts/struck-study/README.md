@@ -5279,3 +5279,124 @@ They cannot exclude real inertia differences, especially outside
 E1–D♯4. A measurement of pivot inertia and strike lever arm on a
 matching action would give a physical basis for narrowing the fit.
 The study leaves the player and fitted banks unchanged.
+
+### Can magnetic relaxation explain both pitch and decay?
+
+Run with the same LOW_ROOT, LOW_ZIP, prepared viscoelastic panel
+and decoder as the coupled study. The experiment reads the private
+recordings into memory. It creates no renders or fitted banks.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpLag'
+HARP_LAG=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpLag$' -v
+```
+
+**Hypothesis.** The pickup pulls on the vibrating steel. An instantaneous
+response can shift pitch but does no net work over a closed cycle.
+A delayed magnetic response could also dissipate energy. This is separate
+from current flowing in the pickup winding. [Rhodes' MK8 guide, chapter 5](https://rhodesmusic.com/wp-content/uploads/2023/07/MK8-User-Guide.pdf#page=29)
+reports pitch sensitivity to pickup distance on long bass tines of a
+different instrument. [Topping and Blundell, equations 23–27](https://arxiv.org/pdf/2203.00989#page=5)
+give the linear relaxation law used below. Neither source supplies a
+measured magnetic response for the ETI tine.
+
+The earlier magnetic force calculation reproduced much of the pitch
+rise when given the inferred motion. Test a necessary condition on
+the loss from that same field. Can the harder strike decay faster?
+Compare two strikes on one key, keeping the geometry and material fixed.
+No relaxation time, field strength, damping coefficient or launch speed
+is fitted to these pairs.
+
+**Bound.** Use sinusoidal motion with slowly changing amplitude A and
+angular frequency ω. Evaluate the axial and transverse field on the
+existing curved tip path. Let Hₙ be the vector cosine coefficient at
+harmonic n of this field. Assume the induced moment relaxes toward the
+field with a single time constant τ, equally in both directions. The
+out-of-phase response at harmonic n is proportional to
+nωτ / (1 + (nωτ)²). Multiply by nω to obtain mean dissipated power
+per squared field coefficient, then divide by Mω²A², twice the modal energy,
+to obtain log-amplitude loss. Up to positive constants common
+to both strikes the rate is
+
+    Σₙ [n² |Hₙ|² / A²] τ / (1 + (nωτ)²),  n ≥ 1.
+
+Integrate each bracketed term with trapezoidal weights at 0.20 s
+centers. At fixed frequency, the remaining weights decrease with n.
+Every such nonnegative sequence is a sum of nonnegative multiples of
+prefixes (ones up to a cutoff and zeros above it). Hence the largest
+strong/weak ratio of cumulative sums over harmonics bounds the ratio
+of integrated losses for **any** τ and any positive mixture of those
+relaxations. Allow for pitch movement by multiplying the bound by
+max(1, (maximum weak frequency / minimum strong frequency)²). This
+bounds the worst possible change of the denominator weights. A
+nonnegative, amplitude-independent background on the key can move the
+total ratio toward one, so the total upper limit is max(1, bound).
+These are numerical bounds for the sampled motion and field model.
+
+**Data.** Reuse the 36 keys from E1 to D♯4. Calibrate pickup positions
+on nine ranks per key. Compare reserved ranks 32 and 41, then 35 and
+38. Infer excursion from normalized H1–5 and pitch from the H3–12
+phase clock. Keep pairs only when every center passes the earlier
+clear-excursion test, the higher rank starts at greater excursion and
+the lower rank decays. Attenuation is 20 log10(start / end) in dB
+within each strike. Comparing these attenuations cancels constant
+recording gain. The ratio below divides two dB attenuations, which
+are proportional to integrated log losses.
+
+**Results.** From 0.55 to 2.15 s at the original clearance range,
+the stronger strike loses more inferred motion on all 29 usable keys.
+The magnetic contribution must be smaller on the stronger strike on
+every one of them. The columns give separate medians for ranks 32
+and 41. The last column subtracts only the existing linear mechanical
+loss from the weaker strike.
+
+| Register | Keys | Rank 41 pitch rise (cents) | Extra attenuation at rank 41 (dB) | Observed ratio | Magnetic upper bound | Rank 32 less linear (dB) |
+|---|---:|---:|---:|---:|---:|---:|
+| E1–D♯2 | 8 | 1.85 | 0.59 | 1.22 | 0.59 | +1.44 |
+| E2–D♯3 | 12 | 2.53 | 1.11 | 1.29 | 0.67 | +0.15 |
+| E3–D♯4 | 9 | 1.47 | 1.56 | 1.35 | 0.86 | −2.55 |
+
+28 of 29 differences exceed 0.25 dB. The exception is F1 at 0.087 dB.
+For scale, the excursion grid has 0.0434 dB steps. The margin checks
+sensitivity to rounding, without estimating systematic inversion error.
+At ranks 35 and 38 the direction disagrees on 29/30 keys, with 26
+above the margin. Extending to 3.95 s gives 20/21 and 25/25 contrary
+pairs respectively. Reducing minimum clearance from 1/16 to 0.020 inch
+gives 28/28 and 29/30 contrary pairs at 2.15 s. The windows overlap,
+and several strikes on a key share the same pickup calibration.
+
+**Could lag explain just the missing loss?** Restore the existing
+linear and energy-dependent mechanical law, then include winding and
+load resistance. Evaluate both on the inferred motion. For the
+fundamental use the cycle-average rate d + b(ω₀ A/U)² with A in metres,
+nominal angular frequency ω₀ and the previous coupled conversion
+U = 117.69 m/s per solver speed unit. Evaluate the circuit harmonic
+sum at the measured pitch using the earlier linkage of 1.060 mWb turns.
+Use the same trapezoidal integration. The 134 training strikes set
+these scales. The known uncertainty in U applies to this check only.
+
+Subtract those losses before applying the same bound. A negative
+remainder on either strike already precludes an exact passive addition.
+Otherwise allow magnetic lag to fill the weaker strike's entire deficit
+and calculate the remaining shortfall on the stronger one. The table
+covers ranks 32 and 41 through 2.15 s.
+
+| Existing losses | Pairs with excess loss on at least one strike | Other pairs above bound | Median remaining lowest-octave shortfall on rank 41 |
+|---|---:|---:|---:|
+| Mechanical | 16/29 | 13/13 | 0.88 dB |
+| Mechanical and electrical | 19/29 | 10/10 | 0.93 dB |
+
+All eight lowest-octave pairs need extra loss on both ranks in both
+checks. All nine third-octave pairs already lose too much at rank 32
+from linear mechanics alone. No single positive adjustment addresses
+both. TestHarpLagGradient independently checks the fast-response limit
+against the field derivative. Changing from 512 to 1,024 samples per
+cycle changed the computed bounds by less than 10⁻¹² on this panel.
+
+**Decision.** Keep magnetic attraction as a pitch hypothesis. Do not
+add a linear magnetic relaxation time to fix sustain. The test assumes
+an isotropic linear response, slow envelope variation and the existing
+single-axis field inversion. It leaves nonlinear hysteresis, other
+geometry and additional motion open. These electrical recordings cannot
+independently measure tine motion. The initial pitch dip before 0.55 s
+is outside this comparison.
