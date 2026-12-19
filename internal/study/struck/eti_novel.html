@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETI Roads · Experimental fits</title>
+<style>
+*{box-sizing:border-box}body{background:#151e22;color:#eef3ed;font:16px/1.5 system-ui;margin:auto;max-width:1160px;padding:3vw}
+a,h2{color:#f6bf75}p{color:#c3d3db;max-width:83ch}section{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid #394952}tr:first-child{color:#b4c6cf}th:first-child,td:first-child{text-align:left}.base{background:#21363f}.best{color:#85e0bc;font-weight:650}select{background:#243741;color:white;padding:8px;border:1px solid #647c87;border-radius:7px;cursor:pointer;font:inherit;margin-right:15px}
+</style>
+<a href="/">← Listen</a><h1>Rhodes synthesis experiments</h1>
+<label>Key <select id="key"><option value="28">E1</option><option selected value="29">F1</option><option value="45">A2</option></select></label>
+<label>Rank <select id="rank"><option>8</option><option>23</option><option selected>41</option></select></label>
+<h2>Reconstruction</h2><section id="metrics"></section>
+<p>Green marks the lowest value in each column. Spectrum and attack compare magnitudes over six seconds and the first 100 ms. Residual dB measures waveform difference relative to recording RMS. Midrange covers 300–1500 Hz at 2–4.5 s.</p>
+<h2>Resolved peaks and model size</h2><section id="detail"></section>
+<p id="observations"></p>
+<p>A weak peak has over 6 dB less power near a recorded peak. Excess reverses that comparison. Peaks between 300 Hz and 12 kHz are counted every 100 ms over overlapping 400 ms windows. Repeated observations of one tone count separately. A zero count can also reflect few detectable peaks.</p>
+<p>Parameter totals count real values and indices. Updates per sample count oscillator steps averaged across six seconds. They exclude filtering, envelope evaluation, windowing and resampling. These figures cannot predict CPU use on their own.</p>
+<h2>Methods</h2>
+<p>D and B use the previous 1152- and 288-mode D fits. P estimates tine motion and a magnetic pickup response. H follows moving harmonic frequencies. R fits short resonances near remaining spectral peaks. P, H and R each retain 288 base poles.</p>
+<p>W estimates a changing period, fits short and long sinusoids on that time scale and restores the original timing. X adds sparse harmonic envelopes to W. U is a numerical control with a uniform clock and the same maximum number of sinusoids. The player includes all models except U.</p>
+<p>Every method uses its own target strike. The comparisons measure reconstruction only. Loud F1 informed development and is included in these results.</p>
+<script>
+const data={{.}},el=id=>document.getElementById(id);
+const names={D:"D · 1152",B:"B · 288",P:"P · Pickup",H:"H · Harmonics",R:"R · Local",W:"W · Clock",X:"X · Combined",U:"U · Uniform"};
+function draw(){
+ const rows=Object.keys(names).map(m=>data.find(x=>x.Key===+el("key").value&&x.Rank===+el("rank").value&&x.Model===m));
+ function table(id,heads,fields,digits){
+ const values=rows.map(fields);
+ el(id).innerHTML='<table><tr><th>Model</th>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map((r,i)=>'<tr class="'+(i<2?'base':'')+'"><td>'+names[r.Model]+'</td>'+values[i].map((x,j)=>'<td class="'+(x===Math.min(...values.map(v=>v[j]))?'best':'')+'">'+x.toFixed(digits[j])+'</td>').join('')+'</tr>').join('')+'</table>'
+ }
+ table('metrics',['Spectrum %','Attack %','First 5 ms dB','First 50 ms dB','Full dB','Midrange dB'],r=>[r.Spectrum,r.Attack,r.Onset[0],r.Onset[3],r.Residual,r.Mid],[4,3,2,2,2,2]);
+ table('detail',['Weak','Excess','2–4.5 s weak','2–4.5 s excess','Parameters','Updates / sample'],r=>[r.Coverage.Weak,r.Coverage.Extra,r.Middle.Weak,r.Middle.Extra,r.Params,r.Updates/288000],[0,0,0,0,0,1]);
+ el('observations').textContent='Recorded peak observations · '+rows[0].Coverage.Total+' overall and '+rows[0].Middle.Total+' between 2 and 4.5 seconds.';
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=draw);draw();
+</script></html>

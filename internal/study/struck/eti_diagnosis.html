@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ETI Roads · Reconstruction analysis</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #121a1e;
+      color: #eef3ed;
+      font: 15px/1.5 system-ui;
+      margin: 0;
+    }
+    main {
+      max-width: 1090px;
+      margin: auto;
+      padding: 3vw;
+    }
+    a,
+    h3 {
+      color: #f6bf75;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 40px);
+      margin: 8px 0;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 6px 0;
+    }
+    p,
+    small {
+      color: #b4c6cf;
+    }
+    section {
+      border: 1px solid #405057;
+      background: #1d292f;
+      border-radius: 14px;
+      padding: 18px;
+      margin: 14px 0;
+      overflow: auto;
+    }
+    select,
+    button {
+      background: #172126;
+      color: inherit;
+      border: 1px solid #647c87;
+      border-radius: 6px;
+      padding: 8px;
+      font: inherit;
+      cursor: pointer;
+    }
+    label {
+      display: inline-block;
+      margin: 5px 12px 5px 0;
+    }
+    table {
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      width: 100%;
+      text-align: right;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    td,
+    th {
+      padding: 6px 9px;
+      border-bottom: 1px solid #394952;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    th {
+      color: #b9c9d0;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 540px;
+    }
+    text {
+      fill: #c3d3d9;
+      font: 13px system-ui;
+    }
+    .heat {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 4px;
+      min-width: 510px;
+    }
+    .heat button {
+      padding: 6px 1px;
+      border: 1px solid transparent;
+    }
+    .heat .sel {
+      outline: 2px solid white;
+    }
+    .heat .train {
+      border-color: #eab562;
+    }
+    #source {
+      overflow-wrap: anywhere;
+    }
+    #legend span {
+      display: inline-block;
+      margin-right: 15px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+  </style>
+  <main>
+    <header>
+      ETI ROADS MK II &nbsp; / &nbsp; PRIVATE STUDY <a href="./index.html">Listening comparison →</a>
+    </header>
+    <h1>Reconstruction analysis</h1>
+    <p>
+      Independent and shared fits both use the recorded strike to estimate amplitudes. Native keeps the
+      original independent fit, which gives later samples more weight. Independent and shared use the same
+      unweighted amplitude solver. Only trajectory and separate attack predict withheld strikes.
+    </p>
+    <label
+      >Key
+      <select id="key">
+        <option value="28">E1 · 28</option>
+        <option value="29">F1 · 29</option>
+        <option value="45">A2 · 45</option>
+      </select></label
+    >
+    <label
+      >Time range
+      <select id="seg"></select
+    ></label>
+    <section>
+      <h2>Median errors by model</h2>
+      <p>
+        Full spectrum and attack in %, envelope and selected time range in dB. Lower is closer. Anchor rows
+        cover the nine strikes used to learn shared poles.
+      </p>
+      <div id="summary"></div>
+    </section>
+    <section>
+      <h2>Error by recording rank</h2>
+      <label
+        >Model
+        <select id="method"></select
+      ></label>
+      <label
+        >Measure
+        <select id="metric">
+          <option>Spectrum</option>
+          <option>Attack</option>
+          <option>Envelope</option>
+          <option>Band error</option>
+        </select></label
+      >
+      <div id="heat" class="heat"></div>
+      <p id="scale"></p>
+    </section>
+    <h2 id="title"></h2>
+    <small id="source"></small>
+    <section>
+      <h2>Individual strike</h2>
+      <div id="single"></div>
+      <p>
+        Band error averages absolute level differences across third octaves above the −60 dB floor in either
+        signal. This gives quieter harmonics more weight than the full spectrum score. H1 ratio compares the
+        fundamental with H2–H12.
+      </p>
+      <div id="legend"></div>
+      <h3>Third-octave levels · dB relative to opening RMS</h3>
+      <div id="bands"></div>
+      <h3>Harmonic evolution</h3>
+      <label
+        >Partial
+        <select id="harm"></select
+      ></label>
+      <label
+        >Measure
+        <select id="view">
+          <option>Level (dB)</option>
+          <option>Offset (cents)</option>
+        </select></label
+      >
+      <div id="tracks"></div>
+      <div id="slopes"></div>
+      <p>
+        Frame centers are 0.4–5.8 s. Offset is relative to the frame’s fundamental multiplied by the harmonic
+        number. Gaps mark weak, split or unreliable peaks. Slopes use full windows inside each interval.
+        Modulation is the late decay’s residual variation in dB.
+      </p>
+    </section>
+  </main>
+  <script>
+    const data = {{.}};
+    const el = (id) => document.getElementById(id),
+      keys = ["reference", "direct", "shared", "native", "trajectory", "attack"],
+      names = ["Reference", "Independent", "Shared", "Native", "Trajectory", "Separate attack"],
+      colors = ["#fff", "#7ee6c4", "#ffbd70", "#aeaffa", "#ff8eb2", "#63cbff"];
+    const fmt = (x) => (x == null ? "—" : x.toFixed(2));
+    const index = (a) => keys.indexOf(a.Method),
+      name = (a) => names[index(a)];
+    function med(list) {
+      let x = list.filter(Number.isFinite).sort((a, b) => a - b),
+        n = x.length;
+      return n ? (x[Math.floor(n / 2)] + x[Math.floor((n - 1) / 2)]) / 2 : null;
+    }
+    function table(head, rows) {
+      return (
+        "<table>" +
+        [head, ...rows]
+          .map(
+            (r, i) =>
+              "<tr>" + r.map((v) => (i ? "<td>" + v + "</td>" : "<th>" + v + "</th>")).join("") + "</tr>",
+          )
+          .join("") +
+        "</table>"
+      );
+    }
+    function plot(id, rows, series, labels, level) {
+      const vals = rows.flatMap(series).filter(Number.isFinite),
+        min = level ? -60 : Math.min(-1, ...vals),
+        max = Math.max(1, ...vals);
+      const X = (i) => 54 + (i * 812) / (labels.length - 1),
+        Y = (y) => 18 + (203 * (max - y)) / (max - min);
+      let html = '<svg viewBox="0 0 912 265">';
+      for (let i = 0; i <= 4; i++) {
+        const y = min + ((max - min) * i) / 4;
+        html +=
+          '<text x="44" y="' +
+          (Y(y) + 5) +
+          '" text-anchor="end">' +
+          y.toFixed(1) +
+          '</text><path stroke="#42565c" d="M54 ' +
+          Y(y) +
+          'h812"/>';
+      }
+      labels.forEach((v, i) => {
+        if (v) html += '<text x="' + X(i) + '" y="248" text-anchor="middle">' + v + "</text>";
+      });
+      for (const a of rows) {
+        let d = "",
+          move = true,
+          dots = "";
+        series(a).forEach((v, i) => {
+          if (v == null) {
+            move = true;
+            return;
+          }
+          d += (move ? "M" : "L") + X(i) + " " + Y(v);
+          move = false;
+          dots +=
+            '<circle cx="' +
+            X(i) +
+            '" cy="' +
+            Y(v) +
+            '" r="3" fill="' +
+            colors[index(a)] +
+            '"><title>' +
+            name(a) +
+            " · " +
+            fmt(v) +
+            "</title></circle>";
+        });
+        html += '<path d="' + d + '" stroke="' + colors[index(a)] + '" fill="none" stroke-width="2"/>' + dots;
+      }
+      el(id).innerHTML = html + "</svg>";
+    }
+    let rank = 23;
+    const options = (id, list) => list.forEach((v, i) => el(id).add(new Option(v, i)));
+    options(
+      "seg",
+      data[0].Spectrum.Segments.map((s) => s.Name),
+    );
+    el("seg").value = 3;
+    options("method", names.slice(1));
+    options(
+      "harm",
+      Array.from({ length: 12 }, (_, i) => "H" + (i + 1)),
+    );
+    function draw() {
+      const all = data.filter((a) => a.Key === +el("key").value),
+        part = (a) => a.Spectrum.Segments[+el("seg").value];
+      const scores = (a) => [a.Spectral, a.Attack, a.Envelope, part(a).BandMAE];
+      let rows = [];
+      for (const set of ["held", "anchor"])
+        for (const m of keys.slice(1)) {
+          const list = all.filter((a) => a.Set === set && a.Method === m);
+          if (list.length)
+            rows.push([
+              name(list[0]),
+              set,
+              list.length,
+              ...[0, 1, 2, 3].map((i) => fmt(med(list.map((a) => scores(a)[i])))),
+            ]);
+        }
+      el("summary").innerHTML = table(
+        ["Model", "Set", "N", "Spectrum", "Attack", "Envelope", "Band error"],
+        rows,
+      );
+      const selected = all.filter((a) => index(a) === +el("method").value + 1),
+        metric = (a) => scores(a)[el("metric").selectedIndex];
+      const max = Math.max(0.001, ...selected.map(metric).filter(Number.isFinite));
+      el("heat").replaceChildren();
+      for (let i = 1; i <= 42; i++) {
+        const a = selected.find((x) => x.Rank === i),
+          v = a ? metric(a) : null,
+          b = document.createElement("button");
+        b.textContent = i;
+        b.title = v == null ? "Unavailable" : fmt(v);
+        b.classList.toggle("sel", i === rank);
+        b.classList.toggle(
+          "train",
+          all.some((x) => x.Rank === i && x.Set === "anchor"),
+        );
+        if (v != null)
+          b.style.background = "hsl(" + (178 - (165 * v) / max) + " 48% " + (20 + (16 * v) / max) + "%)";
+        b.onclick = () => {
+          rank = i;
+          draw();
+        };
+        el("heat").append(b);
+      }
+      el("scale").textContent =
+        "Teal 0 → rust " +
+        fmt(max) +
+        " · Gold border = anchor · Dark = unavailable. Select a rank to inspect its spectra below.";
+      const r = all.filter((a) => a.Rank === rank).sort((a, b) => index(a) - index(b));
+      el("title").textContent =
+        "Rank " + rank + " · " + (r[0].Set === "anchor" ? "Training anchor" : "Withheld strike");
+      el("source").textContent = r[0].File;
+      el("single").innerHTML = table(
+        ["Model", "F0 Hz", "Spectrum %", "Attack %", "Env dB", "Band dB", "Bands", "H1 ratio dB"],
+        r.map((a) => [
+          name(a),
+          fmt(a.Spectrum.Hz),
+          ...(index(a) ? scores(a).map(fmt) : ["—", "—", "—", "—"]),
+          part(a).ValidBands || "—",
+          fmt(part(a).FundamentalRatioDB),
+        ]),
+      );
+      el("legend").innerHTML = r
+        .map((a) => '<span style="color:' + colors[index(a)] + '">● ' + name(a) + "</span>")
+        .join("");
+      plot(
+        "bands",
+        r,
+        (a) => part(a).BandsDB,
+        r[0].Spectrum.BandHz.map((f, i) => (i % 3 ? "" : Math.round(f) + " Hz")),
+        true,
+      );
+      const track = (a) => a.Spectrum.Partials[+el("harm").value],
+        level = el("view").selectedIndex === 0;
+      plot(
+        "tracks",
+        r,
+        (a) => (level ? track(a).LevelsDB : track(a).Cents),
+        track(r[0]).LevelsDB.map((_, i) => (i % 6 ? "" : (0.4 + 0.1 * i).toFixed(1) + " s")),
+        level,
+      );
+      el("slopes").innerHTML = table(
+        ["Model", "Early dB/s", "Late dB/s", "Modulation dB", "Flagged frames"],
+        r.map((a) => {
+          let t = track(a);
+          return [
+            name(a),
+            fmt(t.EarlySlope),
+            fmt(t.LateSlope),
+            fmt(t.Modulation),
+            t.Flags.filter(Boolean).length,
+          ];
+        }),
+      );
+    }
+    document.querySelectorAll("select").forEach((s) => (s.onchange = draw));
+    draw();
+  </script>
+</html>

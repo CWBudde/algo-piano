@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads MKII · Sustain study</title>
+<style>
+body{margin:3em auto;max-width:980px;padding:0 4%;font:16px/1.5 system-ui;color:#162e43;background:#faf9f5}
+h1,h2{line-height:1.15;letter-spacing:-.03em}h2{margin-top:2em}
+select,button{padding:.45em;font:inherit;background:white;border:1px solid #9eaeb7;border-radius:.3em}
+canvas{width:100%;margin-top:1em}output{display:block;font-variant-numeric:tabular-nums;min-height:3em}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right}
+tr{border-bottom:1px solid #cad4d7}td,th{padding:.5em}td:first-child,th:first-child{text-align:left}
+small{color:#46616f}section{overflow:auto}
+</style>
+<small>PRIVATE STUDY &nbsp; / &nbsp; EDUARD TELIK · ETI ROADS MKII</small>
+<h1>How the Rhodes decays</h1>
+<p>3,066 sustains · 73 keys · 42 dynamic ranks per key. Ranks follow recorded peak levels within each key. The top row is loudest. Select a metric and point to a strike for details.</p>
+<label>Measurement <select id="metric"></select></label>
+<canvas id="grid" width="968" height="460" aria-label="Measurement by MIDI note and dynamic rank"></canvas>
+<output id="detail"></output>
+<small>Dark blue to yellow spans the 2nd to 98th percentile. Gray cells lack a reliable estimate. Dots mark durations still above threshold at the end. Edited fades and noise reduction can affect the tails.</small>
+<h2>Predicting the missing 21 notes</h2>
+<p>Only MIDI 64 and 86 supplied the 144-mode fits. Each method predicted MIDI 65–85 at five ranks. Errors use up to five seconds per strike. All three methods share the first 200 ms.</p>
+<section id="gap"></section>
+<h2>Predicting dynamics</h2>
+<p>Three keys and three withheld strikes per key. Each shared model has 64 modes and a two-second fit window. Direct fits heard the target and provide a reconstruction reference.</p>
+<section id="velocity"></section>
+<p><small>All figures are medians. Lower errors are better. Envelope scores use 100 ms bins above −40 dB relative to the opening 200 ms. A capped pair has at least one signal still above threshold in the last bin. A zero duration error can reflect two capped signals. Repeated ranks on one key are related observations.</small></p>
+<script>
+const data={{.Data}}, summary={{.Summary}};
+const metric=document.querySelector('#metric'),grid=document.querySelector('#grid'),ctx=grid.getContext('2d');
+const labels={t40_s:'Time to −40 dB (s)',t20_s:'Time to −20 dB (s)',early_db_s:'Early slope (dB/s)',late_db_s:'Late slope (dB/s)',modulation_db:'Late residual RMS (dB)',h1_db_s:'Fundamental slope (dB/s)',h2_db_s:'Second harmonic (dB/s)',h3_db_s:'Third harmonic (dB/s)',attack_high_pct:'Attack energy above 1 kHz (%)',cents:'Tuning (cents)',peak_dbfs:'Peak (dBFS)',opening_dbfs:'Opening RMS (dBFS)'};
+for(const [k,v] of Object.entries(labels))metric.add(new Option(v,k));
+function draw(){
+ const m=metric.value, a=data.map(d=>+d[m]).filter(Number.isFinite).sort((a,b)=>a-b);
+ const lo=a[Math.floor(a.length*.02)],hi=a[Math.floor(a.length*.98)];
+ ctx.clearRect(0,0,968,460);ctx.font='14px system-ui';ctx.fillStyle='#162e43';
+ ctx.fillText('Rank',0,17);ctx.fillText('MIDI',0,416);
+ for(let i=0;i<42;i++)if(i%5===0||i===41)ctx.fillText(i+1,14,390-i*9);
+ for(let k=28;k<=100;k+=4)ctx.fillText(k,48+(k-28)*12,416);
+ function color(t){return 'rgb('+[19+231*t*t,44+184*t,91+55*Math.sin(t*Math.PI)-42*t].join(',')+')'}
+ for(const d of data){
+  const t=Math.max(0,Math.min(1,(+d[m]-lo)/(hi-lo||1))),x=50+(d.key-28)*12,y=5+(42-d.rank)*9;
+  ctx.fillStyle=Number.isFinite(t)?color(t):'#cdd2d3';ctx.fillRect(x,y,12,9);
+  if((m==='t40_s'||m==='t20_s')&&d.flags.includes('censored'+m.slice(1,3))){ctx.fillStyle='white';ctx.fillRect(x+5,y+3,2,2)}
+ }
+ for(let i=0;i<256;i++){ctx.fillStyle=color(i/255);ctx.fillRect(335+i,435,1,12)}
+ ctx.fillStyle='#162e43';ctx.fillText(lo.toFixed(2),266,447);ctx.fillText(hi.toFixed(2),605,447)
+}
+grid.onpointermove=e=>{
+ const b=grid.getBoundingClientRect(),k=Math.floor(((e.clientX-b.left)*968/b.width-50)/12),r=41-Math.floor(((e.clientY-b.top)*460/b.height-5)/9);
+ if(k<0||k>=73||r<0||r>=42)return;
+ const d=data[k*42+r];
+ document.querySelector('#detail').textContent=['MIDI '+d.key,'rank '+d.rank,labels[metric.value]+' '+(+d[metric.value]).toFixed(2),d.filename,d.flags].filter(Boolean).join(' · ')
+};
+metric.onchange=draw;draw();
+for(const id of ['gap','velocity']){
+ const box=document.getElementById(id),select=document.createElement('select'),table=document.createElement('table');
+ const rows=summary.filter(r=>r[0]===id);
+ for(const s of new Set(rows.map(r=>r[1])))select.add(new Option(s,s));
+ select.setAttribute('aria-label',id+' subset');box.append(select,table);
+ select.onchange=()=>{
+ table.innerHTML='<tr><th>Method<th>Strikes<th>Spectrum %<th>Attack %<th>Envelope dB<th>−40 dB error (s)<th>Capped pairs</tr>';
+ for(const row of rows.filter(r=>r[1]===select.value)){
+ const tr=table.insertRow();for(const v of row.slice(2))tr.insertCell().textContent=v
+ }
+ };select.onchange()
+}
+</script></html>

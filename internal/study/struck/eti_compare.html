@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ETI Roads Mk II · Bass reconstruction</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #171d20;
+      color: #f5f2e9;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(870px, 94%);
+      margin: 4vh auto;
+    }
+    header,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      color: #f9c275;
+      letter-spacing: 0.13em;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    a {
+      color: #acdfd7;
+      letter-spacing: normal;
+      font-size: 0.95rem;
+      text-underline-offset: 0.25em;
+    }
+    h1 {
+      font-size: clamp(2rem, 6vw, 3rem);
+      margin: 0.35rem 0 1.25rem;
+      line-height: 1.15;
+    }
+    section {
+      padding: clamp(14px, 4vw, 28px);
+      border: 1px solid #485155;
+      background: #222b2f;
+      border-radius: 16px;
+    }
+    .fields,
+    .sources {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .sources {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    select,
+    button {
+      display: block;
+      width: 100%;
+      border: 1px solid #64767a;
+      background: #192125;
+      color: inherit;
+      padding: 0.75em;
+      border-radius: 9px;
+      font: inherit;
+      cursor: pointer;
+    }
+    select {
+      margin-top: 5px;
+    }
+    button:hover {
+      border-color: #f9c275;
+    }
+    :focus-visible {
+      outline: 3px solid #f9c275;
+      outline-offset: 2px;
+    }
+    button.source {
+      font-weight: bold;
+      font-size: 1.13rem;
+      min-height: 74px;
+    }
+    button.source:first-child {
+      color: #acdfd7;
+    }
+    button.source[aria-pressed="true"] {
+      background: #f9c275;
+      color: #171d20;
+      border-color: #f9c275;
+    }
+    #labels {
+      text-align: center;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+      color: #c8dadb;
+    }
+    #labels small {
+      display: block;
+      color: #b4c3c6;
+    }
+    .transport { display:flex; align-items:center; gap:12px; margin:1.2rem 0; flex-wrap:wrap }
+    #seek {flex:1;min-width:110px}
+    #toggle {width:7em;padding:.5em}
+    #clock {font-variant-numeric:tabular-nums}
+    #volume {width:90px;vertical-align:middle}
+    .tools button {
+      width: auto;
+      padding: 0.45em 0.85em;
+    }
+    input {
+      accent-color: #f9c275;
+    }
+    #meter {
+      display: flex;
+      gap: 3px;
+      height: 16px;
+      margin-top: 16px;
+    }
+    #meter span {
+      flex: 1;
+      background: #47565b;
+      border-radius: 3px;
+    }
+    #meter .active {
+      background: #a2e2d4;
+    }
+    #status {
+      font-variant-numeric: tabular-nums;
+      margin: 6px 0 18px;
+    }
+    #hint,
+    footer {
+      color: #b4c3c6;
+    }
+    footer {
+      margin: 20px 4px;
+      font-size: 0.9rem;
+    }
+    #error {
+      color: #ffb6a4;
+    }
+    @media (max-width: 640px) {
+      .fields {
+        grid-template-columns: 1fr;
+      }
+      .sources {
+        gap: 4px;
+      }
+      button.source {
+        font-size: 0.87rem;
+        padding: 3px;
+        min-height: 60px;
+      }
+      main {
+        margin: 15px auto;
+      }
+      #labels {
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+      }
+      .source:first-child {
+        font-size: 0.75rem;
+      }
+    }
+  </style>
+  <main>
+    <header>ETI ROADS MK II &nbsp; / &nbsp; PRIVATE STUDY{{if not .Morph}}<a href="/report.html">Analysis report ↗</a>{{end}}</header>
+    <h1>{{if .Morph}}Velocity-dependent modes{{else}}Bass reconstruction{{end}}</h1>
+    <section>
+      <div class="fields">
+        <label
+          >Key<select id="key">
+            <option value="28">E1 · MIDI 28</option>
+            <option value="29">F1 · MIDI 29</option>
+            <option value="45">A2 · MIDI 45</option>
+          </select></label
+        >
+        <label
+          >Passage<select id="mode">
+            <option value="note">Single strike</option>
+            <option value="sweep">Velocity sweep</option>
+            <option value="pair">Repeated notes</option>
+          </select></label
+        >
+        <label>Recording rank<select id="rank"></select></label>
+      </div>
+      <p id="hint"></p>
+      <div id="meter" aria-hidden="true"></div>
+      <div id="status"></div>
+      <div class="sources">
+        <button class="source">Reference</button><button class="source">▶ A</button
+        ><button class="source">▶ B</button><button class="source">▶ C</button>
+      </div>
+      <div class="sources" id="labels">
+        <span>Recording</span><span>Hidden</span><span>Hidden</span><span>Hidden</span>
+      </div>
+      <div class="transport"><button id="toggle">Play</button><input id="seek" aria-label="Playback position" type="range" min="0" step="0.001" value="0"><span id="clock"></span><label>Volume <input id="volume" type="range" min="0" max="1" value=".8" step=".01"></label></div>
+      <div class="tools">
+        <label><input type="checkbox" id="loop" /> Loop</label>
+        <label id="offset"><input type="checkbox" id="sustain" /> Sustain only (from 200 ms)</label>
+        <button id="stop">Stop</button>
+        <button id="reveal">Reveal A/B/C</button>
+      </div>
+      <div id="error" role="alert"></div>
+    </section>
+    <footer>
+      <p>
+        Click a source or press 1–4 to switch at the current position. Esc stops and rewinds. A/B/C order is randomized per key and
+        passage and stays fixed until reload. Compare the tone, beating and decay before revealing the
+        methods.
+      </p>
+      <p>
+        {{if .Morph}}The independent fit uses the recording itself. Both predictions use nine other strikes. Energy trajectory uses fixed frequencies and decay rates. The velocity-dependent model interpolates these between matched modes.{{else}}
+        The independent fit estimates frequencies, decay rates and amplitudes from the recording. The shared
+        fit estimates amplitudes from the same recording using frequencies and decay rates learned from nine
+        other strikes. Only the interpolated model predicts the strike from those nine layers.{{end}}
+      </p>
+      <p>
+        {{if not .Morph}}Prediction uses Separate attack on E1 and A2 and Energy trajectory on F1.{{end}} The reference is a trimmed
+        ETI recording. All four openings are level matched. Each strike ends with a short fade.
+      </p>
+    </footer>
+  </main>
+  <script>
+    const patterns = {{.Patterns}};
+    const morph = {{.Morph}};
+    const el = (id) => document.getElementById(id);
+    const key = el("key"),
+      mode = el("mode"),
+      rank = el("rank"),
+      sustain = el("sustain");
+    const buttons = [...document.querySelectorAll(".source")];
+    const orders = new Map();
+    let order, pattern, shown;
+    function start() {
+      return mode.value === "note" && sustain.checked ? 0.2 : 0;
+    }
+    function update() {
+      const time = position();
+      if (!seeking) seek.value = time;
+      el("clock").textContent = time.toFixed(2) + " / " + lengthSeconds().toFixed(2) + " s";
+      const i = Math.min(pattern.Ranks.length - 1, Math.floor((time * 48000) / pattern.Samples));
+      [...el("meter").children].forEach((bar, j) => bar.classList.toggle("active", i === j));
+      el("status").textContent =
+        "Rank " + pattern.Ranks[i] + "   ·   Strike " + (i + 1) + " of " + pattern.Ranks.length;
+    }
+    function labels() {
+      const names = [
+        "Recording",
+        "Independent fit",
+        morph ? "Energy trajectory" : "Shared poles",
+        morph ? "Velocity-dependent" : key.value === "29" ? "Energy trajectory" : "Separate attack",
+      ];
+      [...el("labels").children].forEach((s, i) => {
+        s.textContent = i && !shown ? "Hidden" : names[order[i]];
+        if (i && shown) {
+          const kind = document.createElement("small");
+          kind.textContent = order[i] >= (morph ? 2 : 3) ? "Prediction" : "Reconstruction";
+          s.append(kind);
+        }
+      });
+      el("reveal").textContent = shown ? "Hide A/B/C" : "Reveal A/B/C";
+    }
+    function select() {
+      halt();
+      seeking = false;
+      request?.abort();
+      loading = null;
+      selected = 0;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+      el("error").textContent = "";
+      pattern = patterns.find((p) => p.ID === rank.value);
+      offset = start();
+      seek.min = start();
+      seek.max = lengthSeconds();
+      const id = key.value + "/" + pattern.ID;
+      if (!orders.has(id)) {
+        const shuffled = [0, 1, 2, 3];
+        for (let i = 3; i > 1; i--) {
+          const j = 1 + Math.floor(Math.random() * i);
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        orders.set(id, shuffled);
+      }
+      order = orders.get(id);
+      shown = false;
+      labels();
+      el("meter").replaceChildren(...pattern.Ranks.map(() => document.createElement("span")));
+      el("hint").textContent = {
+        note: "Compare one six-second strike. Select sustain only to skip the first 200 ms on every source.",
+        sweep:
+          "Listen from soft to loud at two strikes per second. The sweep retains the recorded dynamics. Start at low volume.",
+        pair: "Six strikes alternate between adjacent ranks at matched opening levels. Listen for changes in timbre as the nearest layer switches.",
+      }[mode.value];
+      update();
+    }
+    function passage() {
+      rank.replaceChildren();
+      for (const p of patterns.filter((p) => p.ID.startsWith(mode.value))) {
+        rank.add(new Option(p.ID === "sweep" ? "All 33 ranks" : p.Ranks.slice(0, 2).join(" ↔ "), p.ID));
+      }
+      rank.disabled = mode.value === "sweep";
+      el("offset").hidden = mode.value !== "note";
+      if (mode.value === "note") rank.value = "note23";
+      select();
+    }
+    // All four buffers share one transport. A source change only moves gains.
+    const seek = el("seek"),
+      toggle = el("toggle"),
+      loop = el("loop"),
+      volume = el("volume");
+    let ctx,
+      master,
+      loading,
+      request,
+      voices = [],
+      selected = 0;
+    let seeking = false;
+    let offset = 0,
+      started = 0,
+      generation = 0,
+      frame;
+    function lengthSeconds() {
+      return (pattern.Ranks.length * pattern.Samples) / 48000;
+    }
+    function position() {
+      if (!voices.length) return offset;
+      const p = offset + Math.max(0, ctx.currentTime - started);
+      const end = lengthSeconds();
+      return loop.checked && p >= end ? start() + ((p - end) % (end - start())) : Math.min(p, end);
+    }
+    function tick() {
+      update();
+      if (voices.length) frame = requestAnimationFrame(tick);
+    }
+    function halt() {
+      generation++;
+      cancelAnimationFrame(frame);
+      for (const { source, gain } of voices) {
+        source.onended = null;
+        source.stop();
+        source.disconnect();
+        gain.disconnect();
+      }
+      voices = [];
+      toggle.textContent = "Play";
+    }
+    function stop() {
+      halt();
+      offset = start();
+      update();
+    }
+    function highlight() {
+      buttons.forEach((s, j) => s.setAttribute("aria-pressed", j === selected));
+    }
+    async function play() {
+      const current = ++generation;
+      toggle.textContent = "Loading…";
+      el("error").textContent = "";
+      try {
+        if (!ctx) {
+          ctx = new AudioContext({ sampleRate: 48000 });
+          master = ctx.createGain();
+          master.gain.value = +volume.value;
+          master.connect(ctx.destination);
+        }
+        await ctx.resume();
+        if (current !== generation) return;
+        if (!loading) {
+          request = new AbortController();
+          const base = key.value + "/" + pattern.ID + "-";
+          loading = Promise.all(
+            order.map(async (id) => {
+              const response = await fetch(base + id + ".wav", { signal: request.signal });
+              if (!response.ok) throw new Error("Missing audio");
+              return ctx.decodeAudioData(await response.arrayBuffer());
+            }),
+          );
+        }
+        const buffers = await loading;
+        if (current !== generation) return;
+        if (buffers.some((b) => Math.abs(b.duration - lengthSeconds()) > 1 / ctx.sampleRate))
+          throw new Error("Mismatched audio lengths");
+        if (offset >= lengthSeconds()) offset = start();
+        voices = buffers.map((buffer, i) => {
+          const source = ctx.createBufferSource(),
+            gain = ctx.createGain();
+          source.buffer = buffer;
+          source.loop = loop.checked;
+          source.loopStart = start();
+          source.loopEnd = buffer.duration;
+          gain.gain.value = i === selected ? 1 : 0;
+          source.connect(gain).connect(master);
+          return { source, gain };
+        });
+        voices[0].source.onended = () => {
+          if (current === generation) stop();
+        };
+        started = ctx.currentTime + 0.02;
+        for (const v of voices) v.source.start(started, offset);
+        toggle.textContent = "Pause";
+        highlight();
+        tick();
+      } catch (e) {
+        if (current !== generation) return;
+        request?.abort();
+        loading = null;
+        stop();
+        el("error").textContent = "Unable to load synchronized audio. Open this page via the local HTTP server.";
+      }
+    }
+    buttons.forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          selected = i;
+          highlight();
+          if (!voices.length) {
+            play();
+            return;
+          }
+          // Complementary exponential ramps also handle rapid reversals.
+          const now = ctx.currentTime;
+          voices.forEach(({ gain }, j) => gain.gain.setTargetAtTime(i === j ? 1 : 0, now, 0.003));
+        }),
+    );
+    toggle.onclick = () => {
+      if (!voices.length) return play();
+      offset = position();
+      halt();
+      update();
+    };
+    volume.oninput = () => {
+      if (master) master.gain.setTargetAtTime(+volume.value, ctx.currentTime, 0.005);
+    };
+    seek.oninput = () => {
+      seeking = true;
+    };
+    seek.onchange = () => {
+      seeking = false;
+      const playing = voices.length > 0;
+      offset = +seek.value;
+      if (playing) {
+        halt();
+        play();
+      }
+      update();
+    };
+    loop.onchange = () => {
+      // Rebase the display clock when disabling looping after several passes.
+      if (voices.length && !loop.checked) {
+        const span = lengthSeconds() - start();
+        const now = ctx.currentTime;
+        const elapsed = offset + now - started;
+        if (elapsed >= lengthSeconds()) {
+          offset = start() + ((elapsed - start()) % span);
+          started = now;
+        }
+      }
+      voices.forEach((v) => (v.source.loop = loop.checked));
+    };
+    el("stop").onclick = stop;
+    sustain.onchange = () => {
+      const playing = voices.length > 0;
+      seek.min = start();
+      stop();
+      if (playing) play();
+    };
+    el("reveal").onclick = () => {
+      shown = !shown;
+      labels();
+    };
+    key.onchange = rank.onchange = select;
+    mode.onchange = passage;
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === "Escape") stop();
+      else if (e.target.tagName !== "SELECT" && /^[1234]$/.test(e.key)) buttons[Number(e.key) - 1].click();
+    });
+    passage();
+  </script>
+</html>

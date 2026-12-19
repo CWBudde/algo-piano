@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads Mk II · Listening study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171d20;color:#f5f2e9;font:16px/1.5 system-ui,sans-serif}
+main{width:min(800px,94%);margin:5vh auto}
+small,.hint,footer{color:#b4c3c6}
+header{color:#f9c275;letter-spacing:.14em;font-size:.8rem;font-weight:bold}
+h1{font-size:clamp(2rem,6vw,3rem);margin:.3rem 0 1.4rem;line-height:1.15}
+section{padding:clamp(14px,4vw,30px);border:1px solid #485155;background:#222b2f;border-radius:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+select,button{display:block;width:100%;border:1px solid #64767a;background:#192125;color:inherit;padding:.75em;border-radius:9px;font:inherit;cursor:pointer}
+select{margin-top:5px}
+button:hover{border-color:#f9c275}
+button:focus-visible,select:focus-visible{outline:3px solid #f9c275}
+button.source{font-weight:bold;font-size:1.3rem;min-height:88px}
+button.source:first-child{color:#acdfd7}
+button.source[aria-pressed=true]{background:#f9c275;color:#171d20;border-color:#f9c275}
+#labels{text-align:center;font-size:.9rem;margin-top:.5rem;color:#c8dadb}
+audio{display:block;width:100%;margin:1rem 0}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.tools button{width:auto;padding:.45em 1em}
+input{accent-color:#f9c275}
+#meter{display:flex;gap:3px;height:26px;margin-top:24px}
+#meter span{flex:1;background:#47565b;border-radius:3px}
+#meter .active{background:#a2e2d4}
+#status{font-variant-numeric:tabular-nums;margin:6px 0 20px}
+.hint{min-height:3em}
+footer{margin:20px 4px;font-size:.88rem}
+@media(max-width:600px){.fields{grid-template-columns:1fr}.grid{gap:5px}button.source{font-size:1rem;padding:5px}main{margin:16px auto}#labels{font-size:.77rem}}
+</style>
+<main>
+<header>ETI ROADS MK II &nbsp; / &nbsp; PRIVATE STUDY</header>
+<h1>Bass listening comparison</h1>
+<section>
+<div class="grid fields">
+<label>Key<select id="key"></select></label>
+<label>Passage<select id="mode"><option value="sweep">Velocity sweep</option><option value="pair">Repeated notes</option><option value="note">Single strike</option></select></label>
+<label>Recording rank<select id="rank"></select></label>
+</div>
+<p class="hint" id="hint"></p>
+<div id="meter" aria-hidden="true"></div>
+<div id="status"></div>
+<div class="grid">
+<button class="source">▶ Reference</button><button class="source">▶ A</button><button class="source">▶ B</button>
+</div>
+<div class="grid" id="labels"><span>Recording</span><span>Hidden</span><span>Hidden</span></div>
+<audio controls preload="none"></audio>
+<div class="tools">
+<label><input type="checkbox" id="loop"> Loop</label>
+<button id="stop">Stop</button>
+<button id="reveal">Reveal A/B</button>
+</div>
+</section>
+<footer>Each button restarts the passage. Use 1, 2 and 3 to compare, or Esc to stop. A/B order is randomized per passage and stays fixed until reload.
+<p>Listen for changes in the strike, timbre and decay. Ranks order the recorded takes from soft to loud within each key. The 33 test ranks were withheld from fitting. The references are trimmed, level-matched excerpts of ETI sustain recordings. Short fades replace releases.</p>
+<p>Energy trajectory interpolates harmonic levels over time. Separate attack blends a phase-aligned onset into that same sustain between 50 and 100 ms.</p></footer>
+</main>
+<script>
+const patterns = {{.}};
+const el=id=>document.getElementById(id);
+const key=el('key'), mode=el('mode'), rank=el('rank'), player=document.querySelector('audio');
+const buttons=[...document.querySelectorAll('.source')], orders=new Map();
+const names=['Recording','Energy trajectory','Separate attack'];
+let pattern, order, shown=false;
+for(let k=28;k<=47;k++) {
+ const pitch='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[k%12]+(Math.floor(k/12)-1);
+ key.add(new Option(pitch+' · MIDI '+k,k));
+}
+function resetButtons(){buttons.forEach(b=>b.setAttribute('aria-pressed','false'))}
+function update(){
+ const i=Math.min(pattern.Ranks.length-1,Math.floor(player.currentTime*48000/pattern.Samples));
+ [...el('meter').children].forEach((bar,j)=>bar.classList.toggle('active',i===j));
+ el('status').textContent='Rank '+pattern.Ranks[i]+'   ·   Strike '+(i+1)+' of '+pattern.Ranks.length;
+}
+function stop(){player.pause();player.currentTime=0;update()}
+function labels(){
+ [...el('labels').children].forEach((s,i)=>s.textContent=i&&!shown?'Hidden':names[order[i]]);
+ el('reveal').textContent=shown?'Hide A/B':'Reveal A/B';
+}
+function select(){
+ player.pause();player.removeAttribute('src');player.load();resetButtons();
+ pattern=patterns.find(p=>p.ID===rank.value);
+ const id=key.value+'/'+pattern.ID;
+ if(!orders.has(id))orders.set(id,Math.random()<.5?[0,1,2]:[0,2,1]);
+ order=orders.get(id);shown=false;labels();
+ el('meter').replaceChildren(...pattern.Ranks.map(()=>document.createElement('span')));
+ el('hint').textContent={
+ sweep:'All 33 held-out ranks, soft to loud, at two strikes per second. Recorded dynamics are preserved. Start with low volume.',
+ pair:'Six strikes alternate across a layer boundary at matched opening levels. Listen for a jump in tone or attack.',
+ note:'One six-second strike at matched opening levels. Compare the attack first, then the beating and decay.'
+ }[mode.value];
+ update();
+}
+function passage(){
+ rank.replaceChildren();
+ for(const p of patterns.filter(p=>p.ID.startsWith(mode.value))){
+  rank.add(new Option(p.ID==='sweep'?'All held-out ranks':p.Ranks.slice(0,2).join(' ↔ '),p.ID));
+ }
+ rank.disabled=mode.value==='sweep';
+ select();
+}
+function play(i){
+ resetButtons();buttons[i].setAttribute('aria-pressed','true');
+ player.src=key.value+'/'+pattern.ID+'-'+order[i]+'.wav';
+ player.play().catch(e=>{if(e.name!=='AbortError')el('status').textContent='Playback failed. Keep the numbered audio folders beside this page.'});
+}
+buttons.forEach((b,i)=>b.onclick=()=>play(i));
+el('loop').onchange=e=>player.loop=e.target.checked;
+el('stop').onclick=stop;
+el('reveal').onclick=()=>{shown=!shown;labels()};
+player.ontimeupdate=update;
+player.onended=update;
+key.onchange=rank.onchange=select;
+mode.onchange=passage;
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='Escape')stop();
+ else if(e.target.tagName!=='SELECT'&&/^[123]$/.test(e.key))play(Number(e.key)-1);
+});
+passage();
+</script>
+</html>

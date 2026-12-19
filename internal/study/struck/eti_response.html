@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads · Strike response</title>
+<style>
+*{box-sizing:border-box}body{max-width:760px;margin:4vh auto;padding:0 16px;background:#131e24;color:#edf2f4;font:16px/1.5 system-ui}
+small,output{color:#8ce4c5}h1{margin:0 0 16px;font-weight:550;letter-spacing:-.04em}
+div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button{padding:9px 13px;border-radius:7px;background:#273a45;border:1px solid #536a74;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true],#play{background:#8ce4c5;color:#14282b}
+form{margin:16px 0;background:#1c2b33;border-radius:12px;padding:14px}
+label{display:grid;grid-template-columns:32% 1fr 72px;align-items:center;gap:10px;padding:10px 0}
+progress,input{width:100%;min-width:0;accent-color:#8ce4c5}
+output{text-align:right;font-variant-numeric:tabular-nums}p{color:#bdcdd2;font-size:14px}
+</style>
+<small>ETI ROADS MK II &nbsp; / &nbsp; HELD-OUT STRIKES</small>
+<h1>Strike response</h1>
+<div><select id="note" aria-label="Key"><option value="28">E1</option><option value="29" selected>F1</option><option value="45">A2</option></select>
+<select id="reference" aria-label="Reference rank"><option value="8">Rank 8</option><option value="23">Rank 23</option><option value="41" selected>Rank 41</option></select>
+<button id="play" disabled>Play loop</button><small id="status"></small></div>
+<progress max="6" value="0"></progress>
+<div id="choices"><button>1 · Recording</button><button>2 · Prediction</button><button>3 · Edited</button></div>
+<form><div><strong>Model parameters</strong><button type="button" id="reset">Reset</button></div></form>
+<p>Prediction follows the reference rank. Edits resynthesize the note and switch at the current playhead. Use keys 1–3 to compare. Strike rank follows recorded level and is loudness matched for comparison.</p>
+<p>Drive offsets the rank of the upper harmonics within 1–42. Excitation blends in the first five short-window levels. Rise sets the onset time constant. Decay changes the pace of the fitted envelope. Modulation affects pitch and amplitude together. Glide scales pitch motion.</p>
+<script>
+const $=s=>document.querySelector(s),ctx=new AudioContext(),master=ctx.createGain()
+master.gain.value=.45
+master.connect(ctx.destination)
+let version=0,timer,mode=1,buffers=[],voices=[],start=0
+const specs=[
+ ['rank','Strike rank',1,42,1,41,''],
+ ['drive','Harmonic drive',-20,20,1,0,''],
+ ['strike','Excitation',0,1,.05,1,'×'],
+ ['rise','Rise',.3,60,.1,3,' ms'],
+ ['decay','Decay rate',.3,2,.05,1,'×'],
+ ['glide','Pitch glide',0,2,.05,1,'×'],
+ ['depth','Modulation depth',0,2,.05,1,'×'],
+ ['rate','Modulation rate',.25,5,.05,1,'×']
+]
+for(const [id,name,min,max,step,value,unit] of specs){
+ const l=document.createElement('label')
+ l.innerHTML=name+'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><output></output>'
+ $('form').append(l)
+ $('#'+id).oninput=edit
+}
+function params(reset){
+ const p=new URLSearchParams({key:$('#note').value})
+ for(const [id,,,,,value,unit] of specs){
+ const s=$('#'+id)
+ if(reset)s.value=id==='rank'?$('#reference').value:value
+ s.nextSibling.value=s.value+unit
+ p.set(id,s.value)
+ }
+ return p
+}
+const buttons=[...document.querySelectorAll('#choices button')]
+function select(i){
+ mode=i
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+ voices.forEach((v,j)=>v.g.gain.setTargetAtTime(+(i===j),ctx.currentTime,.009))
+}
+function source(i,when){
+ const s=ctx.createBufferSource(),g=ctx.createGain()
+ s.buffer=buffers[i];s.loop=true;s.connect(g).connect(master)
+ g.gain.value=0
+ s.start(when,Math.max(0,when-start)%6)
+ return {s,g}
+}
+function stop(){
+ voices.forEach(v=>v.s.stop());voices=[]
+ $('#play').textContent='Play loop'
+}
+$('#play').onclick=async()=>{
+ if(voices.length)return stop()
+ await ctx.resume()
+ if(voices.length||$('#play').disabled)return
+ start=ctx.currentTime+.04
+ voices=buffers.map((_,i)=>source(i,start))
+ select(mode);$('#play').textContent='Stop'
+}
+async function audio(url){
+ const r=await fetch(url)
+ if(!r.ok)throw Error('Audio unavailable')
+ return ctx.decodeAudioData(await r.arrayBuffer())
+}
+function edit(){
+ const p=params(false)
+ if($('#play').disabled)return
+ const v=++version
+ clearTimeout(timer)
+ $('#status').textContent='Rendering…'
+ timer=setTimeout(async()=>{
+ try{
+ const b=await audio('/tone?'+p)
+ if(v!==version)return
+ buffers[2]=b
+ if(voices.length){
+ const old=voices[2],when=Math.max(start,ctx.currentTime+.012)
+ voices[2]=source(2,when)
+ old.g.gain.setTargetAtTime(0,when,.009)
+ old.s.stop(when+.1)
+ }
+ select(2);$('#status').textContent='Ready'
+ }catch(e){if(v===version)$('#status').textContent=e.message}
+ },90)
+}
+async function load(){
+ stop();clearTimeout(timer)
+ const v=++version,p=params(true)
+ $('#play').disabled=true;$('#status').textContent='Loading…'
+ try{
+ const [ref,pred]=await Promise.all([audio('/reference?'+p),audio('/tone?'+p)])
+ if(v!==version)return
+ buffers=[ref,pred,pred]
+ select(1);$('#status').textContent='Ready';$('#play').disabled=false
+ }catch(e){if(v===version)$('#status').textContent=e.message}
+}
+$('#reset').onclick=()=>{params(true);edit()}
+$('#reference').onchange=$('#note').onchange=load
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+document.onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[123]$/.test(e.key))select(+e.key-1)}
+setInterval(()=>{$('progress').value=voices.length?Math.max(0,ctx.currentTime-start)%6:0},40)
+load()
+</script></html>

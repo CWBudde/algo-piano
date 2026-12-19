@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads · Shared clock</title>
+<style>
+*{box-sizing:border-box}body{background:#121c22;color:#e5ecee;font:16px/1.5 system-ui;margin:5vh auto;padding:0 18px;max-width:740px}
+h1{font-weight:550;letter-spacing:-.04em;margin:4px 0 16px}small,output{color:#7ee1bd;font-variant-numeric:tabular-nums}
+section{padding:18px;background:#1c2a33;border-radius:12px;margin:12px 0}
+div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button{background:#293e49;color:inherit;padding:9px 13px;border:1px solid #45606b;border-radius:7px;cursor:pointer;font:inherit}
+button[aria-pressed=true],#play{background:#7ee1bd;color:#102825}
+label{display:grid;grid-template-columns:32% 1fr 76px;align-items:center;gap:10px;padding:10px 0}
+input,progress{width:100%;min-width:0;accent-color:#7ee1bd}output{text-align:right}p{color:#b4c6ce;font-size:14px}
+</style>
+<small>ETI ROADS MK II &nbsp; / &nbsp; PRIVATE STUDY</small>
+<h1>Shared harmonic clock</h1>
+<div><select id="note" aria-label="Note"><option value="28">E1</option><option selected value="29">F1</option><option value="45">A2</option></select>
+<select id="rank" aria-label="Strike"><option>8</option><option>23</option><option selected>41</option></select>
+<button id="play" disabled>Play loop</button><span id="status"></span></div>
+<progress max="6" value="0"></progress>
+<div id="choices"><button>1 · Recording</button><button>2 · H</button><button>3 · Clock</button><button>4 · Edited</button></div>
+<section><div><strong>Voice controls</strong><button id="reset">Reset</button></div>
+<form></form>
+<p>Even starts at harmonic 2. Odd starts at 3. Damping adds decay to both upper groups. The packet layer carries detail outside the harmonic fit, split across 100–200 ms.</p></section>
+<p>Move a slider to hear the edit. Use keys 1–4 to compare at the same instant. Space plays or stops. Each strike has its own fit.</p>
+<script>
+const $=s=>document.querySelector(s),ctx=new AudioContext(), master=ctx.createGain()
+master.gain.value=.35
+master.connect(ctx.destination)
+const choices=[...document.querySelectorAll('#choices button')]
+let buffers=[],sources=[],gains=[],start=0,mode=2,version=0
+const sliders=['Fundamental','Even harmonics','Odd harmonics','Attack packets','Later packets','Upper damping'].map((name,i)=>{
+ const label=document.createElement('label')
+ label.innerHTML=name+'<input type="range" min="'+(i===5?0:-36)+'" max="'+(i===5?12:6)+'" step=".5" value="0"><output></output>'
+ $('form').append(label)
+ const input=label.querySelector('input')
+ input.oninput=()=>select(3)
+ return input
+})
+function select(n){
+ mode=n
+ choices.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
+ sliders.forEach((s,i)=>s.nextSibling.value=(s.value==='-36'?'Mute':s.value+(i===5?' dB/s':' dB')))
+ update()
+}
+function elapsed(){return Math.max(0,ctx.currentTime-start)%6}
+function level(i){
+ if(mode<2)return +(i===mode)
+ if(i<2)return 0
+ if(mode===2)return 1
+ const db=+sliders[i-2].value
+ const decay=i===3||i===4?elapsed()*sliders[5].value:0
+ return db===-36?0:10**((db-decay)/20)
+}
+function update(){
+ gains.forEach((g,i)=>g.gain.setTargetAtTime(level(i),ctx.currentTime,.006))
+}
+function stop(){
+ sources.forEach(s=>s.stop())
+ sources=[];gains=[]
+ $('#play').textContent='Play loop'
+}
+async function load(){
+ const v=++version
+ stop()
+ $('#play').disabled=true
+ $('#status').textContent='Loading…'
+ const id=$('#note').value+'-'+$('#rank').value+'-'
+ try{
+ const data=await Promise.all([0,'H',1,2,3,4,5].map(async k=>{
+ const r=await fetch(id+k+'.wav')
+ if(!r.ok)throw Error('Missing audio')
+ return ctx.decodeAudioData(await r.arrayBuffer())
+ }))
+ if(v!==version)return
+ buffers=data
+ $('#status').textContent='Ready'
+ $('#play').disabled=false
+ }catch(e){if(v===version)$('#status').textContent=e.message}
+}
+$('#play').onclick=async()=>{
+ if(sources.length)return stop()
+ await ctx.resume()
+ if($('#play').disabled||sources.length)return
+ start=ctx.currentTime+.04
+ sources=buffers.map((b,i)=>{
+ const s=ctx.createBufferSource(),g=ctx.createGain()
+ g.gain.value=level(i)
+ gains.push(g)
+ s.buffer=b;s.loop=true;s.connect(g).connect(master);s.start(start)
+ return s
+ })
+ $('#play').textContent='Stop'
+}
+setInterval(()=>{
+ $('progress').value=sources.length?elapsed():0
+ if(mode===3&&+sliders[5].value)update()
+},16)
+choices.forEach((b,i)=>b.onclick=()=>select(i))
+$('#reset').onclick=()=>{$('form').reset();select(3)}
+$('#rank').onchange=$('#note').onchange=load
+document.onkeydown=e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
+ if(/^[1-4]$/.test(e.key))select(+e.key-1)
+ if(e.code==='Space'){e.preventDefault();$('#play').click()}
+}
+select(2);load()
+</script></html>

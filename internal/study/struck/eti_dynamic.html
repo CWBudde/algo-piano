@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ETI Roads Mk II · {{if .}}Rhodes experiments{{else}}Dynamic models{{end}}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #121a1e;
+      color: #eef3ed;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      width: min(1120px, 95%);
+      margin: 24px auto;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      color: #efbc78;
+      letter-spacing: 0.13em;
+      font-weight: 650;
+      font-size: 0.81rem;
+    }
+    a {
+      color: #a6e2d5;
+      letter-spacing: normal;
+      font-size: 0.95rem;
+      text-underline-offset: 0.25em;
+    }
+    h1 {
+      font-size: clamp(1.7rem, 5vw, 2.4rem);
+      line-height: 1.15;
+      margin: 10px 0 18px;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 auto 0 0;
+    }
+    section {
+      background: #1d292f;
+      border: 1px solid #405057;
+      border-radius: 14px;
+      padding: 18px;
+      margin: 12px 0;
+    }
+    button,
+    select,
+    input[type="number"] {
+      background: #152025;
+      color: inherit;
+      border: 1px solid #617780;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      border-color: #f6bf75;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    button[aria-pressed="true"],
+    #play {
+      background: #a6e2d5;
+      color: #142327;
+      border-color: transparent;
+      font-weight: 650;
+    }
+    :focus-visible {
+      outline: 2px solid #f6bf75;
+      outline-offset: 3px;
+    }
+    input {
+      accent-color: #f6bf75;
+    }
+    input[type="range"] {
+      margin: 0;
+      cursor: pointer;
+      min-width: 60px;
+    }
+    input[type="number"] {
+      width: 100%;
+      cursor: text;
+    }
+    label,
+    .muted,
+    footer {
+      color: #bfced5;
+    }
+    select,
+    output,
+    input[type="number"] {
+      color: #eef3ed;
+    }
+    #status {
+      margin-left: auto;
+      color: #f6bf75;
+    }
+    .choose {
+      display: flex;
+      align-items: end;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .choose label,
+    .controls label {
+      display: grid;
+      gap: 4px;
+    }
+    .choose select {
+      min-width: 98px;
+    }
+    #candidates {
+      display: grid;
+      grid-template-columns: repeat({{if .}}4{{else}}5{{end}}, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 16px;
+    }
+    #candidates button {
+      text-align: left;
+      font-size: 0.9rem;
+      padding: 9px;
+    }
+    #candidates strong {
+      display: block;
+      font-size: 1.05rem;
+      color: #efbc78;
+    }
+    #candidates button[aria-pressed="true"] strong {
+      color: inherit;
+    }
+    #sources {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+    }
+    #sources button {
+      flex: 1;
+      padding: 10px;
+    }
+    .transport {
+      margin: 18px 0;
+      padding: 16px 0;
+      border-block: 1px solid #405057;
+    }
+    #play {
+      min-width: 75px;
+    }
+    #seek {
+      flex: 1;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr minmax(110px, 0.65fr) minmax(110px, 0.65fr) auto;
+      gap: 18px;
+      align-items: end;
+    }
+    .controls input[type="range"] {
+      height: 38px;
+      width: 100%;
+    }
+    .controls output {
+      float: right;
+    }
+    p {
+      margin: 10px 0 0;
+    }
+    .muted,
+    footer {
+      font-size: 0.9rem;
+    }
+    #scope {
+      position: relative;
+      margin: 24px 12px 32px 56px;
+    }
+    #plot {
+      height: clamp(260px, 38vh, 480px);
+      position: relative;
+      overflow: hidden;
+      background: #0a1116;
+      border: 1px solid #49616d;
+    }
+    #spectrogram {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #cursor,
+    #box {
+      position: absolute;
+      top: 0;
+      pointer-events: none;
+    }
+    #cursor {
+      height: 100%;
+      border-left: 2px solid white;
+      box-shadow: 0 0 3px #000;
+    }
+    #box {
+      border: 1px solid white;
+      background: #fff2;
+    }
+    #freq span,
+    #time span {
+      position: absolute;
+      font-size: 0.79rem;
+      white-space: nowrap;
+      color: #c3d3d9;
+    }
+    #freq span {
+      right: calc(100% + 7px);
+      transform: translateY(-50%);
+    }
+    #time span {
+      top: calc(100% + 5px);
+      transform: translateX(-50%);
+    }
+    #time span:first-child {
+      transform: none;
+    }
+    #time span:last-child {
+      transform: translateX(-100%);
+    }
+    .legend {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-left: auto;
+    }
+    .legend i {
+      display: block;
+      width: 145px;
+      height: 10px;
+      border-radius: 3px;
+    }
+    #inspect {
+      color: #b4eddf;
+    }
+    @media (max-width: 750px) {
+      main {
+        margin: 12px auto;
+      }
+      section {
+        padding: 12px;
+      }
+      .choose,
+      .row {
+        gap: 8px;
+      }
+      .choose label {
+        flex: 1;
+        min-width: 68px;
+      }
+      .choose select {
+        min-width: 0;
+        width: 100%;
+        padding: 8px 4px;
+      }
+      #candidates {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #candidates button:last-child {
+        grid-column: span 2;
+      }
+      #sources {
+        flex-basis: 100%;
+      }
+      #sources button {
+        padding: 9px 4px;
+      }
+      .controls {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .controls button {
+        grid-column: span 2;
+      }
+      #seek {
+        order: 5;
+        flex-basis: 100%;
+      }
+      #clock {
+        margin-left: auto;
+      }
+      #status {
+        margin: 0;
+      }
+      #scope {
+        margin-left: 48px;
+        margin-right: 2px;
+      }
+      .legend {
+        margin-left: 0;
+      }
+      #inspect {
+        width: 100%;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      ETI ROADS MK II &nbsp; / &nbsp; PRIVATE STUDY<a href="/results.html">Analysis results ↗</a>
+    </header>
+    <h1>{{if .}}Rhodes synthesis experiments{{else}}Dynamic model comparison{{end}}</h1>
+    <section aria-label="Listening controls">
+      <div class="choose">
+        <label
+          >Key<select id="key">
+            <option value="28">E1 · 28</option>
+            <option value="29"{{if .}} selected{{end}}>F1 · 29</option>
+            <option value="45">A2 · 45</option>
+          </select></label
+        >
+        <label
+          >Rank<select id="rank">
+            <option>8</option>
+            <option{{if not .}} selected{{end}}>23</option>
+            <option{{if .}} selected{{end}}>41</option>
+          </select></label
+        >
+        <div id="sources" role="group" aria-label="Listen to">
+          <button id="reference" aria-pressed="true">Recording</button>
+          <button id="fit" aria-pressed="false">Fit</button>
+          <button id="residual" aria-pressed="false">Residual</button>
+        </div>
+      </div>
+      <div id="candidates" role="group" aria-label="Model">
+        {{if .}}
+        <button value="D" aria-pressed="true"><strong>D</strong>Reference · 1,152 modes</button>
+        <button value="B" aria-pressed="false"><strong>B</strong>Model D · 288 modes</button>
+        <button value="P" aria-pressed="false"><strong>P</strong>Magnetic pickup</button>
+        <button value="H" aria-pressed="false"><strong>H</strong>Moving harmonics</button>
+        <button value="R" aria-pressed="false"><strong>R</strong>Local resonances</button>
+        <button value="W" aria-pressed="false"><strong>W</strong>Cycle clock</button>
+        <button value="X" aria-pressed="false"><strong>X</strong>Clock + harmonics</button>
+        {{else}}
+        <button value="A" aria-pressed="true"><strong>A</strong>Baseline · 1,152 modes</button>
+        <button value="B" aria-pressed="false"><strong>B</strong>Independent attacks</button>
+        <button value="C" aria-pressed="false"><strong>C</strong>Variable pitch and damping</button>
+        <button value="D" aria-pressed="false"><strong>D</strong>Attacks + variable pitch and damping</button>
+        <button value="E" aria-pressed="false"><strong>E</strong>Model D + nonlinear pickup</button>
+        {{end}}
+      </div>
+      <div class="row transport">
+        <button id="play" disabled>Play</button><button id="stop" disabled>Stop</button>
+        <label><input type="checkbox" id="loop" /> Loop</label>
+        <input aria-label="Seek in seconds" id="seek" type="range" min="0" max="6" step=".001" value="0" />
+        <output id="clock">0.00 / 6 s</output>
+      </div>
+      <div class="controls">
+        <label
+          ><span>Volume <output id="volumeValue"></output></span
+          ><input id="volume" type="range" min="-60" max="0" step="1" value="-18"
+        /></label>
+        <label
+          ><span>Residual boost <output id="boostValue"></output></span
+          ><input id="boost" type="range" min="0" max="36" step="1" value="0"
+        /></label>
+        <label>Low cut (Hz)<input id="low" type="number" min="0" max="23999" step="1" value="0" /></label>
+        <label
+          >High cut (Hz)<input id="high" type="number" min="1" max="24000" step="1" value="24000"
+        /></label>
+        <button id="clearBand">Full band</button>
+      </div>
+      <p class="muted">
+        Use {{if .}}D, B, P, H, R, W or X{{else}}A–E{{end}} to switch models in sync and 1–3 to select Recording, Fit or Residual.
+        Selecting a model while listening to the recording switches to its fit.
+        Residual plays the recording minus the fit. Both
+        filters affect all sources. Start quietly and raise the boost gradually. A compressor limits loud
+        peaks.
+      </p>
+      <div id="status" role="status">Loading audio…</div>
+    </section>
+    <section aria-label="Spectral comparison">
+      <div class="row">
+        <h2>Spectrogram</h2>
+        <select id="view" aria-label="Spectrogram source">
+          <option value="residual">Residual</option>
+          <option value="reference">Recording</option>
+          {{if .}}<option selected value="fit">Fit</option>{{end}}
+        </select>
+        <button id="zoomOut">Zoom out</button><button id="resetZoom">Full view</button>
+      </div>
+      <div id="scope">
+        <div id="plot">
+          <canvas
+            id="spectrogram"
+            aria-label="Spectrum over time. Click to seek or drag a rectangle to zoom."
+          ></canvas>
+          <div id="cursor"></div>
+          <div id="box" hidden></div>
+        </div>
+        <div id="freq"></div>
+        <div id="time"></div>
+      </div>
+      <div class="row muted">
+        <output id="inspect">Move over the spectrum to inspect a bin.</output>
+        <div class="legend"><span>−120</span><i></i><span>0 dB</span></div>
+      </div>
+      <p class="muted">
+        Click to seek. Drag across time and frequency to zoom. The color scale is relative to the recording’s
+        opening RMS. The display is independent of playback gain and filters.
+      </p>
+    </section>
+    <footer>
+      Six-second strikes at 48 kHz. The spectrogram uses 16,384 samples per transform and advances 1,024
+      samples per frame. Each display pixel preserves the strongest bin in its area.
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    const el = (id) => document.getElementById(id);
+    const key = el("key"),
+      rank = el("rank"),
+      view = el("view");
+    const sources = [...el("sources").children],
+      candidates = [...el("candidates").children],
+      tracks = ["0", ...candidates.map((b) => b.value)];
+    let selected = candidates[0].value;
+    const volume = el("volume"),
+      boost = el("boost"),
+      low = el("low"),
+      high = el("high");
+    const seek = el("seek"),
+      loop = el("loop"),
+      play = el("play"),
+      stop = el("stop");
+    const rate = 48000,
+      duration = 6;
+    const db = (x) => Math.pow(10, x / 20);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+    function file(n, ext) {
+      return key.value + "-" + rank.value + "-" + n + "." + ext;
+    }
+    async function read(path, signal) {
+      const r = await fetch(path, { signal });
+      if (!r.ok) throw Error("Missing " + path);
+      return r.arrayBuffer();
+    }
+
+    // Use one clock for the reference and all fits. Difference signals
+    // are formed by mixing the selected fit with inverted polarity.
+    const ctx = new AudioContext({ sampleRate: rate });
+    const bus = ctx.createGain(),
+      hp = ctx.createBiquadFilter(),
+      lp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    lp.type = "lowpass";
+    hp.Q.value = lp.Q.value = -3;
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -6;
+    compressor.knee.value = 0;
+    compressor.ratio.value = 20;
+    compressor.attack.value = 0.002;
+    compressor.release.value = 0.15;
+    const master = ctx.createGain(),
+      ceiling = ctx.createWaveShaper();
+    ceiling.curve = new Float32Array([-1, 0, 1]);
+    bus.connect(hp).connect(lp).connect(compressor).connect(ceiling).connect(master).connect(ctx.destination);
+    const mix = tracks.map(() => {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      g.connect(bus);
+      return g;
+    });
+    let source = "reference",
+      buffers = [],
+      running = null,
+      position = 0,
+      audioRequest;
+    function setGain(g, value) {
+      if (running) g.setTargetAtTime(value, ctx.currentTime, 0.005);
+      else {
+        g.cancelScheduledValues(ctx.currentTime);
+        g.setValueAtTime(value, ctx.currentTime);
+      }
+    }
+    function levels() {
+      el("volumeValue").textContent = volume.value + " dB";
+      el("boostValue").textContent = "+" + boost.value + " dB";
+      setGain(master.gain, db(volume.value));
+      const amount = db(boost.value);
+      for (let i = 0; i < mix.length; i++) {
+        const ref = i === 0,
+          fit = tracks[i] === selected;
+        let gain = 0;
+        if ((source === "reference" && ref) || (source === "fit" && fit)) gain = 1;
+        if (source === "residual") gain = ref ? amount : fit ? -amount : 0;
+        setGain(mix[i].gain, gain);
+      }
+    }
+    function filter(changed) {
+      let a = clamp(Math.round(low.valueAsNumber || 0), 0, 23999);
+      let b = clamp(Math.round(high.valueAsNumber || 24000), 1, 24000);
+      if (a >= b) {
+        if (changed === low) b = a + 1;
+        else a = b - 1;
+      }
+      low.value = a;
+      high.value = b;
+      hp.frequency.setTargetAtTime(a, ctx.currentTime, 0.01);
+      lp.frequency.setTargetAtTime(b, ctx.currentTime, 0.01);
+    }
+    hp.frequency.value = 0;
+    lp.frequency.value = 24000;
+    low.onchange = high.onchange = (e) => filter(e.target);
+    el("clearBand").onclick = () => {
+      low.value = 0;
+      high.value = 24000;
+      filter();
+    };
+    volume.oninput = boost.oninput = levels;
+    sources.forEach(
+      (button) =>
+        (button.onclick = () => {
+          source = button.id;
+          for (const b of sources) b.setAttribute("aria-pressed", String(b === button));
+          levels();
+        }),
+    );
+    function now() {
+      if (!running) return position;
+      const t = Math.max(0, ctx.currentTime - running.start);
+      return loop.checked ? t % duration : Math.min(t, duration);
+    }
+    function pause(at) {
+      if (running) {
+        const t = ctx.currentTime;
+        const { nodes, gates } = running;
+        running = null;
+        for (const gate of gates) {
+          gate.gain.cancelScheduledValues(t);
+          gate.gain.setTargetAtTime(0, t, 0.002);
+        }
+        for (const node of nodes) node.stop(t + 0.014);
+      }
+      position = at;
+      play.textContent = "Play";
+      updateTime();
+    }
+    function start(at) {
+      if (!buffers.length) return;
+      if (running) pause(at);
+      if (at >= duration) at = 0;
+      const t = ctx.currentTime + 0.012;
+      const gates = mix.map((m) => {
+        const gate = ctx.createGain();
+        gate.connect(m);
+        gate.gain.value = 0;
+        gate.gain.setValueAtTime(0, t);
+        gate.gain.linearRampToValueAtTime(1, t + 0.004);
+        return gate;
+      });
+      const nodes = buffers.map((buffer, i) => {
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.loop = loop.checked;
+        node.connect(gates[i]);
+        node.start(t, at);
+        return node;
+      });
+      running = { nodes, gates, start: t - at };
+      nodes[0].onended = () => {
+        if (running?.nodes === nodes) pause(0);
+      };
+      play.textContent = "Pause";
+    }
+    function jump(t) {
+      t = clamp(t, 0, duration);
+      if (running) start(t);
+      else pause(t);
+    }
+    play.onclick = () => {
+      if (running) {
+        pause(now());
+        return;
+      }
+      ctx
+        .resume()
+        .then(() => start(position))
+        .catch(() => {
+          el("status").textContent = "Audio unavailable. Check your output device.";
+        });
+    };
+    stop.onclick = () => pause(0);
+    seek.oninput = () => jump(Number(seek.value));
+    loop.onchange = () => {
+      if (!running) return;
+      const t = Math.max(0, ctx.currentTime - running.start) % duration;
+      running.start = ctx.currentTime - t;
+      for (const node of running.nodes) node.loop = loop.checked;
+    };
+    async function loadNote() {
+      pause(0);
+      buffers = [];
+      play.disabled = stop.disabled = true;
+      audioRequest?.abort();
+      const request = (audioRequest = new AbortController());
+      el("status").textContent = "Loading audio…";
+      try {
+        const loaded = await Promise.all(
+          tracks.map(async (n) => {
+            const wav = await read(file(n, "wav"), request.signal);
+            const buf = await ctx.decodeAudioData(wav);
+            if (buf.numberOfChannels !== 1 || buf.length !== duration * rate)
+              throw Error("Unexpected audio format.");
+            return buf;
+          }),
+        );
+        if (request !== audioRequest) return;
+        buffers = loaded;
+        play.disabled = stop.disabled = false;
+        el("status").textContent = "";
+      } catch (e) {
+        if (request === audioRequest) el("status").textContent = "Audio could not load. " + e.message;
+      }
+    }
+
+    // The binary data stores dB in frame-major order. Reduce each display
+    // bucket by maximum power so fine harmonics remain visible when zoomed out.
+    const canvas = el("spectrogram"),
+      plot = el("plot"),
+      box = el("box"),
+      cursor = el("cursor");
+    const frames = 281,
+      bins = 5121,
+      dt = 1024 / rate,
+      df = rate / 16384;
+    const palette = ["#080f20", "#1e2750", "#285392", "#208c9a", "#6ac3a1", "#f7cb6b", "#ff8050", "#fff5dc"];
+    document.querySelector(".legend i").style.background =
+      "linear-gradient(to right," + palette.join(",") + ")";
+    const colors = Array.from({ length: 121 }, (_, i) => {
+      const f = (i * (palette.length - 1)) / 120;
+      const j = Math.min(Math.floor(f), palette.length - 2);
+      return [1, 3, 5].map((k) => {
+        const at = (n) => parseInt(palette[n].slice(k, k + 2), 16);
+        return Math.round(at(j) + (at(j + 1) - at(j)) * (f - j));
+      });
+    });
+    let data,
+      chartRequest,
+      drag = null;
+    const full = { left: 0, right: duration, low: 0, high: 15000 };
+    let bounds = full;
+    function updateTime() {
+      const t = now();
+      seek.value = t;
+      el("clock").textContent = t.toFixed(2) + " / 6 s";
+      cursor.hidden = t < bounds.left || t > bounds.right;
+      cursor.style.left = (100 * (t - bounds.left)) / (bounds.right - bounds.left) + "%";
+    }
+    function tick() {
+      if (running) updateTime();
+      requestAnimationFrame(tick);
+    }
+    function axis(id, n, fn) {
+      const line = el(id);
+      line.replaceChildren();
+      for (let i = 0; i <= n; i++) {
+        const mark = document.createElement("span");
+        mark.style[id === "time" ? "left" : "top"] = (100 * i) / n + "%";
+        mark.textContent = fn(i / n);
+        line.append(mark);
+      }
+    }
+    function timeAt(x) {
+      return bounds.left + x * (bounds.right - bounds.left);
+    }
+    function freqAt(y) {
+      return bounds.high - y * (bounds.high - bounds.low);
+    }
+    function frameAt(x) {
+      return clamp(Math.round(timeAt(x) / dt), 0, frames - 1);
+    }
+    function binAt(y) {
+      return clamp(Math.round(freqAt(y) / df), 0, bins - 1);
+    }
+    function draw() {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      axis("time", w < 480 ? 3 : 6, (x) => timeAt(x).toFixed(bounds.right - bounds.left < 1 ? 3 : 2) + " s");
+      axis("freq", 5, (y) => Math.round(freqAt(y)) + " Hz");
+      updateTime();
+      if (!data || !w || !h) return;
+      const scale = Math.min(2, window.devicePixelRatio || 1);
+      const firstFrame = frameAt(0),
+        frameCount = frameAt(1) - firstFrame + 1;
+      const topBin = binAt(0),
+        binCount = topBin - binAt(1) + 1;
+      canvas.width = Math.min(Math.ceil(w * scale), frameCount);
+      canvas.height = Math.min(Math.ceil(h * scale), binCount);
+      const g = canvas.getContext("2d");
+      const pixels = g.createImageData(canvas.width, canvas.height);
+      let p = 0;
+      for (let y = 0; y < canvas.height; y++) {
+        const a = topBin - Math.floor((y * binCount) / canvas.height);
+        const b = topBin - Math.floor(((y + 1) * binCount) / canvas.height) + 1;
+        for (let x = 0; x < canvas.width; x++) {
+          const first = firstFrame + Math.floor((x * frameCount) / canvas.width);
+          const last = firstFrame + Math.floor(((x + 1) * frameCount) / canvas.width) - 1;
+          let level = 0;
+          for (let f = first; f <= last; f++) {
+            for (let i = f * bins + b; i <= f * bins + a; i++) level = Math.max(level, data[i]);
+          }
+          const rgb = colors[Math.min(120, level)];
+          pixels.data[p++] = rgb[0];
+          pixels.data[p++] = rgb[1];
+          pixels.data[p++] = rgb[2];
+          pixels.data[p++] = 255;
+        }
+      }
+      g.putImageData(pixels, 0, 0);
+    }
+    function zoom(next) {
+      bounds = next;
+      el("resetZoom").disabled = el("zoomOut").disabled = bounds === full;
+      draw();
+    }
+    el("resetZoom").onclick = () => zoom(full);
+    el("zoomOut").onclick = () => {
+      const dx = (bounds.right - bounds.left) / 2,
+        dy = (bounds.high - bounds.low) / 2;
+      const b = {
+        left: Math.max(0, bounds.left - dx),
+        right: Math.min(duration, bounds.right + dx),
+        low: Math.max(0, bounds.low - dy),
+        high: Math.min(15000, bounds.high + dy),
+      };
+      zoom(b.left === 0 && b.right === duration && b.low === 0 && b.high === 15000 ? full : b);
+    };
+    function point(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: clamp((e.clientX - r.left) / r.width, 0, 1),
+        y: clamp((e.clientY - r.top) / r.height, 0, 1),
+      };
+    }
+    canvas.onpointerdown = (e) => {
+      if (!data || drag || e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drag = { ...point(e), id: e.pointerId };
+    };
+    canvas.onpointermove = (e) => {
+      if (!data) return;
+      const { x, y } = point(e);
+      const f = frameAt(x),
+        i = binAt(y),
+        level = data[f * bins + i] - 120;
+      el("inspect").textContent =
+        (f * dt).toFixed(3) +
+        " s · " +
+        (i * df).toFixed(1) +
+        " Hz · " +
+        (level === -120 ? "≤ " : "") +
+        level +
+        " dB";
+      if (!drag || drag.id !== e.pointerId) return;
+      box.hidden = false;
+      box.style.left = 100 * Math.min(x, drag.x) + "%";
+      box.style.top = 100 * Math.min(y, drag.y) + "%";
+      box.style.width = 100 * Math.abs(x - drag.x) + "%";
+      box.style.height = 100 * Math.abs(y - drag.y) + "%";
+    };
+    canvas.onpointerup = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const a = drag,
+        b = point(e);
+      drag = null;
+      box.hidden = true;
+      const dx = Math.abs(a.x - b.x) * canvas.clientWidth,
+        dy = Math.abs(a.y - b.y) * canvas.clientHeight;
+      if (dx < 6 && dy < 6) {
+        jump(timeAt(b.x));
+        return;
+      }
+      const next = { ...bounds };
+      if (dx >= 6 && Math.abs(timeAt(a.x) - timeAt(b.x)) >= 3 * dt) {
+        next.left = timeAt(Math.min(a.x, b.x));
+        next.right = timeAt(Math.max(a.x, b.x));
+      }
+      if (dy >= 6 && Math.abs(freqAt(a.y) - freqAt(b.y)) >= 3 * df) {
+        next.low = freqAt(Math.max(a.y, b.y));
+        next.high = freqAt(Math.min(a.y, b.y));
+      }
+      zoom(next);
+    };
+    canvas.onlostpointercapture = () => {
+      drag = null;
+      box.hidden = true;
+    };
+    async function loadChart() {
+      chartRequest?.abort();
+      const request = (chartRequest = new AbortController());
+      data = null;
+      canvas.width = 1;
+      el("inspect").textContent = "Loading spectrum…";
+      try {
+        const bytes = await read(file(view.value === "reference" ? "0" : selected + (view.value === "fit" ? "-fit" : ""), "bin"), request.signal);
+        if (request !== chartRequest) return;
+        if (bytes.byteLength !== frames * bins) throw Error("Unexpected spectrum length.");
+        data = new Uint8Array(bytes);
+        draw();
+        el("inspect").textContent = "Move over the spectrum to inspect a bin.";
+      } catch (e) {
+        if (request === chartRequest) el("inspect").textContent = "Spectrum could not load. " + e.message;
+      }
+    }
+    key.onchange = rank.onchange = () => {
+      loadNote();
+      loadChart();
+    };
+    candidates.forEach((button) => {
+      button.onclick = () => {
+        const changed = selected !== button.value;
+        selected = button.value;
+        for (const b of candidates) b.setAttribute("aria-pressed", String(b === button));
+        if (source === "reference") el("fit").click();
+        else levels();
+        if (changed && view.value !== "reference") loadChart();
+      };
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.matches("input,select")) return;
+      const button = candidates.find((b) => b.value === e.key.toUpperCase());
+      if (button) button.click();
+      else if (/^[123]$/.test(e.key)) sources[Number(e.key) - 1].click();
+    });
+    view.onchange = loadChart;
+    new ResizeObserver(draw).observe(plot);
+    levels();
+    zoom(full);
+    loadNote();
+    loadChart();
+    tick();
+  </script>
+</html>

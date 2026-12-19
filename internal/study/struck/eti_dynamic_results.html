@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETI Roads · {{if .Reduction}}Model D · Base mode comparison{{else}}Dynamic comparisons{{end}}</title>
+<style>
+*{box-sizing:border-box}body{background:#151e22;color:#eef3ed;font:15px/1.5 system-ui;margin:0}main{max-width:1100px;margin:auto;padding:3vw}a,h3{color:#f6bf75}h1{font-size:clamp(24px,5vw,36px);margin:12px 0}h2{font-size:20px;margin:6px 0}p,small{color:#b4c6cf}section{padding:18px;border:1px solid #405057;background:#1d292f;border-radius:14px;margin:14px 0;overflow:auto}select{color:inherit;background:#182125;border:1px solid #647c87;border-radius:6px;padding:8px;font:inherit;cursor:pointer}label{display:inline-block;margin:5px 12px 5px 0}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;text-align:right;font-size:14px;white-space:nowrap}td,th{padding:7px;border-bottom:1px solid #394952}th:first-child,td:first-child{text-align:left}th{color:#b9c9d0}tr.active{background:#27504d}svg{width:100%;min-width:500px}text{fill:#c3d3d9;font:13px system-ui}
+</style>
+<main><a href="/">← Listen</a><h1>{{if .Reduction}}Model D · Base mode comparison{{else}}Dynamic comparisons{{end}}</h1>
+{{if .Reduction}}<p>Each row uses Model D with a different number of base modes. The 1152 row is the original reference. Errors compare each fit with the recording. The same budgets of up to 96 attack gains and 12 moving tones apply throughout.</p>{{else}}<p>A uses 1152 modes. B adds independent attacks. C adds variable frequency and damping. D combines B and C. E adds a fitted quadratic and cubic pickup response to D.</p>{{end}}
+<label>Key <select id="key"><option value="28">E1</option><option value="29">F1</option><option value="45">A2</option></select></label>
+<label>Rank <select id="rank"><option selected>8</option><option>23</option><option>41</option></select></label>
+<section><h2>Opening and overall fit</h2><div id="metrics"></div>
+<p>Residuals in dB compare the difference signal with the recording in each interval. More negative is closer. Opening windows start at zero. Spectrum measures relative magnitude error.</p></section>
+<section><h2>Midrange residuals · 2–4.5 s</h2><div id="mid"></div>
+<p>Each dB value uses recording energy in the same band. Narrow bands extend 12 Hz either side of peaks selected on F1 rank 41. Weak reference energy can give large ratios on other notes.</p></section>
+<section><h2>Matched tones · 1.2–5.8 s</h2><div id="tones"></div>
+<p>Mean absolute pitch difference, RMS level difference and variation of the level difference after subtracting each tone’s mean offset. This last measure is a proxy for beating. Only prominent tracks matched within 5 Hz at the start with at least five common late frames contribute. Coverage can vary.</p></section>
+<section><h2>Cost per six-second strike</h2><div id="cost"></div>
+<p>Parameter counts include mode indices. Oscillator updates exclude envelope interpolation and pickup filtering. Offline times include fitting the additions and rendering from existing poles, excluding analysis. These single runs do not measure real-time CPU load.</p><p id="pickup"></p></section>
+</main><script>
+const data={{.Rows}}, el=id=>document.getElementById(id);
+function draw(){
+ const rows=data.filter(x=>x.Key===+el('key').value&&x.Rank===+el('rank').value);
+ const table=(id,head,fields,precision=2)=>{
+ el(id).innerHTML='<table><tr><th>{{if .Reduction}}Modes{{else}}Model{{end}}</th>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr>'+rows.map(r=>'<tr><td>'+r.Model+'</td>'+fields(r).map(x=>'<td>'+(x==null?'—':x.toFixed(precision))+'</td>').join('')+'</tr>').join('')+'</table>'
+ };
+ table('metrics',['5 ms','10 ms','20 ms','50 ms','Full dB','Spectrum %'],r=>[...r.Onset,r.Residual,r.Spectrum],3);
+ table('mid',['300–1500 Hz','612 Hz','1052 Hz','1137 Hz','1485 Hz'],r=>[r.Mid,...r.Bands]);
+ table('tones',['Pitch ¢','Level dB','Variation dB','Frames'],r=>[r.Pitch,r.Level,r.Beat,r.Frames],4);
+ table('cost',['Parameters','Oscillator updates','Offline ms'],r=>[r.Params,r.Updates,r.Millis],0);
+ {{if not .Reduction}}el('pickup').textContent='E uses quadratic gain '+rows[4].Q.toPrecision(4)+' and cubic gain '+rows[4].C.toPrecision(4)+' at unit opening RMS.';{{end}}
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=draw);draw();
+</script></html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model D · Adaptive results</title>
+<style>
+body{background:#151e22;color:#eef3ed;font:16px/1.5 system-ui;margin:auto;max-width:1060px;padding:3vw}
+a,h2{color:#f6bf75}p{color:#b4c6cf;max-width:80ch}section{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}td,th{padding:7px;border-bottom:1px solid #394952}tr.chosen{background:#27504d}tr.start{border-top:2px solid #89a0aa}button{background:#243741;color:white;padding:10px;border:1px solid #647c87;border-radius:7px;cursor:pointer}
+</style>
+<a href="/">← Listen</a><h1>Model D · Adaptive selection</h1>
+<p>Green rows show the smallest fit within the study limits. Listening feedback keeps all rank 41 strikes at 1152 modes. These nine decisions apply to the measured strikes only.</p>
+<button id="toggle">Show all sizes</button>
+<section><table><thead><tr><th>Key</th><th>Rank</th><th>Modes</th><th>Spectrum %</th><th>Full dB</th><th>50 ms dB</th><th>Weak</th><th>Excess</th><th>2–4.5 s weak</th><th>Parameters</th></tr></thead><tbody>
+{{range .}}<tr class="{{if .Selected}}chosen{{end}} {{if eq .Modes 144}}start{{end}}" {{if not .Selected}}hidden{{end}}>
+<td>{{if eq .Key 28}}E1{{else if eq .Key 29}}F1{{else}}A2{{end}}</td><td>{{.Rank}}</td><td>{{.Modes}}</td><td>{{printf "%.3f" .Spectrum}}</td><td>{{printf "%.2f" .Residual}}</td><td>{{printf "%.2f" .Opening}}</td><td>{{.Coverage.Weak}} / {{.Coverage.Total}}</td><td>{{.Coverage.Extra}}</td><td>{{.Middle.Weak}} / {{.Middle.Total}}</td><td>{{.Params}}</td></tr>{{end}}
+</tbody></table></section>
+<h2>How to read the counts</h2>
+<p>Each observation is one prominent peak in a 400 ms Hann window, measured every 100 ms from 200 ms onward. A tone present in several windows counts several times. Peaks span 300 Hz to 12 kHz above −60 dB relative to the recording’s opening RMS.</p>
+<p>Weak means the fit has over 6 dB less power near a recording peak. Excess reverses that test at the fit’s peaks. The comparison integrates about ±4.8 Hz around each peak. A displaced tone can count both ways. These counts cannot establish aliasing.</p>
+<h2>Experimental limits</h2>
+<p>Compared with the 1152 fit, allow at most 0.15 percentage points more spectral error and 8 dB more waveform error over both the whole strike and first 50 ms. Weak plus excess counts divided by recording peak counts may rise by at most two percentage points in either analysis interval. Fewer negative dB indicate more error. These are screening choices, not audibility thresholds.</p>
+<script>
+const b=document.querySelector('button');
+b.onclick=()=>{const rows=document.querySelectorAll('tbody tr:not(.chosen)');const hide=!rows[0].hidden;for(const r of rows)r.hidden=hide;b.textContent=hide?'Show all sizes':'Show selections only'};
+</script></html>
