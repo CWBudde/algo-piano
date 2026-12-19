@@ -480,6 +480,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       angle range from 28.1° to 11.7°. The ff holdout still reaches only
       7.85% residual structure against 43.41% recorded. Whole-note error
       rises 0.21% against the previous combined fit. Keep playback unchanged.
+- [x] [Fit D7 wire tensions, coupling and radiation jointly](docs/experiments/d7-unison.md).
+      Whole-note error falls 0.12% against sequential fitting and 4.42%
+      on direct ff D7. The projections stay unchanged. Sympathetic ff D7
+      remains 15.71 dB too quiet. Keep the isolated reference and leave
+      playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
