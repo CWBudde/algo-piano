@@ -3,6 +3,10 @@ bin/
 /piano-wasm
 /pianolab
 /studies
+# Builds of removed commands may still lie around.
+/piano-fit
+/piano-fit-fast
+/piano-render
 *.exe
 *.exe~
 *.dll
