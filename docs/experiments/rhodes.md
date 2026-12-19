@@ -162,6 +162,16 @@ tip response. Changes in early decay varied by key. The next question
 is whether the recordings support the predicted concentration or
 show several neighboring peaks.
 
+The [ETI peak measurements](../../scripts/struck-study/README.md#does-eti-resolve-the-predicted-neighboring-resonances)
+found no simultaneous pair at the original predicted frequencies
+in 462 sustains. Among 33 matched strikes clear of ordinary harmonics,
+the retuned resonance or its first sidebands appeared above the
+−65 dB threshold in all 33 simulations and just one recording.
+Weaker lines recur on eight keys. On B♭3 a line near 4495 Hz and
+a companion one fundamental away occur in 12 of the top 13 ranks.
+Pickup mixing could account for that spacing. The number of
+mechanical modes remains uncertain.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

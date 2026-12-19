@@ -6144,3 +6144,117 @@ set of modes is physically correct. Keep the hammer, loss and pickup
 parameters fixed. The next comparison would check whether ETI resolves
 the predicted neighboring peaks or a single strong resonance, allowing
 for pickup harmonics and the recording noise floor.
+
+### Does ETI resolve the predicted neighboring resonances?
+
+Measure all 462 ETI sustains on F3–D♯4 (MIDI 53–63, 42 ranks per key).
+For ranks 32, 35, 38 and 41 also analyze the **electrical output** of
+both [assemblies](#what-changes-when-both-assemblies-receive-the-same-hammer-force)
+after the existing pickup, circuit and high-pass filter. The 44 matched
+strikes are a subset of the 462. Keep all fitted parameters fixed.
+
+[Telik's thesis](https://www.dropbox.com/s/cwtgvlb3xu7hul6/2023_ET_Bachelorarbeit_V5.3_DIGI.pdf?dl=0)
+documents direct recording, the gain adjustment after two keys and
+the subsequent editing, including spectral denoising and a 35 Hz
+high-pass filter (sections 4.2–4.3, printed pp. 33–39). I found no
+frequency measurements resolving the candidate modes. Each take's
+first 200 ms RMS supplies its own reference level. This cancels
+constant gain. It cannot undo denoising or identify hammer speed.
+
+Use the same private inputs and decoder as for the replay study.
+The test logs measurements and leaves the archive unchanged.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpPeaks'
+HARP_PEAKS=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpPeaks$' -v
+```
+
+**Detection.** Use 48 kHz mono with the standard onset trim. Apply
+Blackman windows over 0–120, 40–280 and 240–480 ms. Zero-pad to
+32768 samples, scale to sinusoidal RMS and interpolate local maxima
+in log power. Estimate the fundamental separately in each frame from
+H1–5. Exclude lines within 2.5 window cycles of a harmonic (20.8 Hz
+in the first window, 10.4 Hz later). Require peaks to exceed the
+median bin power within ±250 Hz by 12 dB and reach −65 dB relative
+to opening RMS. Repeat at −55 and −75 dB.
+
+Use the previous upper group's retuned center and the three original
+modes within 5% of it with mass-normalized vertical tip shape above
+10 kg^(−1/2). Adjacent predicted frequencies differ by 46–71 Hz.
+Allow ±12 Hz per target. To test persistence, require another
+qualifying peak within 8 Hz in the second, overlapping window. The
+test also searches for a common frequency shift by anchoring one
+peak within 5% of the group's center and checking the other spacings.
+
+**Opening window, 44 matched strikes.** Columns are separate tests.
+The first two count direct matches to the original three frequencies.
+The last counts a direct match to the retuned frequency.
+
+| Signal | At least two original | All three original | Retuned center |
+|---|---:|---:|---:|
+| ETI | 0 | 0 | 1 |
+| Original simulation | 25 | 14 | 20 |
+| Retuned simulation | 0 | 0 | 32 |
+
+Across all 462 recordings no strike had two direct matches even at
+−75 dB. At −65 dB allowing a common shift gave one pair and no
+triples. Requiring persistence left zero direct matches to either
+prediction in the recordings. Among the simulations, 24 original
+strikes retained at least two peaks and 31 retuned strikes retained
+the center. The detector also separated two synthetic peaks around
+a stronger harmonic under a 200-fold gain change.
+
+**Pickup sidebands.** A mechanical frequency can also appear displaced
+by one fundamental in the pickup output. Count a target once if any
+of these three positions qualifies. In the opening window the original
+simulation then showed at least two original targets in 44/44 strikes
+and ETI in 0/44. Restrict the retuned comparison to the 33 strikes
+where the ±12 Hz interval around the target clears the harmonic mask
+in both signals. The retuned simulation gave 33/33 hits and ETI 1/33,
+rising to 3/33 at −75 dB.
+
+To remove the peak detection threshold from this comparison, take
+the strongest FFT bin across the same three ±12 Hz windows on those
+33 strikes. Median levels were −82.94 dB recorded and −29.98 dB
+retuned. The median paired excess was 51.96 dB. This is a narrow
+frequency comparison. A shifted peak can fall entirely outside these
+windows. It does not imply a 52 dB excess across the 2–6 kHz band
+or identify the damping error.
+
+**Which weaker lines recur?** As an exploratory check for
+weaker or displaced lines, search ranks 30–42 at −85 dB and 10 dB
+above the local median. Within 5% of the retuned frequency, find the
+observed peak with the most strikes matching within ±12 Hz. Break ties
+by median level. Take the strongest such line per strike. The table
+gives medians over detections. A companion is another peak separated
+by one measured fundamental within 8 Hz. A later match is within
+8 Hz of the opening detection in the 40–280 ms window.
+
+| Key | Retuned Hz | Observed Hz | dB | Hits of 13 | Companion | Later match |
+|---|---:|---:|---:|---:|---:|---:|
+| F3 | 3417 | 3398 | −54.7 | 8 | 2 | 7 |
+| F♯3 | 3594 | 3627 | −62.0 | 9 | 8 | 9 |
+| G3 | 3786 | 3830 | −67.8 | 13 | 3 | 7 |
+| G♯3 | 3986 | 3996 | −65.6 | 9 | 7 | 7 |
+| A3 | 4191 | 4376 | −68.2 | 2 | 2 | 0 |
+| B♭3 | 4419 | 4495 | −66.3 | 12 | 12 | 12 |
+| B3 | 4656 | 4712 | −81.3 | 4 | 0 | 0 |
+| C4 | 4901 | 4942 | −70.3 | 8 | 5 | 6 |
+| C♯4 | 5152 | 5217 | −69.6 | 12 | 12 | 2 |
+| D4 | 5430 | 5512 | −79.5 | 8 | 4 | 0 |
+| D♯4 | 5721 | 5694 | −83.7 | 4 | 1 | 0 |
+
+Eight keys show a recurring line in at least eight strikes. On B♭3,
+the median companion spacing is 233 Hz and the median level falls
+8.4 dB between windows. None of the selected lines still qualified
+within 8 Hz in the 240–480 ms window. These are detection limits.
+A line can drift, merge with a harmonic or fall below the threshold.
+
+**Decision.** Neither assembly reproduces the observed early spectrum.
+ETI gives little support for the original strong, closely spaced
+triplet or the retuned strong, persistent single resonance. Weak lines
+a fundamental apart could arise from pickup mixing. They cannot by
+themselves establish the number of mechanical modes. The next check
+would test whether their phase differences follow the fundamental
+across strikes and time before changing mechanical losses or geometry.
+The player and fitted parameters are unchanged.
