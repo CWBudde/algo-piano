@@ -1,0 +1,63 @@
+grand
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+source 33 127 mono=-23.345854 stereo=-24.685503
+source 33 32 mono=-38.965289 stereo=-42.091263
+source 33 80 mono=-38.865656 stereo=-40.279676
+source 39 127 mono=-22.004201 stereo=-23.811059
+source 39 32 mono=-46.213777 stereo=-46.924099
+source 39 80 mono=-32.117184 stereo=-33.931101
+source 40 127 mono=-21.295315 stereo=-22.875470
+source 40 32 mono=-46.972222 stereo=-47.608904
+source 40 80 mono=-37.880776 stereo=-39.241181
+source 60 127 mono=-20.139471 stereo=-20.084411
+source 60 32 mono=-48.614498 stereo=-49.661038
+source 60 80 mono=-37.762972 stereo=-36.250203
+source 70 127 mono=-9.956040 stereo=-18.465284
+source 70 32 mono=-29.017654 stereo=-41.883951
+source 70 80 mono=-15.545943 stereo=-25.740107
+source 88 127 mono=-30.466607 stereo=-27.390790
+source 88 32 mono=-30.181415 stereo=-29.254573
+source 88 80 mono=-35.739403 stereo=-34.564173
+32 combined HP=240Hz LP=16000Hz T60x0.5 gains=[3 0 3 1.5 0.35 0.35 0 0.75] span=0mm offset=0 uniform=false gain=0 load=0 train=0.39811371
+32 loaded HP=240Hz LP=16000Hz T60x0.5 gains=[3 0 3 1.5 0.35 0.35 0 0.75] span=156mm offset=0.75 uniform=false gain=1 load=0.5 train=0.39461444 load0.5=0.39461444 load2=0.39504951 load8=0.39793934
+32 spatial HP=240Hz LP=16000Hz T60x0.5 gains=[3 0 3 1.5 0.35 0.35 0 0.75] span=156mm offset=0.75 uniform=false gain=1 load=0 train=0.39453723
+32 uniform HP=240Hz LP=16000Hz T60x0.5 gains=[3 0 3 1.5 0.35 0.35 0 0.75] span=156mm offset=0 uniform=true gain=0.5 load=0 train=0.39515494
+80 combined HP=240Hz LP=10000Hz T60x0.25 gains=[3 0 3 1.5 3 0.35 0.35 0] span=0mm offset=0 uniform=false gain=0 load=0 train=0.44356412
+80 loaded HP=240Hz LP=10000Hz T60x0.25 gains=[3 0 3 1.5 3 0.35 0.35 0] span=156mm offset=0.25 uniform=false gain=1 load=0.5 train=0.44121936 load0.5=0.44121936 load2=0.44130218 load8=0.44407541
+80 spatial HP=240Hz LP=10000Hz T60x0.25 gains=[3 0 3 1.5 3 0.35 0.35 0] span=156mm offset=0.25 uniform=false gain=1 load=0 train=0.44130467
+80 uniform HP=240Hz LP=10000Hz T60x0.25 gains=[3 0 3 1.5 3 0.35 0.35 0] span=156mm offset=0 uniform=true gain=0.5 load=0 train=0.44138922
+127 combined HP=240Hz LP=16000Hz T60x0.25 gains=[3 0 3 3 3 0.75 0.35 0] span=0mm offset=0 uniform=false gain=0 load=0 train=0.35349638
+127 loaded HP=240Hz LP=16000Hz T60x0.25 gains=[3 0 3 3 3 0.75 0.35 0] span=156mm offset=0.75 uniform=false gain=1 load=0.5 train=0.35172016 load0.5=0.35172016 load2=0.35235160 load8=0.35492687
+127 spatial HP=240Hz LP=16000Hz T60x0.25 gains=[3 0 3 3 3 0.75 0.35 0] span=156mm offset=0.75 uniform=false gain=1 load=0 train=0.35152643
+127 uniform HP=240Hz LP=16000Hz T60x0.25 gains=[3 0 3 3 3 0.75 0.35 0] span=156mm offset=0 uniform=true gain=1 load=0 train=0.35158645
+meta
+source 33 127 mono=-29.124513 stereo=-28.210807
+source 33 32 mono=-51.111809 stereo=-49.196900
+source 33 80 mono=-45.564492 stereo=-43.674491
+source 39 127 mono=-30.706949 stereo=-31.579035
+source 39 32 mono=-53.124315 stereo=-53.207851
+source 39 80 mono=-47.180330 stereo=-47.009804
+source 40 127 mono=-30.681890 stereo=-32.907402
+source 40 32 mono=-47.084592 stereo=-49.350962
+source 40 80 mono=-39.451573 stereo=-41.561371
+source 60 127 mono=-25.606936 stereo=-24.172300
+source 60 32 mono=-43.971905 stereo=-46.840317
+source 60 80 mono=-36.377256 stereo=-35.661605
+source 70 127 mono=-17.415262 stereo=-22.608671
+source 70 32 mono=-33.276030 stereo=-38.074184
+source 70 80 mono=-21.982302 stereo=-27.449246
+source 88 127 mono=-23.527455 stereo=-19.701103
+source 88 32 mono=-28.328982 stereo=-26.073273
+source 88 80 mono=-25.801510 stereo=-24.161607
+32 combined HP=240Hz LP=1200Hz T60x0.5 gains=[3 0 3 0 3 3 0 1.5] span=0mm offset=0 uniform=false gain=0 load=0 train=0.33761053
+32 loaded HP=240Hz LP=1200Hz T60x0.5 gains=[3 0 3 0 3 3 0 1.5] span=156mm offset=0 uniform=false gain=1 load=0.5 train=0.33528648 load0.5=0.33528648 load2=0.33589685 load8=0.33830356
+32 spatial HP=240Hz LP=1200Hz T60x0.5 gains=[3 0 3 0 3 3 0 1.5] span=156mm offset=0 uniform=false gain=1 load=0 train=0.33505927
+32 uniform HP=240Hz LP=1200Hz T60x0.5 gains=[3 0 3 0 3 3 0 1.5] span=156mm offset=0 uniform=true gain=0.5 load=0 train=0.33656093
+80 combined HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 1.5 0 0.75] span=0mm offset=0 uniform=false gain=0 load=0 train=0.35286180
+80 loaded HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 1.5 0 0.75] span=156mm offset=0.75 uniform=false gain=1 load=0.5 train=0.35163666 load0.5=0.35163666 load2=0.35165982 load8=0.35178397
+80 spatial HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 1.5 0 0.75] span=156mm offset=0.75 uniform=false gain=1 load=0 train=0.35162358
+80 uniform HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 1.5 0 0.75] span=104mm offset=0 uniform=true gain=-1 load=0 train=0.35182757
+127 combined HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 0.35] span=0mm offset=0 uniform=false gain=0 load=0 train=0.33283119
+127 loaded HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 0.35] span=104mm offset=0 uniform=false gain=-1 load=0.5 train=0.33230880 load0.5=0.33230880 load2=0.33233290 load8=0.33250751
+127 spatial HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 0.35] span=104mm offset=0 uniform=false gain=-1 load=0 train=0.33230396
+127 uniform HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 0.35] span=104mm offset=0 uniform=true gain=-1 load=0 train=0.33235703

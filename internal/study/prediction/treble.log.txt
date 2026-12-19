@@ -1,0 +1,10 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+60 127 hz=262.306494 B=0.00028183829 base=1.525 slope=0 lag=23 weight=-1.375 wires=3 cents=0.35 strength=0 pre=24384 floor=0.443588421 mono_ratio=0.668330864
+60 32 hz=262.230748 B=0.00031622777 base=1.21395 slope=0 lag=27 weight=-1.75 wires=1 cents=0 strength=0.25 pre=21504 floor=4.66871258 mono_ratio=0.702681421
+60 80 hz=262.230748 B=0.00031622777 base=2.20555 slope=0 lag=23 weight=-1.125 wires=1 cents=0 strength=0 pre=14784 floor=1.46868672 mono_ratio=0.679412762
+70 127 hz=467.242074 B=0.00079432823 base=1.10551 slope=0.374333 lag=15 weight=0 wires=1 cents=0 strength=1 pre=20256 floor=0.869317541 mono_ratio=0.345570433
+70 32 hz=467.242074 B=0.00079432823 base=1.80937 slope=0.316683 lag=13 weight=0 wires=1 cents=0 strength=1 pre=11232 floor=4.96218195 mono_ratio=0.217686265
+70 80 hz=467.242074 B=0.00079432823 base=0.908695 slope=0.298481 lag=15 weight=0 wires=2 cents=1.65 strength=2 pre=10176 floor=0.763646591 mono_ratio=0.298827141
+88 127 hz=1325.765328 B=0.0028183829 base=2.88537 slope=0.248269 lag=0 weight=0 wires=3 cents=1.65 strength=0 pre=22176 floor=0.166831825 mono_ratio=0.896719667
+88 32 hz=1325.765328 B=0.0035481339 base=1.025 slope=0 lag=5 weight=1.875 wires=3 cents=0.85 strength=2 pre=6720 floor=4.44533574 mono_ratio=0.867504087
+88 80 hz=1325.765328 B=0.0035481339 base=1.525 slope=0 lag=5 weight=1.125 wires=3 cents=0.85 strength=2 pre=7680 floor=0.572823713 mono_ratio=0.902198616

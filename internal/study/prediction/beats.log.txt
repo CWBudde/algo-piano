@@ -1,0 +1,58 @@
+Iowa mono SHA256 be4c87491ebe2de279a0c116a897d32ac142698ad65f8f029b3738f9124ca8ae
+32 HP=240Hz LP=16000Hz T60x0.5 gains=[3 0 3 1.5 0.35 0.35 0 0.75]
+60 32 beats train=0.480912946 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0.25
+60 32 bounded train=0.330912946 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0.25
+60 32 combined train=0.330912946
+60 32 hz=262.230748 B=0.00031622777 base=1.21395 slope=0 lag=27 weight=-1.75 wires=1 cents=0 strength=0.25 pre=21504 floor=4.66871258 mono_ratio=0.702681421
+60 32 tuned_bridge train=0.330912946 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0.25
+60 32 tuning train=0.330912946 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0.25
+60 80 beats train=0.518399612 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 80 bounded train=0.368399612 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 80 combined train=0.368399612
+60 80 hz=262.230748 B=0.00031622777 base=2.20555 slope=0 lag=23 weight=-1.125 wires=1 cents=0 strength=0 pre=14784 floor=1.46868672 mono_ratio=0.679412762
+60 80 tuned_bridge train=0.368399612 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 80 tuning train=0.368399612 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 127 beats train=0.524056088 offsets=[-0.0500 0.0000 0.0500] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 127 bounded train=0.324056088 offsets=[-0.0500 0.0000 0.0500] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 127 combined train=0.335347589
+60 127 hz=262.306494 B=0.00028183829 base=1.525 slope=0 lag=23 weight=-1.375 wires=3 cents=0.35 strength=0 pre=24384 floor=0.443588421 mono_ratio=0.668330864
+60 127 tuned_bridge train=0.324056088 offsets=[-0.0500 0.0000 0.0500] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+60 127 tuning train=0.324056088 offsets=[-0.0500 0.0000 0.0500] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+70 32 beats train=0.368616551 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 32 bounded train=0.368616551 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 32 combined train=0.368616551
+70 32 hz=467.242074 B=0.00079432823 base=1.80937 slope=0.316683 lag=13 weight=0 wires=1 cents=0 strength=1 pre=11232 floor=4.96218195 mono_ratio=0.217686265
+70 32 tuned_bridge train=0.368616551 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 32 tuning train=0.368616551 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 80 beats train=0.441056912 offsets=[0.3000 0.3000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=2.125
+70 80 bounded train=0.391056912 offsets=[0.3000 0.3000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=2.125
+70 80 combined train=0.644489167
+70 80 hz=467.242074 B=0.00079432823 base=0.908695 slope=0.298481 lag=15 weight=0 wires=2 cents=1.65 strength=2 pre=10176 floor=0.763646591 mono_ratio=0.298827141
+70 80 tuned_bridge train=0.395074432 offsets=[0.3500 0.3500 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=2
+70 80 tuning train=0.395074432 offsets=[0.3500 0.3500 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=2
+70 127 beats train=0.641719507 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 127 bounded train=0.591719507 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 127 combined train=0.591719507
+70 127 hz=467.242074 B=0.00079432823 base=1.10551 slope=0.374333 lag=15 weight=0 wires=1 cents=0 strength=1 pre=20256 floor=0.869317541 mono_ratio=0.345570433
+70 127 tuned_bridge train=0.591719507 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+70 127 tuning train=0.591719507 offsets=[0.0000 0.0000 0.0000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=1
+80 HP=240Hz LP=10000Hz T60x0.25 gains=[3 0 3 1.5 3 0.35 0.35 0]
+88 32 beats train=0.247437794 offsets=[-0.9000 0.0000 1.2000] gap_um=[0.0 0.0 0.0] participation=[1.0625 1 1.5] strength=4
+88 32 bounded train=0.222944554 offsets=[-0.9000 0.0000 1.2500] gap_um=[0.0 0.0 0.0] participation=[1 1 1.5] strength=4
+88 32 combined train=0.700541248
+88 32 hz=1325.765328 B=0.0035481339 base=1.025 slope=0 lag=5 weight=1.875 wires=3 cents=0.85 strength=2 pre=6720 floor=4.44533574 mono_ratio=0.867504087
+88 32 tuned_bridge train=0.281140800 offsets=[-1.0500 0.0000 1.3000] gap_um=[0.0 0.0 0.0] participation=[1 1 1.5] strength=4
+88 32 tuning train=0.444781809 offsets=[-1.0500 0.0000 1.3000] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=2
+88 80 beats train=0.317040543 offsets=[-0.7000 0.2000 1.5500] gap_um=[0.0 0.0 0.0] participation=[1 1 1.5] strength=4
+88 80 bounded train=0.272242079 offsets=[-0.7000 0.2500 1.6500] gap_um=[0.0 0.0 0.0] participation=[1 1 1.5] strength=4
+88 80 combined train=0.801731239
+88 80 hz=1325.765328 B=0.0035481339 base=1.525 slope=0 lag=5 weight=1.125 wires=3 cents=0.85 strength=2 pre=7680 floor=0.572823713 mono_ratio=0.902198616
+88 80 tuned_bridge train=0.295762056 offsets=[-0.8500 0.2000 1.6500] gap_um=[0.0 0.0 0.0] participation=[1 1 1.5] strength=4
+88 80 tuning train=0.442943905 offsets=[-0.8500 0.2000 1.6500] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=2
+88 127 beats train=0.444908787 offsets=[-1.4500 -0.2000 1.6500] gap_um=[0.0 0.0 0.0] participation=[1.5 1 0.625] strength=1
+88 127 bounded train=0.369567132 offsets=[-1.4000 -0.1000 1.7500] gap_um=[0.0 0.0 0.0] participation=[1.5 1 0.8125] strength=0.625
+88 127 combined train=0.402709017
+88 127 hz=1325.765328 B=0.0028183829 base=2.88537 slope=0.248269 lag=0 weight=0 wires=3 cents=1.65 strength=0 pre=22176 floor=0.166831825 mono_ratio=0.896719667
+88 127 tuned_bridge train=0.377395714 offsets=[-1.4500 -0.1000 1.6500] gap_um=[0.0 0.0 0.0] participation=[1.5 1 1] strength=0.25
+88 127 tuning train=0.380443810 offsets=[-1.4500 -0.1000 1.6500] gap_um=[0.0 0.0 0.0] participation=[0 0 0] strength=0
+127 HP=240Hz LP=16000Hz T60x0.25 gains=[3 0 3 3 3 0.75 0.35 0]
