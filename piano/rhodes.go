@@ -24,7 +24,7 @@ var modalRhodesBank = sync.OnceValues(func() (*measured.Bank, error) {
 // ModalRhodesSettings adds the mode count, bark curve and treble loss.
 type ModalRhodesSettings = rhodes.Modal
 
-// NewModalRhodes plays the measured Mark I zones on MIDI keys 21–83.
+// NewModalRhodes plays the measured Mark I zones on MIDI keys 21–108.
 func NewModalRhodes(rate int, settings ModalRhodesSettings) (*ModalRhodes, error) {
 	if rate < 32000 {
 		return nil, fmt.Errorf("Rhodes requires at least 32 kHz")

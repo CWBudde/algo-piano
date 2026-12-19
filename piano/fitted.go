@@ -15,14 +15,14 @@ func NewFittedPiano(rate, voices int, p *Params, modes int) (*Piano, error) {
 }
 
 // NewFittedPianoWithSound selects "steinway", "salamander", "kawai-grand", "meta-upright" or "yamaha-c3".
-// "rhodes" is available with DWG in C3–B5 only.
+// "rhodes" uses DWG with transposed outer keys.
 // Native ranges extending beyond C3–B5 select the full A0–C8 calibration.
 // Each engine owns its control-dependent copy of the modal coefficients.
 func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound string) (*Piano, error) {
 	if p == nil || p.MinNote < 21 || p.MaxNote > 108 || p.MinNote > p.MaxNote || rate < 32000 {
 		return nil, fmt.Errorf("the physical fit requires keys in A0–C8 and at least 32 kHz")
 	}
-	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes, p.MinNote < 48 || p.MaxNote > 83)
+	notes, err := physicalfit.Bank(string(p.StringModel), sound, modes, sound != "rhodes" && (p.MinNote < 48 || p.MaxNote > 83))
 	if err != nil {
 		return nil, err
 	}
@@ -30,15 +30,30 @@ func NewFittedPianoWithSound(rate, voices int, p *Params, modes int, sound strin
 	cfg.fit = notes
 	if sound != "rhodes" {
 		cfg.Rhodes = nil
-	} else if s := cfg.Rhodes; s != nil {
+	} else {
+		cfg.fit = make(map[int]*physicalfit.Note, 88)
+		s := cfg.Rhodes
+		if s == nil {
+			s = &RhodesSettings{Attack: 1, Decay: 1, Release: 1}
+		}
 		if err := s.Validate(); err != nil {
 			return nil, err
 		}
 		// Copy before editing. The cached DWG bank is shared by all engines.
-		cfg.fit = make(map[int]*physicalfit.Note, len(notes))
 		gain := math.Pow(10, s.BarkDB/20)
-		for key, src := range notes {
-			v := *src
+		for key := p.MinNote; key <= p.MaxNote; key++ {
+			root := max(48, min(key, 83))
+			v := *notes[root]
+			if key != root {
+				// Retune the three loops and their strike harmonics together.
+				ratio := math.Exp2(float64(key-root) / 12)
+				for i := range v.Loops {
+					v.Loops[i][0] *= ratio
+				}
+				for i := range v.Hz {
+					v.Hz[i] *= ratio
+				}
+			}
 			for i := range v.Loops {
 				v.Attack[i] *= s.Attack
 				v.Loops[i][1] /= s.Decay

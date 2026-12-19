@@ -23,7 +23,7 @@ func DecodeNative(sound string, middleData, outerData []byte) (*NativeBank, erro
 		}
 	}
 	if sound == "rhodes" {
-		return &NativeBank{sound, MinNote, middle[:]}, nil
+		return extendKeyboard(sound, middle), nil
 	}
 	outer, err := decodeForPlayback(outerData, sound)
 	if err != nil {
@@ -57,5 +57,15 @@ func DecodeKeyboard(sound string, data []byte) (*NativeBank, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &NativeBank{sound, MinNote, rows[:]}, nil
+	return extendKeyboard(sound, rows), nil
+}
+
+// Keep each source voice's Note so Engine.tune transposes its partials.
+// The fitted envelopes and residuals remain shared and immutable.
+func extendKeyboard(sound string, middle *bank) *NativeBank {
+	rows := make([][3]voice, 88)
+	for i := range rows {
+		rows[i] = middle[max(MinNote, min(21+i, MaxNote))-MinNote]
+	}
+	return &NativeBank{sound, 21, rows}
 }

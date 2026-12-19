@@ -18,7 +18,7 @@ type Compact struct {
 func (c *Compact) DynamicsResponse() *dynamics.Response { return &c.Engine.Response }
 
 func (c *Compact) NoteOn(key, v int) {
-	if v <= 0 || key < 48 || key > 83 {
+	if v <= 0 || key < c.first || key > c.last {
 		return
 	}
 	gain := .045

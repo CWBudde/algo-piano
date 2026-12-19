@@ -160,7 +160,13 @@ func (l *Live) NoteOn(key, velocity int) {
 		z.Release = .36
 	} else if l.wurli == nil {
 		var err error
-		z, err = l.bank.ZoneFor(key)
+		// Use the last zone above the measured range. eachMode tunes it
+		// to the requested key, just as it does below the first root.
+		zones := l.bank.Zones
+		if len(zones) == 0 {
+			return
+		}
+		z, err = l.bank.ZoneFor(min(key, zones[len(zones)-1].High))
 		if err != nil {
 			return
 		}

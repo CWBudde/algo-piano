@@ -64,3 +64,62 @@ func TestLayerAndDamper(t *testing.T) {
 		t.Fatal("expected damping", out[9599])
 	}
 }
+
+// A ramp makes the second output frame reveal the release playback rate.
+func TestNativeReleaseFollowsKey(t *testing.T) {
+	for _, sound := range []string{"harpsi-french", "pianet"} {
+		b := &Bank{Sound: sound}
+		for root := 48; root <= 83; root++ {
+			b.Actions[root] = make([]float32, 16)
+			for i := range b.Actions[root] {
+				b.Actions[root][i] = float32(root + i)
+			}
+		}
+		for _, rate := range []int{44100, 48000, 96000} {
+			l := b.NewNative(rate)
+			for key := 21; key <= 108; key++ {
+				l.Reset()
+				l.Hold(key, 1)
+				l.NoteOff(key)
+				var out [4]float32
+				l.Render(out[:])
+				root := max(48, min(key, 83))
+				want := float64(root) + 48000/float64(rate)*math.Exp2(float64(key-root)/12)
+				if out[0] != float32(root) || math.Abs(float64(out[2])-want) > 1e-5 {
+					t.Fatalf("%s at %d Hz, key %d: release frames %g, %g, want %d, %g", sound, rate, key, out[0], out[2], root, want)
+				}
+			}
+		}
+	}
+}
+
+func TestItalianBassRelease(t *testing.T) {
+	// A sustained action isolates the fade from the sample's own decay.
+	data := make([]float32, 96000)
+	for i := range data {
+		data[i] = 1
+	}
+	for _, rate := range []int{44100, 48000, 96000} {
+		for _, sound := range []string{"harpsi-italian-stop1", "harpsi-french"} {
+			b := &Bank{Sound: sound}
+			b.Actions[48] = data
+			l := b.NewNative(rate)
+			out := make([]float32, 2*(rate+1))
+			last := float32(0)
+			for key := 21; key <= 48; key++ {
+				l.Reset()
+				l.Hold(key, 1)
+				l.NoteOff(key)
+				l.Render(out)
+				tail := out[2*rate]
+				if out[0] != 1 || tail < last || (key == 48 || sound == "harpsi-french") && tail != 1 {
+					t.Fatalf("%s %d Hz key %d: onset %g, one-second tail %g", sound, rate, key, out[0], tail)
+				}
+				if sound == "harpsi-italian-stop1" && key == 21 && !(tail > 0 && tail < .02) {
+					t.Fatalf("A0 release still at %g after one second at %d Hz", tail, rate)
+				}
+				last = tail
+			}
+		}
+	}
+}

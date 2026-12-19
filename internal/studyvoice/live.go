@@ -51,21 +51,32 @@ type pair struct {
 }
 
 type Live struct {
-	response dynamics.Response
-	bank     *Bank
-	rate     float64
-	harp     bool
-	pedal    float64
-	keys     [128][]pair
-	voices   [48]voice
-	keyGain  [128]float64 // A long hold can outlast the synthesized strike.
+	response    dynamics.Response
+	bank        *Bank
+	rate        float64
+	harp        bool
+	pedal       float64
+	first, last int
+	keys        [128][]pair
+	voices      [48]voice
+	keyGain     [128]float64 // A long hold can outlast the synthesized strike.
 }
 
 func (l *Live) DynamicsResponse() *dynamics.Response { return &l.response }
 
 func (b *Bank) NewLive(rate int) *Live {
+	return b.newLive(rate, 48, 83)
+}
+
+// NewNative extends the nearest fitted strike in each velocity layer
+// across the piano keyboard. Web players keep their original range.
+func (b *Bank) NewNative(rate int) *Live {
+	return b.newLive(rate, 21, 108)
+}
+
+func (b *Bank) newLive(rate, first, last int) *Live {
 	// All three electric fits share the EP203W calibration (v/127)^1.05.
-	l := &Live{bank: b, rate: float64(rate), harp: strings.HasPrefix(b.Sound, "harpsi-"), response: dynamics.New("wurlitzer", "modal")}
+	l := &Live{first: first, last: last, bank: b, rate: float64(rate), harp: strings.HasPrefix(b.Sound, "harpsi-"), response: dynamics.New("wurlitzer", "modal")}
 	layers := map[int][]Strike{}
 	var vs []int
 	for _, s := range b.Strikes {
@@ -75,7 +86,7 @@ func (b *Bank) NewLive(rate int) *Live {
 		layers[s.Velocity] = append(layers[s.Velocity], s)
 	}
 	sort.Ints(vs)
-	for key := 48; key <= 83; key++ {
+	for key := first; key <= last; key++ {
 		var prev layer
 		for i, v := range vs {
 			roots := layers[v]
@@ -125,7 +136,7 @@ func (l *Live) alloc() *voice {
 }
 
 func (l *Live) NoteOn(key, v int) {
-	if key < 48 || key > 83 || v <= 0 {
+	if key < l.first || key > l.last || v <= 0 {
 		return
 	}
 	gain := .045
@@ -155,14 +166,31 @@ func (l *Live) NoteOn(key, v int) {
 
 // Hold retains key-up amplitude even if the strike ends first.
 func (l *Live) Hold(key int, gain float64) {
-	if key >= 48 && key <= 83 {
+	if key >= l.first && key <= l.last {
 		l.keyGain[key] = gain
 	}
 }
 
 func (l *Live) action(index int, gain float64) {
+	step := 48000 / l.rate
+	decay := 1.0
+	// Slots 0 and 1 are unpitched pedal sounds. Key releases are fitted
+	// from C3 to B5 and follow the played pitch beyond both endpoints.
+	if index > 1 {
+		root := max(48, min(index, 83))
+		if index != root {
+			ratio := math.Exp2(float64(index-root) / 12)
+			step *= ratio
+			if ratio < 1 && l.bank.Sound == "harpsi-italian-stop1" {
+				// The Italian C3 action falls by roughly 48 dB/s. Restore
+				// the decay lost to slower playback without changing pitch.
+				decay = math.Exp(-48 * math.Ln10 / 20 * (1 - ratio) / l.rate)
+			}
+			index = root
+		}
+	}
 	if data := l.bank.Actions[index]; len(data) > 0 {
-		*l.alloc() = voice{key: -1, a: layer{data: data, step: 48000 / l.rate, gain: 1}, gain: gain, decay: 1}
+		*l.alloc() = voice{key: -1, a: layer{data: data, step: step, gain: 1}, gain: gain, decay: decay}
 	}
 }
 
@@ -174,7 +202,7 @@ func (l *Live) damping() float64 {
 }
 
 func (l *Live) NoteOff(key int) {
-	if key < 48 || key > 83 {
+	if key < l.first || key > l.last {
 		return
 	}
 	gain := l.keyGain[key]

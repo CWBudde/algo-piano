@@ -206,7 +206,7 @@ func Decode(raw []byte, model, sound string) (*Bank, error) {
 	if model == "compact" {
 		return compactBank(sound, data.Compact, b)
 	}
-	return &Bank{func(rate int) Engine { return b.NewLive(rate) }}, nil
+	return &Bank{func(rate int) Engine { return b.NewNative(rate) }}, nil
 }
 
 func compactBank(sound string, data []byte, actions *studyvoice.Bank) (*Bank, error) {
@@ -219,6 +219,6 @@ func compactBank(sound string, data []byte, actions *studyvoice.Bank) (*Bank, er
 		if actions == nil {
 			return e
 		}
-		return &studyvoice.Compact{Live: actions.NewLive(rate), Engine: e, Harp: strings.HasPrefix(sound, "harpsi-"), Pedal: sound == "cp80"}
+		return &studyvoice.Compact{Live: actions.NewNative(rate), Engine: e, Harp: strings.HasPrefix(sound, "harpsi-"), Pedal: sound == "cp80"}
 	}}, nil
 }

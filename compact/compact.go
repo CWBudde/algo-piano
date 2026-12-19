@@ -34,7 +34,7 @@ var banks = map[string]func() (*compact.NativeBank, error){
 	"yamaha-c3":    loader("yamaha-c3"),
 }
 
-// Engine renders interleaved stereo from MIDI notes 21–108, or 48–83 for Rhodes.
+// Engine renders interleaved stereo from MIDI notes 21–108.
 type Engine = compact.Engine
 
 // New loads one instrument. Call it outside the audio thread.
