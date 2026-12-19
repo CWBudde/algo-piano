@@ -466,24 +466,3 @@ func TestLowHarpBar(t *testing.T) {
 		}
 	}
 }
-
-// Preserve unit generalized mass in the full two-plane system. The
-// contact and pickup see only the vertical component of each mode.
-func strikeProjection(a forkAssembly, n int, w float64, v []float64) geometryMode {
-	m := assemblyMode{Hz: w / turn, length: a.Tine.Length, shape: make([]float64, 2+2*n), strain: barStrain(v, n)}
-	m.shape[1] = w * v[1] / math.Sqrt(a.Rotation)
-	m.shape[0] = w*v[0]/math.Sqrt(a.Translation) - a.SupportOffset*m.shape[1]
-	for i := range n {
-		ei, _ := a.TineSection((float64(i) + .5) / float64(n))
-		scale := w / math.Sqrt(ei*a.Tine.Length/float64(n))
-		m.shape[2+2*i] = v[2+2*i] * scale
-		m.shape[3+2*i] = v[3+2*i] * scale
-	}
-	if m.at(1) < 0 {
-		for i := range m.shape {
-			m.shape[i] *= -1
-		}
-	}
-	m.Root, m.Slope, m.Tip = m.shape[0], m.shape[1], m.at(1)
-	return geometryMode{assemblyMode: m, Order: -1}
-}

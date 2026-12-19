@@ -137,6 +137,13 @@ errors stayed at 2.38 and 1.14 dB after retuning. All nine eligible
 notes above E3 retained their improvement, though their fundamentals
 still faded too quickly.
 
+The [full strike comparison](../../scripts/struck-study/README.md#how-does-the-retuned-geometry-affect-attack-and-higher-harmonics)
+uses the retuned geometry as the research reference for sustain.
+Across F3–D♯4 the error in H6–12 attenuation from 0.10 to 1.15 s
+fell from 6.77 to 1.50 dB on 43 comparable strikes. Attack worsened
+on 10 of 11 rank-41 strikes. The early 2–6 kHz band was already
+too loud in median and grew louder. Keep the player unchanged.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

@@ -5831,3 +5831,111 @@ The tuning weights can compensate for the modeled pitch change
 while preserving the decay improvement. This result is limited to
 the fundamental. It leaves the higher partials and attack untested.
 Playback and the stored fits remain unchanged.
+
+### How does the retuned geometry affect attack and higher harmonics?
+
+Use the [retuned two-plane assembly](#can-the-existing-tuning-weights-recover-pitch-after-lengthening-the-bars)
+as the research baseline for this comparison. The control has the
+original bar lengths and spring positions. The 22 keys below D3
+and the E3 anchor are identical by construction. The experiment
+uses the existing private LOW_ROOT, LOW_ZIP and decoder setup.
+It writes no audio or new fit.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarp(Bar|Retune|Strike|SI|Coupled)'
+HARP_STRIKE=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpStrike$' -v
+```
+
+**From modes to strikes.** Project both bending planes onto vertical
+tine motion at the hammer patch and pickup. Keep the full generalized
+mass of each elastic mode through 6 kHz. Use the unscaled fundamental
+pole with its coupled support loss, plus the same material and
+energy-dependent loss laws. Higher modes retain the elastic frequencies
+and diagonal modal loss approximation. The nonlinear shortening and
+stiffness calculation uses the vertical fundamental shape. This
+retains a single direction of hammer force and pickup sensing.
+
+Use the [expanded shared hammer](#does-effective-hammer-mass-vary-with-the-tip)
+at 5.5 g, 3.25 m/s at rank 42 and 171.49 N in the lowest hardness
+zone at 0.5 mm indentation. Reuse the original pickup calibration
+for both geometries. Update the tip mass, contact projections and
+shortening with geometry. Keep hammer settings, pickup gap, offset,
+magnetic constants, electrical load and loss coefficients fixed.
+Integrate with four substeps at 48 kHz including magnetic feedback.
+The original-length control also uses the two-plane solver, so its
+scores need not match earlier single-plane SI results.
+
+**Scoring.** Compare ranks 32, 35, 38 and 41 against their own ETI
+recordings. These are reserved strike ranks on 36 keys with pickup
+calibration from other strikes. Rank indicates relative strength,
+without measured hammer speed. Normalize each signal by its own
+first 200 ms RMS to cancel constant gain. Use the existing five
+short spectral frames over 0–96 ms for attack. Also measure 2–6 kHz
+energy with a Hann window over the first 85 ms including sound
+between harmonics.
+
+At 0.10, 0.55, 1.15 and 2.15 s use centered 8192-sample Hann
+windows with a 16384-point FFT. Estimate pitch in each frame from
+H3–12. Sum power around H6–12 and H13–24 separately within ±18 Hz
+or ±0.22 times the fundamental, whichever is smaller. Require the
+recorded band to reach −60 dB relative to opening RMS and four times
+the power in matching windows halfway between harmonics. Floor
+predicted levels at −60 dB. For decay require both recorded endpoints
+to qualify. All scores compare the same strikes between geometries.
+
+**Results above E3.** Of 144 reserved strikes, 44 are on F3–D♯4,
+eight on D3–D♯3 and 92 on unchanged keys. The table gives median
+absolute errors for F3–D♯4. Attack is the spectral score. Other
+entries are dB. Fall means attenuation from 0.10 s to the time
+shown. Wins count lower error for the retuned geometry.
+
+| Metric | All ranks, original → retuned | Wins | Rank 41, original → retuned | Wins |
+|---|---:|---:|---:|---:|
+| Attack | 14.28 → 16.07 | 11/44 | 17.07 → 19.68 | 1/11 |
+| Early 2–6 kHz level | 7.00 → 8.67 | 6/44 | 3.00 → 4.26 | 2/11 |
+| H6–12 level at 0.10 s | 2.93 → 2.98 | 18/44 | 2.49 → 3.04 | 3/11 |
+| H6–12 fall to 0.55 s | 2.41 → 0.80 | 35/44 | 1.58 → 1.34 | 7/11 |
+| H6–12 fall to 1.15 s | 6.77 → 1.50 | 36/43 | 3.63 → 2.12 | 8/11 |
+| H6–12 fall to 2.15 s | 8.23 → 2.96 | 23/28 | 10.01 → 2.35 | 7/9 |
+| H13–24 level at 0.10 s | 7.82 → 6.36 | 13/25 | 5.13 → 5.63 | 4/10 |
+| H13–24 level at 0.55 s | 6.06 → 6.59 | 6/12 | 3.82 → 6.53 | 2/7 |
+| H13–24 fall to 0.55 s | 3.90 → 1.43 | 10/12 | 2.80 → 1.68 | 5/7 |
+
+The hardest reserved strikes illustrate why level and fall need
+separate scores. For H6–12, median attenuation to 2.15 s was
+33.50 dB recorded, 42.21 original and 30.40 retuned. The original
+faded too quickly. The revision now sustains slightly too long
+and starts bright. The old model also reached the −60 dB floor
+on some strikes, which limits the measured fall. For H13–24
+only five recordings qualified at 1.15 s and none at 2.15 s.
+The late behavior of that band remains unresolved.
+
+At rank 41 the median early 2–6 kHz levels were −22.80, −19.65
+and −18.54 dB relative to opening RMS. F3 alone improved in
+overall attack (9.85 → 8.76). Across ranks 32, 35, 38 and 41 the
+attack wins were 5, 3, 2 and 1 of 11. The median active contact
+time at rank 41 changed from 0.958 to 0.948 ms. Duration alone
+cannot identify the source of the brightness error.
+
+**Where the evidence comes from.** In the directly photographed
+range F3–G♯3, H6–12 attenuation to 1.15 s improved on all 16
+strikes and attack improved on seven. In the extrapolated A3–D♯4
+range these counts were 20/27 and 4/28. On D3 and D♯3 the median
+attack score changed from 19.19 to 19.26 with no wins. Below D3,
+rank-41 H13–24 fell by 14.14 dB in the recordings versus 6.37 dB
+in the identical controls through 2.15 s (19 pairs). The earlier
+bass sustain problem remains.
+
+**Numerical checks.** Repeating the 11 hardest upper strikes
+with eight substeps, then separately with 96 beam elements and
+the original four substeps, gave retuned attack scores of 19.69
+and 19.70. H6–12 attenuation errors to 2.15 s were 2.35 and
+2.32 dB. The public tests check projected compliance against the
+single-plane solver and harmonic levels under a 200-fold gain change.
+
+**Decision.** Keep the retuned geometry as a research reference
+for sustain. The attack regression rules out treating it as a
+general sound improvement. The next diagnostic would separate
+the spectrum of the hammer force, the tine-tip motion and the
+electrical signal over the first 100 ms before changing any
+coefficients. The playable instrument is unchanged.
