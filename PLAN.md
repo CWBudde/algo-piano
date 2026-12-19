@@ -485,6 +485,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       on direct ff D7. The projections stay unchanged. Sympathetic ff D7
       remains 15.71 dB too quiet. Keep the isolated reference and leave
       playback unchanged.
+- [x] [Trace energy transfer and cancellation at D7](docs/experiments/d7-energy.md).
+      On the same loud strikes the ff holdout delivers 9.38 dB less
+      in-band drive than the mf holdout. About 96% of the net in-band
+      work passes into the wires. Phase alignment offers at most 4 dB
+      on average at the fitted gains. Keep playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
