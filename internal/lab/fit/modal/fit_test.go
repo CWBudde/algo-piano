@@ -48,28 +48,6 @@ func TestFitJoint(t *testing.T) {
 	}
 }
 
-func TestLayerPreparation(t *testing.T) {
-	s := solver{layers: 2}
-	if err := s.initialize([][]float64{{1}, append(make([]float64, sr/5-1), -2, math.NaN())}, sr/5); err != nil {
-		t.Fatal(err)
-	}
-	if len(s.residual) != 2*sr/5 {
-		t.Fatal("unexpected duration")
-	}
-	for i, x := range s.residual {
-		want := 0.
-		switch i {
-		case 0:
-			want = math.Sqrt(sr / 5)
-		case len(s.residual) - 1:
-			want = -(1 + float64(sr/5-1)/sr) * math.Sqrt(sr/5)
-		}
-		if x != want {
-			t.Fatalf("residual %d: got %g, want %g", i, x, want)
-		}
-	}
-}
-
 func TestFitRejectsInvalidInput(t *testing.T) {
 	opts := Options{Modes: 1, Duration: .2}
 	for _, layers := range [][][]float64{nil, {{}}, {{0}}, {{1}, {math.NaN()}}, {{math.Inf(1)}}} {

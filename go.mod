@@ -5,7 +5,7 @@ go 1.25.0
 require (
 	github.com/CWBudde/go-cma-es v0.1.0
 	github.com/cwbudde/algo-approx v0.2.0
-	github.com/cwbudde/algo-dsp v0.16.0
+	github.com/cwbudde/algo-dsp v0.18.0
 	github.com/cwbudde/algo-fft v0.8.0
 	github.com/cwbudde/algo-pde v0.3.0
 	github.com/cwbudde/algo-vecmath v0.1.3

@@ -8,8 +8,8 @@ github.com/cucumber/messages/go/v21 v21.0.1 h1:wzA0LxwjlWQYZd32VTlAVDTkW6inOFmSM
 github.com/cucumber/messages/go/v21 v21.0.1/go.mod h1:zheH/2HS9JLVFukdrsPWoPdmUtmYQAQPLk7w5vWsk5s=
 github.com/cwbudde/algo-approx v0.2.0 h1:XVd8THKkpJBAEFJh2TUPBDx8UsHNV5ktjDCXrnmCFYU=
 github.com/cwbudde/algo-approx v0.2.0/go.mod h1:iqvmR8xtzQ0z9VefP1sf+96dEuMAtbzshIM7e7b2lH4=
-github.com/cwbudde/algo-dsp v0.16.0 h1:W5YFGQK+M1WFPGZ3fZusJBxAxBjJKIQQUYP1urUrfYs=
-github.com/cwbudde/algo-dsp v0.16.0/go.mod h1:WHf7IHUr1XZza4oQbGAymnuVM+gqbtRbIB7bMjvQHSc=
+github.com/cwbudde/algo-dsp v0.18.0 h1:H+QDS2Ik+Zx6vwKHBNwS220mY5fg/yPauyLAWupEVlM=
+github.com/cwbudde/algo-dsp v0.18.0/go.mod h1:WHf7IHUr1XZza4oQbGAymnuVM+gqbtRbIB7bMjvQHSc=
 github.com/cwbudde/algo-fft v0.8.0 h1:kmjmSYdYYC0cELjORwUV5Qd02KQB91sTLFC4ifm07D4=
 github.com/cwbudde/algo-fft v0.8.0/go.mod h1:H5rJ7JNXvhe3kT4yc41TJB9DEnO7KlhHN7toLO+ZZXU=
 github.com/cwbudde/algo-pde v0.3.0 h1:ZDyR/mSa9BRGKkBq8uZW6H0bzq8HS6eVIyh2y+twTpQ=
