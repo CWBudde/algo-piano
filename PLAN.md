@@ -455,6 +455,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       the frozen bridge but remains 9.99% above isolation on average.
       The pitch correction helps. The shared damper still shortens
       sustain, especially on loud D♭7. Leave playback unchanged.
+- [x] [Fit the reactive bridge and strings together](docs/experiments/d7-joint.md).
+      Main-band decay error falls from 7.54 to 6.32 dB against the
+      fixed-bridge refit. Whole-note error rises 0.27% and remains
+      10.29% above the isolated model. The shared damper still absorbs
+      80.8% of string work on loud D♭7. Keep the isolated reference.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
