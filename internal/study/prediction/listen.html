@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meta Upright · Physical piano comparison</title>
+<style>
+*{box-sizing:border-box}
+body{background:#121916;color:#edf1e9;font:16px/1.5 system-ui;margin:0}
+main{max-width:780px;margin:6vh auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;color:#acd6bf;font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(28px,6vw,46px);letter-spacing:-.04em;margin:.4em 0 0;font-weight:550}
+p,small{color:#bbcac2;margin:6px 0 18px}
+section{margin:23px 0}
+section>div{display:flex;flex-wrap:wrap;gap:6px}
+button{color:inherit;background:#24312b;border:1px solid #405249;border-radius:8px;font:inherit;min-height:44px;padding:8px;cursor:pointer;flex:1}
+button:hover{border-color:#b3d5bd}
+button[aria-pressed=true],#play{background:#c1edcb;color:#13271e;border-color:transparent}
+button:focus-visible{outline:2px solid #ffbb78}
+button:disabled{opacity:.55}
+label{display:flex;align-items:center;gap:7px}
+label,small{font-size:14px}
+#matrix{display:grid;grid-template-columns:1.55fr 1fr 1fr;gap:7px;align-items:center;font-size:15px}
+#source{grid-column:1/-1}
+#bar{height:4px;background:#34443c;border-radius:2px;margin:16px 0}
+#bar div{background:#ffbb78;width:0;height:100%}
+#status{margin-left:auto;font-size:14px;color:#c1d9cb}
+footer{display:flex;gap:16px;align-items:center}
+#play{flex:0 0 110px}
+</style>
+<main>
+<header>Physical piano study <span>Private · 03</span></header>
+<h1>Meta Upright</h1>
+<p>Compare a recorded strike with predictions at a velocity excluded from fitting.</p>
+<section><small>Note</small><div id="keys"></div></section>
+<section><small>Velocity</small><div id="vel"></div></section>
+<div id="matrix"><button id="source">Recorded source</button></div>
+<div id="bar"><div></div></div>
+<footer><button id="play">Play</button><label><input id="loop" type="checkbox" checked>Repeat</label><span id="status" role="status">Ready</span></footer>
+<section><p id="description"></p><small>Two-second clips matched by the first 200 ms. All nine signals play in sync. Switch at any time. Each step builds on the previous row. Training can retain an earlier setting, so some clips are identical.</small></section>
+</main>
+<script>
+const $=s=>document.querySelector(s), play=$('#play'), statusText=$('#status'), loop=$('#loop');
+let key=60,v=80,chosen='source',ctx,active=[],run=0,start=0,playing=false;
+function button(label,fn){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b
+}
+function choices(el,items,initial,set){
+ for(const [id,label] of items){
+  const b=button(label,()=>{
+   for(const c of el.children)c.setAttribute('aria-pressed',c===b);
+   set(id);if(playing)begin()
+  });
+  b.setAttribute('aria-pressed',id===initial);el.append(b)
+ }
+}
+choices($('#keys'),[[33,'A1'],[39,'D♯2'],[40,'E2'],[60,'C4'],[70,'A♯4'],[88,'E6']],key,n=>key=n)
+choices($('#vel'),[32,56,80,127].map(n=>[n,n]),v,n=>v=n)
+const options={source:$('#source')},notes={source:'Original Meta Piano recording, prepared with the study high-pass filter and downmix.'};
+for(const [id,title,note] of [
+ ['previous','Previous','Detuned strings, per-key radiation and velocity-dependent felt loss.'],
+ ['bridge','+ Bridge','Frequency-dependent feedback shared by the strings on this key.'],
+ ['board','+ Shared board','One radiation response fitted jointly to all six keys, replacing the per-key response.'],
+ ['hammer','+ Hammer','Training chooses among the original hammer and variations in contact width, felt memory and substeps.']
+]){
+ const label=document.createElement('span');label.textContent=title;$('#matrix').append(label)
+ for(const m of ['Modal','DWG']){
+  const name=id+'-'+m.toLowerCase(),b=button(m,()=>select(name));
+  b.setAttribute('aria-label',title+' '+m);options[name]=b;notes[name]=note;$('#matrix').append(b)
+ }
+}
+function select(name){
+ chosen=name;
+ for(const [id,b] of Object.entries(options))b.setAttribute('aria-pressed',name===id)
+ for(const {id,g} of active)g.gain.setTargetAtTime(id===name?1:0,ctx.currentTime,.004)
+ $('#description').textContent=notes[name]
+}
+options.source.onclick=()=>select('source');select(chosen)
+function stop(){
+ run++;playing=false;
+ for(const {src,g} of active){src.stop();src.disconnect();g.disconnect()}
+ active=[];play.textContent='Play';statusText.textContent='Ready';$('#bar div').style.width='0%'
+}
+async function begin(){
+ stop();const token=run;playing=true;play.textContent='Stop';statusText.textContent='Loading…'
+ try{
+ ctx??=new AudioContext();await ctx.resume();if(token!==run)return
+ const clips=await Promise.all(Object.keys(options).map(async id=>{
+  const res=await fetch(key+'-'+v+'-'+id+'.wav')
+  if(!res.ok)throw Error('Missing clip')
+  return [id,await ctx.decodeAudioData(await res.arrayBuffer())]
+ }))
+ if(token!==run)return
+ active=clips.map(([id,buffer])=>{
+  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buffer;src.loop=loop.checked;
+  g.gain.value=id===chosen?1:0;src.connect(g).connect(ctx.destination);return {id,g,src}
+ })
+ start=ctx.currentTime+.04
+ for(const {src} of active)src.start(start)
+ active[0].src.onended=()=>{if(token===run)stop()}
+ statusText.textContent='Playing'
+ function tick(){
+  if(token!==run)return
+  $('#bar div').style.width=(Math.max(0,ctx.currentTime-start)%2*50)+'%'
+  requestAnimationFrame(tick)
+ }
+ tick()
+ }catch(err){if(token===run){stop();statusText.textContent=err.message}}
+}
+play.onclick=()=>playing?stop():begin()
+loop.onchange=()=>{for(const {src} of active)src.loop=loop.checked}
+</script></html>

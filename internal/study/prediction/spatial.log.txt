@@ -1,0 +1,16 @@
+32 combined HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 3 0.35 1.5] span=0mm offset=0 uniform=false gain=0 load=0 train=0.32717793
+32 loaded HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 3 0.35 1.5] span=104mm offset=0 uniform=false gain=-1 load=2 train=0.32661355 load0.5=0.32664310 load2=0.32661355 load8=0.32668468
+32 spatial HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 3 0.35 1.5] span=104mm offset=0 uniform=false gain=-1 load=0 train=0.32665955
+32 uniform HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 3 0.35 1.5] span=104mm offset=0 uniform=true gain=-1 load=0 train=0.32671565
+56 combined HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=0mm offset=0 uniform=false gain=0 load=0 train=0.34347247
+56 loaded HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=104mm offset=0 uniform=false gain=-1 load=8 train=0.34051401 load0.5=0.34130743 load2=0.34104229 load8=0.34051401
+56 spatial HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=104mm offset=0 uniform=false gain=-1 load=0 train=0.34141319
+56 uniform HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=104mm offset=0 uniform=true gain=-1 load=0 train=0.34137816
+80 combined HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=0mm offset=0 uniform=false gain=0 load=0 train=0.34313690
+80 loaded HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=156mm offset=0.75 uniform=false gain=1 load=0.5 train=0.34263000 load0.5=0.34263000 load2=0.34282599 load8=0.34348873
+80 spatial HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=156mm offset=0.75 uniform=false gain=1 load=0 train=0.34255473
+80 uniform HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 3 3 0.35 1.5] span=104mm offset=0 uniform=true gain=-1 load=0 train=0.34290991
+127 combined HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 1.5] span=0mm offset=0 uniform=false gain=0 load=0 train=0.33129291
+127 loaded HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 1.5] span=104mm offset=0 uniform=false gain=-1 load=8 train=0.33015957 load0.5=0.33033636 load2=0.33027467 load8=0.33015957
+127 spatial HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 1.5] span=104mm offset=0 uniform=false gain=-1 load=0 train=0.33036221
+127 uniform HP=160Hz LP=1200Hz T60x0.25 gains=[1.5 0 3 0 1.5 1.5 0 1.5] span=104mm offset=0 uniform=true gain=-1 load=0 train=0.33037298
