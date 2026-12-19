@@ -121,6 +121,14 @@ the 22% step used in that calculation. The mounting coils alone also
 appear much softer than the fitted support. The ETI lengths and
 installed spring rates remain unknown.
 
+With [lengths based on those photographs](../../scripts/struck-study/README.md#does-a-photograph-based-length-progression-improve-decay)
+and unchanged damping coefficients, all nine eligible notes above E3
+through D♯4 improved. In the two-plane model the median linear-decay
+error across ten keys including E3 fell from 4.75 to 2.37 dB under
+quadratic drag and from 3.38 to 1.14 dB under the energy law.
+The predicted pitch fell by about six cents. D♯3 got worse, and
+the extrapolation above G♯3 still needs independent verification.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),

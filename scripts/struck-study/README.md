@@ -5678,3 +5678,86 @@ The [follow-up measurements](rhodes-bar-measurements.md) compare
 seven adjacent bars in two photographs and estimate the stiffness
 scale of the mounting coils. Both images show a longer F3 arm.
 The installed lengths and spring rates on the ETI piano remain open.
+
+### Does a photograph-based length progression improve decay?
+
+**Yes above E3, with a tuning cost.** All nine eligible F3–D♯4
+keys improved under both decay assumptions, in both bending models.
+The new lengths lowered the predicted fundamental by about six
+cents. These are small-motion tests on the same ETI recordings.
+The length ratios came independently from [photographs of other
+instruments](rhodes-bar-measurements.md).
+
+Run from the repository root. The second command uses the same
+private LOW_ROOT, LOW_ZIP and decoder setup as the preceding study.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpBar'
+HARP_LENGTH=1 go test ./internal/study/struck -timeout=15m -count=1 -run '^TestLowHarpLength$' -v
+```
+
+**One progression fixed before scoring.** Keep E3 at 5.107 inches
+from the block screw to the tip. For D3 through G♯3 divide each
+photograph's pixel spans by its E3 span, average the two ratios
+per key and multiply by the reference length. Retain the slight
+increase from F3 to F♯3 in the readings. Above G♯3 preserve the
+existing percentage change per semitone relative to G♯3. This
+extrapolation lengthens A3–D♯4 by 17.7%. Leave the 22 keys below
+D3 unchanged. Rebuild the beam sections so the slot and twist
+stay at fixed distances from the block.
+
+| Key | Original inches | Test inches | Support dB before | Support dB after | Pitch change in cents |
+|---|---:|---:|---:|---:|---:|
+| D3 | 5.389 | 5.426 | 3.01 | 3.29 | −0.41 |
+| D♯3 | 5.246 | 5.257 | 3.47 | 3.56 | −0.12 |
+| E3 | 5.107 | 5.107 | 4.01 | 4.01 | 0.00 |
+| F3 | 4.977 | 5.626 | 4.63 | 1.91 | −4.80 |
+| F♯3 | 4.845 | 5.662 | 4.55 | 1.62 | −5.87 |
+| G3 | 4.717 | 5.559 | 4.48 | 1.63 | −6.11 |
+| G♯3 | 4.591 | 5.402 | 4.40 | 1.72 | −6.04 |
+
+The table shows two-plane support attenuation over 1.6 s and
+the shift in the real part of the unnormalized complex pole.
+Use the original 48-element tuning spring positions in every
+calculation. Keep the tine, support stiffness, pickup inference
+and all loss coefficients fixed. Recompute the strain shares
+for the material loss terms in each geometry. This also accounts
+for the small difference from the preceding two-plane baseline,
+which held the one-plane intrinsic loss fixed. As before, scale
+the pole's decay rate by nominal pitch divided by elastic frequency
+for the loss comparison. Report the raw pitch change separately.
+
+**Decay comparison.** Use ranks 32 and 41 from 0.55 to 2.15 s
+and the preceding two-strike estimator. A common amplitude scale
+cancels. The two columns give median absolute error in inferred
+linear attenuation, original → test, for the two assumptions
+about amplitude-dependent loss. Positive attenuation means decay.
+
+| Model and range | Eligible | Quadratic drag, p = 1 (dB) | Energy law, p = 2 (dB) |
+|---|---:|---:|---:|
+| One plane, E3–D♯4 | 10 | 4.39 → 2.29 | 3.02 → 1.04 |
+| Two planes, E3–D♯4 | 10 | 4.75 → 2.37 | 3.38 → 1.14 |
+| Two planes, D3–G♯3, photo range | 7 | 4.27 → 2.36 | 3.28 → 1.15 |
+| Two planes, A3–D♯4, extrapolated | 5 | 4.72 → 2.38 | 3.38 → 1.12 |
+
+E3 is the unchanged anchor. C♯4 and D♯4 fail the strike-pair
+eligibility check. All four eligible notes from F3 to G♯3 and
+all five eligible extrapolated notes improved, though all nine
+still decay too fast. D♯3 got worse under both assumptions.
+D3 got worse under p = 1 and slightly better under p = 2. The
+22 lower controls were unchanged by construction.
+
+**Checks.** In the two-plane E3–D♯4 comparison, freezing the
+intrinsic rates as well gives 2.36 and 1.13 dB. The improvement
+comes mainly from the supports. Doubling the mesh from 48 to
+96 elements changes the two new medians by less than 0.01 dB.
+The minimum two-plane fundamental overlap across D3–D♯4 was
+0.957. Across the 13 changed keys the median absolute pitch
+shift was 5.99 cents and the largest was 6.11. Only four pairs
+in D3–D♯4 qualify through 3.95 s. Three improve and E3 ties.
+
+The strongest result is the direction of the length step.
+The absolute lengths remain uncertain. Before adopting the
+progression, check whether the existing tuning weights can
+recover pitch without losing the decay improvement. No playback
+parameters changed.
