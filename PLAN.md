@@ -460,6 +460,11 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       fixed-bridge refit. Whole-note error rises 0.27% and remains
       10.29% above the isolated model. The shared damper still absorbs
       80.8% of string work on loud D♭7. Keep the isolated reference.
+- [x] [Test two string polarizations on the moving bridge](docs/experiments/d7-polar.md).
+      Whole-note error falls 3.37% against the one-axis joint fit.
+      Sustain improves, but the simulated components are too close
+      and weak. Error stays 6.57% above isolation. Retain the isolated
+      reference and keep playback unchanged.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
