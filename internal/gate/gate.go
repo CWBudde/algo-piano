@@ -1,11 +1,11 @@
 // Package gate holds the threshold-file model behind the C4 regression gate.
 //
-// It lives here rather than in `cmd/piano-distance` because two commands need
+// It lives here rather than in internal/lab/diagnostic because two commands need
 // the same answer to the same question — "does this analysis.Metrics clear the
 // tracked thresholds?" — and a second, hand-written copy of the resolution
 // rules would be a gate that enforces something subtly different from the one
-// `just gate-c4` runs. `cmd/piano-distance` gates a finished preset after the
-// fact; `cmd/piano-fit` constrains candidates DURING a search. Both must agree
+// `just gate-c4` runs. `pianolab diagnose piano-distance` gates a finished preset after the
+// fact; `pianolab fit preset` constrains candidates DURING a search. Both must agree
 // on which key names which metric, on what a null threshold means and on what
 // an unknown key means, or the search would optimise against a fence that is
 // not the one it is later measured by.
@@ -140,7 +140,7 @@ func Evaluate(spec Spec, m analysis.Metrics) (breaches []Breach, worstUsedFracti
 			// can only be met by a perfect measurement, if at all. It also
 			// breaks the arithmetic built on top: worstUsedFraction below is
 			// `got / limit`, which is undefined at zero and inverts its
-			// ordering when negative, and cmd/piano-fit turns the same
+			// ordering when negative, and pianolab fit preset turns the same
 			// threshold into a relative violation for its search penalty. A
 			// non-positive entry is therefore a broken threshold file, not a
 			// strict one, and it is refused rather than silently mis-enforced.

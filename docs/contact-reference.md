@@ -7,8 +7,8 @@ a shorter integration step. All four cases keep the fitted contact scale
 used for that comparison.
 
 ```sh
-go run -tags "asm offline" ./cmd/contact-reference --out out/contact-reference
-go test -tags "asm offline" ./piano ./internal/hammerstudy ./cmd/contact-reference -run 'Test(Contact|WindowsAndSustain|InitialPartialPower)'
+go run -tags "asm offline" ./cmd/studies c4 contact --out out/contact-reference
+go test -tags "asm offline" ./piano ./internal/hammerstudy ./internal/study/c4/contact -run 'Test(Contact|WindowsAndSustain|InitialPartialPower)'
 ```
 
 `convergence.json` contains raw impulse, contact duration, initial

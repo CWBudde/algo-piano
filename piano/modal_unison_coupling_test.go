@@ -183,12 +183,12 @@ func TestModalUnisonCouplingIsInertOnSingleStringNotes(t *testing.T) {
 }
 
 // TestModalUnisonCouplingDecaysAcrossTheKnobRange sweeps the whole range
-// cmd/piano-fit can select plus the clamp above it, and requires the note to
+// pianolab fit preset can select plus the clamp above it, and requires the note to
 // decay at every setting rather than merely to stay finite.
 func TestModalUnisonCouplingDecaysAcrossTheKnobRange(t *testing.T) {
 	t.Parallel()
 
-	// 0.005 is the maximum cmd/piano-fit/knobs.go gives the unison_crossfeed
+	// 0.005 is the maximum internal/lab/fit/dwg/knobs.go gives the unison_crossfeed
 	// knob and the largest value any preset in assets/presets carries.
 	for _, crossfeed := range []float32{0, DefaultUnisonCrossfeed, 0.0025, 0.005, maxUnisonCrossfeed} {
 		windows := modalSecondEnergy(t, 60, crossfeed, modalCouplingRenderSeconds)

@@ -920,7 +920,7 @@ benchstat old=old.txt new=new.txt
 
 ## Optimizer benchmark
 
-Whether `cmd/piano-fit`'s Mayfly search earns its cost against trivial
+Whether `pianolab fit preset`'s Mayfly search earns its cost against trivial
 controls, and what that means for the PLAN.md 4.9 pipeline re-run:
 [docs/optimizer-audit.md](docs/optimizer-audit.md) is the write-up and the
 verdict. Its tables are generated, not transcribed:

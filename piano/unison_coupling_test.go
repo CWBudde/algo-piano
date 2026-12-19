@@ -116,7 +116,7 @@ func TestUnisonCouplingIsInertOnSingleStringNotes(t *testing.T) {
 }
 
 // TestUnisonCouplingDecaysAcrossTheKnobRange sweeps the whole range
-// cmd/piano-fit can select and the clamp above it.
+// pianolab fit preset can select and the clamp above it.
 //
 // This is the test the old topology could not have passed at any setting: at
 // strike position 0.92 and c = 0.005 - the value assets/presets/fitted-c4.json
@@ -128,7 +128,7 @@ func TestUnisonCouplingIsInertOnSingleStringNotes(t *testing.T) {
 func TestUnisonCouplingDecaysAcrossTheKnobRange(t *testing.T) {
 	t.Parallel()
 
-	// 0.005 is the maximum cmd/piano-fit/knobs.go gives the unison_crossfeed
+	// 0.005 is the maximum internal/lab/fit/dwg/knobs.go gives the unison_crossfeed
 	// knob and the largest value any preset in assets/presets carries.
 	for _, crossfeed := range []float32{0, DefaultUnisonCrossfeed, 0.0025, 0.005, maxUnisonCrossfeed} {
 		ratio := decayRatio(t, 60, crossfeed, growthRenderSeconds)

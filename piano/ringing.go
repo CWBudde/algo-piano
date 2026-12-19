@@ -230,7 +230,7 @@ func (g *RingingStringGroup) injectCouplingForce(force float32) {
 // the 25-30 s window: 0.1322x at c = 0.02, 0.1332x at 0.1, 0.1344x at 0.25, and
 // non-finite at 0.5. The transition is abrupt, so the bound is set well inside
 // the stable region rather than near the cliff: 0.02 is 12x under the largest
-// value verified stable and 4x above the 0.005 ceiling cmd/piano-fit/knobs.go
+// value verified stable and 4x above the 0.005 ceiling internal/lab/fit/dwg/knobs.go
 // gives the unison_crossfeed knob, so no fit can reach it and no shipped preset
 // is affected (the largest in assets/presets is 0.005).
 const maxUnisonCrossfeed = float32(0.02)
@@ -483,7 +483,7 @@ func NewStringBank(sampleRate int, params *Params) *StringBank {
 	// A preset is a JSON file a human can edit, so the coupling strength is
 	// clamped rather than trusted. See maxUnisonCrossfeed for the measurements
 	// this bound comes from; nothing in assets/presets or reachable by
-	// cmd/piano-fit is affected by it.
+	// pianolab fit preset is affected by it.
 	if unisonCrossfeed > maxUnisonCrossfeed {
 		unisonCrossfeed = maxUnisonCrossfeed
 	}

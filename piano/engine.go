@@ -124,7 +124,7 @@ func NewPiano(sampleRate int, maxPolyphony int, params *Params) *Piano {
 		// is wired but contributes nothing" - silently got DefaultResonanceGain
 		// instead of silence. UnisonCrossfeed and BridgeCoupling both use >= 0
 		// for exactly this reason (NewStringBank); resonance was the odd one
-		// out. Paired with dropping omitempty in cmd/piano-fit/output.go, which
+		// out. Paired with dropping omitempty in internal/lab/fit/dwg/output.go, which
 		// was the other half of the same round trip.
 		if params != nil && params.ResonanceGain >= 0 {
 			gain = params.ResonanceGain

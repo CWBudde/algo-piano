@@ -204,7 +204,7 @@ grow. These four tests pin the property rather than the number.
   string and skip the coupling branch, so their render is bit-identical at any crossfeed. That
   is what attributes a failure above to the coupling and to nothing else in the render loop
 - `TestUnisonCouplingDecaysAcrossTheKnobRange` — sweeps 0 … 0.005, the whole range
-  `cmd/piano-fit` can select, plus the clamp. The difference form alone was not enough here:
+  `pianolab fit preset` can select, plus the clamp. The difference form alone was not enough here:
   at the old strike position 0.92 the force came back nearly a full round trip late, and at
   0.005 — the value `assets/presets/fitted-c4.json` ships — the render still grew 88x.
   Writing the force with `StringWaveguide.InjectForceNext` instead is what makes the ratio

@@ -158,7 +158,7 @@ func TestPolishCandidateDescendsTowardsOptimum(t *testing.T) {
 }
 
 // TestPolishShrinksStepOnFailedSweep is the first of the three things this
-// stage must do better than cmd/piano-modal-fit's refineLocally: that one
+// stage must do better than pianolab fit preset-modal's refineLocally: that one
 // never shrinks its step.
 func TestPolishShrinksStepOnFailedSweep(t *testing.T) {
 	defs := polishTestDefs()

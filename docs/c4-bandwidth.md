@@ -13,7 +13,7 @@ using the same `samples` directory as in that recipe.
 
 ```bash
 mkdir -p out/c4-bandwidth
-go run ./cmd/c4-bandwidth -samples "$samples" > out/c4-bandwidth/report.json
+go run ./cmd/studies c4 bandwidth -samples "$samples" > out/c4-bandwidth/report.json
 ```
 
 The report contains every trial, two replays per exported preset and eight

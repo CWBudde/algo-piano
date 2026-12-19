@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "C4 regression gate. Consumed by `cmd/piano-distance --thresholds` and by `just gate-c4`.",
+    "C4 regression gate. Consumed by `pianolab diagnose piano-distance --thresholds` and by `just gate-c4`.",
     "",
     "A number under `max` is ENFORCED: the run fails (exit 2) when the measured metric",
     "exceeds it. A `null` means NOT YET CALIBRATED - the metric is listed so its existence",

@@ -4,7 +4,7 @@ Run from the repository root with the archived [December replay](optimization-wo
 The first two presets are the command defaults. The third reproduces the historical cross-check.
 
 ```bash
-go run ./cmd/c4-attribution assets/presets/fitted-c4-mayfly.json \
+go run ./cmd/pianolab diagnose c4-attribution assets/presets/fitted-c4-mayfly.json \
   out/stages-20261212/constrained.json out/stages-20261212/stage3.json \
   > out/c4-attribution.json
 ```

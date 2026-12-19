@@ -50,7 +50,7 @@ import (
 //
 // The tail stage is built lazily, on the first off-grid call, and primed by
 // replaying the retained input history through it on the same partition grid the
-// main stage saw. A caller that stays on the partSize grid — cmd/piano-render,
+// main stage saw. A caller that stays on the partSize grid — pianolab render preset,
 // the fit render path and the AudioWorklet render quantum all do — never
 // allocates it and pays nothing beyond a copy of the input into the history
 // window.

@@ -561,7 +561,7 @@ func runOptimization(cfg *optimizationConfig) (*optimizationResult, error) {
 				if err := run.run(); err != nil {
 					// Fatal, not a warning. A sampler that cannot produce
 					// points ends the run after the single seed evaluation,
-					// and piano-fit would otherwise exit 0 with a report that
+					// and pianolab fit preset would otherwise exit 0 with a report that
 					// looks like a completed search — which is exactly how a
 					// 39-dimensional Halton run entered a benchmark table as
 					// a valid observation.

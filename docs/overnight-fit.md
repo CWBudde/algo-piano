@@ -55,7 +55,7 @@ exclude both initial points. The existing IRs stayed fixed.
 
 ### Waveguide radiation and decay
 
-The offline-only piano-radiation command changes the struck unison's
+The offline-only `studies c4 radiation` step changes the struck unison's
 tuning, damper loss per second, diffuse level, diffuse corner and decay,
 upper-mode level and release rate. It varies five existing settings
 (damping, detune, crossfeed, bridge coupling and contact) and adds two
@@ -83,7 +83,7 @@ replays. Pilot outputs are retained locally to audit selection.
 
 ### Modal reference
 
-The offline piano-study command finds one dominant peak per harmonic
+The offline `pianolab fit compact` command finds one dominant peak per harmonic
 interval on a 32,768-point FFT grid. Hann-windowed quadrature projection
 extracts a slowly varying complex amplitude for each peak. Independently,
 a 2,048-sample Hann analysis estimates diffuse power from the lower
@@ -160,22 +160,22 @@ body IR and default room. Use fresh output prefixes to preserve results.
 B=$(mktemp -d)
 D=out/night13
 mkdir -p "$D"
-go build -tags asm -o "$B/fit" ./cmd/piano-fit
-go build -tags asm -o "$B/distance" ./cmd/piano-distance
-go build -tags asm -o "$B/refine" ./cmd/piano-study
-go build -tags 'asm offline' -o "$B/stereo" ./cmd/piano-radiation
+go build -tags asm -o "$B/pianolab" ./cmd/pianolab
+go build -tags 'asm offline' -o "$B/studies" ./cmd/studies
+refine() { "$B/pianolab" fit compact --overwrite "$@"; }
+stereo() { "$B/studies" c4 radiation "$@"; }
 export GOMAXPROCS=1
-"$B/refine" -modes 48 -hop 128 -bands 8 -out "$D/dense"
-"$B/refine" -modes 32 -hop 256 -bands 128 -rise .035 -tail-weight .63 \
+refine -modes 48 -hop 128 -bands 8 -out "$D/dense"
+refine -modes 32 -hop 256 -bands 128 -rise .035 -tail-weight .63 \
   -poles 5 -limit 48 -tilt 1.3 -out "$D/small"
-"$B/refine" -modes 32 -hop 128 -bands 128 -tail-weight .63 \
+refine -modes 32 -hop 128 -bands 128 -tail-weight .63 \
   -points 1024 -out "$D/thin"
-"$B/refine" -load "$D/small.voice.json" -seed 13
-"$B/distance" --candidate "$D/small.wav" --thresholds assets/thresholds/c4.json
-"$B/stereo" -preset out/finetune/cma-sep-82.json
-"$B/refine" -train "$samples/C3v14.wav" -source-note 48 \
+refine -load "$D/small.voice.json" -seed 13
+"$B/pianolab" diagnose piano-distance --candidate "$D/small.wav" --thresholds assets/thresholds/c4.json
+stereo -preset out/finetune/cma-sep-82.json
+refine -train "$samples/C3v14.wav" -source-note 48 \
   -ref "$samples/A2v13.wav" -note 45 -modes 48 -hop 128 -bands 8
-"$B/stereo" -held -ref "$samples/A2v13.wav" -note 45 -velocity 100
+stereo -held -ref "$samples/A2v13.wav" -note 45 -velocity 100
 ```
 
 The samples variable follows the licensed download instructions above.
@@ -235,7 +235,7 @@ There is no new machine-specific kernel or shared library dependency.
 
 ```bash
 PIANO_STUDY_VOICE="$D/small.voice.json" GOMAXPROCS=1 \
-  go test -tags asm ./cmd/piano-study -run '^$' -bench '^BenchmarkRender$' \
+  go test -tags asm ./internal/lab/fit/compact -run '^$' -bench '^BenchmarkRender$' \
   -benchtime 500ms -count 5
 ```
 
@@ -279,9 +279,9 @@ There is no standalone instrument preset with this performance.
 The following commands recreate that voice using the binaries above.
 
 ```bash
-"$B/refine" -modes 12 -hop 128 -bands 128 -points 512 -tail-weight .55 \
+refine -modes 12 -hop 128 -bands 128 -points 512 -tail-weight .55 \
   -generations 150 -search-seed 1 -onset-low .05 -out "$D/compact"
-"$B/distance" --candidate "$D/compact.wav" --thresholds assets/thresholds/c4.json
+"$B/pianolab" diagnose piano-distance --candidate "$D/compact.wav" --thresholds assets/thresholds/c4.json
 ```
 
 We also repeated the 12-harmonic procedure independently on each of
@@ -311,8 +311,8 @@ gave **0.099806 and 8.758 dB**. On seeds 97–128 the mean was 0.09940,
 bank and small controls above 10 dB on average at unity gain.
 
 ```bash
-"$B/refine" -modes 48 -hop 128 -bands 128 -noise .75 -onset-low .05 -out "$D/accurate"
-"$B/refine" -modes 32 -hop 256 -bands 128 -poles 5 -rise .025 \
+refine -modes 48 -hop 128 -bands 128 -noise .75 -onset-low .05 -out "$D/accurate"
+refine -modes 32 -hop 256 -bands 128 -poles 5 -rise .025 \
   -tail-weight .45 -limit 32 -tilt .65 -generations 150 -search-seed 11 \
   -out "$D/tuned-p32-11"
 ```
@@ -494,13 +494,13 @@ with stereo stopping, so the search trajectory can differ. Here is
 a native run followed by the finer filter fit.
 
 ```bash
-"$B/stereo" -preset out/finetune/cma-sep-77.json -sigma .045 -seed 3 \
+stereo -preset out/finetune/cma-sep-77.json -sigma .045 -seed 3 \
   -generations 300 -out "$D/pilot"
-"$B/stereo" -load "$D/pilot.json" -band-q 1.2 -sigma .09 -seed 19 \
+stereo -load "$D/pilot.json" -band-q 1.2 -sigma .09 -seed 19 \
   -generations 220 -out "$D/colored"
-"$B/stereo" -load "$D/colored.json" -ablate bands
-"$B/distance" --candidate "$D/colored.wav" --thresholds assets/thresholds/c4.json
-"$B/stereo" -load "$D/colored.json" -capture=false -held -note 45 \
+stereo -load "$D/colored.json" -ablate bands
+"$B/pianolab" diagnose piano-distance --candidate "$D/colored.wav" --thresholds assets/thresholds/c4.json
+stereo -load "$D/colored.json" -capture=false -held -note 45 \
   -velocity 100 -ref "$samples/A2v13.wav"
 ```
 
@@ -550,11 +550,11 @@ The 15 holdout rows are from just one additional instrument. Neither
 their mean nor C4 distance warrants promoting a candidate.
 
 ```bash
-"$B/stereo" -preset out/finetune/cma-sep-82.json -sigma .14 -seed 2 \
+stereo -preset out/finetune/cma-sep-82.json -sigma .14 -seed 2 \
   -generations 300 -out "$D/native"
-"$B/stereo" -load "$D/native.json" -anchors "$samples" -sigma .1 \
+stereo -load "$D/native.json" -anchors "$samples" -sigma .1 \
   -seed 19 -generations 140 -out "$D/multi"
-"$B/stereo" -load "$D/multi.json" -held -note 36 -velocity 118 \
+stereo -load "$D/multi.json" -held -note 36 -velocity 118 \
   -ref "$samples/C2v15.wav" -capture=false
 ```
 

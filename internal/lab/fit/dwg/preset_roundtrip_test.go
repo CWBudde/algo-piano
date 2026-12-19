@@ -156,7 +156,7 @@ func TestWritePresetJSONStatesBridgeCouplingExplicitly(t *testing.T) {
 // that rings.
 //
 // Unlike bridge_coupling this was never introduced by a feature commit - the
-// tag predates that feature - and cmd/piano-modal-fit has always written the
+// tag predates that feature - and pianolab fit preset-modal has always written the
 // field unconditionally, so the two serialisers disagreed about the same knob.
 // Found while auditing the parameter for its stability margin.
 func TestWritePresetJSONStatesResonanceGainExplicitly(t *testing.T) {

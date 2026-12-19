@@ -31,7 +31,7 @@ recordings. The registers and sources differ between rows.
 
 We used the [physical study's prepared recordings](../scripts/steinway-physical/full-range/README.md)
 at 48 kHz mono, truncated or zero-padded to six seconds. The initial
-piano-study fit used a 128-sample hop, tail weight 0.55, low onset gain
+`pianolab fit compact` run used a 128-sample hop, tail weight 0.55, low onset gain
 0.05 and diffuse gain 0.85 (0.78 for Yamaha C5). Three least-squares
 sweeps and 150 generations of separable CMA-ES followed the refined web
 procedure. This reduced distance for 560 of 670 strikes. All use the

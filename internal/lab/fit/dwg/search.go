@@ -17,7 +17,7 @@ import (
 // The two sampler modes are not alternatives anyone should fit with — they are
 // the control conditions the optimizer has to beat. A stochastic search that
 // does not outperform a low-discrepancy sequence at the same evaluation budget
-// is not paying for itself, and one round of piano-fit runs is already on
+// is not paying for itself, and one round of pianolab fit preset runs is already on
 // record losing to the deterministic Halton sweep (docs/optimizer-audit.md). Without a control
 // in the same harness, on the same objective and the same budget, that
 // comparison stays anecdotal.

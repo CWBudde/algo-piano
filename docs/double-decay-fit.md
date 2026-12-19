@@ -18,7 +18,7 @@ For a matched comparison, both the starting and fitted scores below load
 that path. The earlier optimization reports remain under `previous_fit`.
 
 A deterministic grid varied only the following values. All candidates were
-scored by the same `cmd/piano-distance` command, with the original five
+scored by the same `pianolab diagnose piano-distance` command, with the original five
 limits and the legacy-v1 score. The selection rule was the lowest score
 within those limits, checked for at least 2× bridge prolongation.
 The two Mayfly smoke inputs were byte-identical and shared their search.
@@ -49,7 +49,7 @@ Reproduce the full-engine comparison from the repository root, substituting
 the desired preset path. The default decay detector is relative to the peak.
 
 ```sh
-go run ./cmd/piano-distance --reference reference/c4.wav \
+go run ./cmd/pianolab diagnose piano-distance --reference reference/c4.wav \
   --preset assets/presets/fitted-c4-mayfly.json --note 60 --velocity 118 \
   --sample-rate 48000 --release-after 3.5 --decay-dbfs -90 \
   --decay-hold-blocks 6 --min-duration 2 --max-duration 30 --json

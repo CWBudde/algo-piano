@@ -30,7 +30,7 @@ Velocity holdouts test dynamics on known pitches. They give no evidence
 about releases, chords or transfer to a different piano. The original C4
 gate continues to use `reference/c4.wav`.
 
-See the [modal prior fit](../cmd/piano-modal-prior/README.md) and
+See the [modal prior fit](../internal/study/c4/prior/README.md) and
 [physical coupling calibration](optimization-workflow.md#calibrate-physical-coupling-across-notes)
 for the training and validation splits.
 
@@ -57,7 +57,7 @@ C4 fence. The legacy spectral term saturates at 30 dB, so comparing
 only aggregate scores misses the size of that regression.
 
 ```bash
-go build -tags asm -o "$samples/distance" ./cmd/piano-distance
+go build -tags asm -o "$samples/pianolab" ./cmd/pianolab
 keys=(C2 A2 C3 C4 C5 A5)
 notes=(36 45 48 60 72 81)
 velocities=(100 108 118)
@@ -66,7 +66,7 @@ for ir in default_96k synth_96k fitted/c4-best fitted/c4-best-ir-coarse; do
         '.body_ir_wav_path=$body | .room_ir_wav_path=$room' assets/presets/default.json > "$samples/test.json"
     for layer in 13 14 15; do
         for i in "${!keys[@]}"; do
-            "$samples/distance" --reference "$samples/${keys[i]}v$layer.wav" \
+            "$samples/pianolab" diagnose piano-distance --reference "$samples/${keys[i]}v$layer.wav" \
                 --preset "$samples/test.json" --note "${notes[i]}" --velocity "${velocities[layer-13]}" \
                 --min-duration 3.5 --max-duration 3.5 --release-after 3.5 --json |
                 jq -c --arg ir "$ir" '[$ir, .score, .spectral_rmse_db]'

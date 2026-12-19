@@ -108,7 +108,7 @@ func TestSustainPedalAloneKeepsIdleBankEmpty(t *testing.T) {
 // assets/presets pins a non-zero resonance_gain - but it was one of two
 // independent mechanisms converting a deliberate zero into whatever
 // DefaultResonanceGain happens to be. The other was omitempty in
-// cmd/piano-fit/output.go, which meant such a preset could not even be written
+// internal/lab/fit/dwg/output.go, which meant such a preset could not even be written
 // out; see TestWritePresetJSONStatesResonanceGainExplicitly.
 //
 // The assertion is bit-exactness against ResonanceEnabled=false rather than

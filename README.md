@@ -20,19 +20,19 @@ Or render offline WAV files:
 
 ```bash
 # Render a test tone (A4 = 440 Hz) with default 96 kHz IR asset
-go run ./cmd/piano-render --note 69 --duration 2.0 --output output.wav
+go run ./cmd/pianolab render preset --note 69 --duration 2.0 --output output.wav
 
 # Try a different runtime sample-rate (IR is resampled automatically)
-go run ./cmd/piano-render --note 69 --sample-rate 44100 --output a4_44k.wav
+go run ./cmd/pianolab render preset --note 69 --sample-rate 44100 --output a4_44k.wav
 
 # Render with preset JSON (default: assets/presets/default.json)
-go run ./cmd/piano-render --preset assets/presets/default.json --note 60 --output middle-c.wav
+go run ./cmd/pianolab render preset --preset assets/presets/default.json --note 60 --output middle-c.wav
 
 # Explicit low-CPU profile (eight modal partials). The v1 default is high-accuracy DWG.
-go run ./cmd/piano-render --profile low-cpu --note 60 --output modal.wav
+go run ./cmd/pianolab render preset --profile low-cpu --note 60 --output modal.wav
 
 # Override IR from CLI (takes precedence over preset)
-go run ./cmd/piano-render --preset assets/presets/default.json --ir assets/ir/default_96k.wav --output middle-c-ir.wav
+go run ./cmd/pianolab render preset --preset assets/presets/default.json --ir assets/ir/default_96k.wav --output middle-c-ir.wav
 
 # Render one octave (12 WAV files) with auto-stop at -90 dBFS decay
 just render-octave root=60 out_dir=out/octave
@@ -49,7 +49,7 @@ just generate-body-transfer model=path/to/soundboard.json output=out/body-modal-
 # Synthesize a new stereo IR (modal+diffuse synthetic body IR)
 just ir-synth output=assets/ir/synth_96k.wav sample_rate=96000 duration=2.0 modes=128 seed=1
 
-# Fit C4 with the unified piano-fit tool (writes fitted preset + report)
+# Fit C4 with pianolab fit preset (writes fitted preset + report)
 just fit-c4 reference=reference/c4.wav preset=assets/presets/default.json output_preset=assets/presets/fitted-c4.json time_budget=120
 
 # Or run the full 5-stage pipeline (see docs/optimization-workflow.md)

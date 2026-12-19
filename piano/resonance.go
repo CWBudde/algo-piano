@@ -131,7 +131,7 @@ type ResonanceEngine struct {
 // loop. Its clamp arm is a real measurement.
 //
 // Nothing in assets/presets is affected - every preset pins 0.00025 - and
-// cmd/piano-fit has no resonance knob, so no fit can reach this either.
+// pianolab fit preset has no resonance knob, so no fit can reach this either.
 const maxResonanceGain = float32(0.00037)
 
 func NewResonanceEngine(sampleRate int, injectionGain float32, perNoteFilter bool) *ResonanceEngine {

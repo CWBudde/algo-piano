@@ -127,7 +127,7 @@ func TestEvaluateRejectsUnknownKeyEvenWhenNull(t *testing.T) {
 // Every gated metric is a non-negative error magnitude, so a non-positive
 // ceiling cannot be met. It also breaks the arithmetic built on top: the
 // worstUsedFraction `got / limit` inverts its ordering below zero, and
-// cmd/piano-fit turns the same threshold into a relative violation for its
+// pianolab fit preset turns the same threshold into a relative violation for its
 // search penalty, where a negative contribution could cancel another metric's
 // real breach. Only zero used to be refused, so a negative entry slipped
 // through and was silently mis-enforced.

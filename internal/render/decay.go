@@ -20,7 +20,7 @@ import "math"
 //     and therefore what makes `output_gain` genuinely score-invariant: scaling
 //     every sample by k scales the peak by k, scales the threshold by k, and
 //     leaves the stop block index unchanged. See
-//     cmd/piano-fit/gain_invariance_test.go, which asserts exactly that on the
+//     internal/lab/fit/dwg/gain_invariance_test.go, which asserts exactly that on the
 //     scoring path.
 //
 //   - ABSOLUTE (`--decay-relative=false`). The threshold is `decayDBFS` below

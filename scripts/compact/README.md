@@ -107,7 +107,7 @@ taper from unity at 16 kHz to zero at 19 kHz. We zero-padded to the next
 power of two above the input length plus 4096 samples, multiplied the real
 FFT by the taper, transformed back and rounded to PCM16 at the original
 length. Oscillator peak search used `-max-mode-hz 16000` in
-`cmd/piano-study` before sparse point allocation. Zero retains the original
+`pianolab fit compact` before sparse point allocation. Zero retains the original
 Nyquist limit. We kept each strike's 1024 complex points and residual
 band count, with three least-squares sweeps and 150 CMA generations.
 The refitted layers were calibrated after applying the playback roll-off.

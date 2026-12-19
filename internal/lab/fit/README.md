@@ -19,7 +19,6 @@ the CSV summary. To test transfer to a different pitch, pass `--train` and
 `--source-note` for the training strike, then `--ref` and `--note` for the
 evaluation strike. Use 44.1 or 48 kHz WAVs at least 250 ms long.
 
-This is the per-strike solver from [piano-study](../../../cmd/piano-study).
 The [native Compact bank](../../../compact/README.md) additionally uses
 per-key mapping, layer calibration and packaging. A single fitted voice
 can be replayed via `--load`.
@@ -32,8 +31,8 @@ pianolab fit dwg --reference reference/c4.wav --note 60 \
   --search random --max-evals 20
 ```
 
-This short example exercises the [piano-fit](../../../cmd/piano-fit)
-preset optimizer. For longer fits, choose the evaluation count and
+`pianolab fit preset` takes the same options and also fits modal presets.
+This short example exercises the optimizer. For longer fits, choose the evaluation count and
 `--time-budget` together. The optimizer stops when either budget runs out.
 The base preset must select DWG or inherit the engine's DWG default.
 Use `--notes 48,60 --reference-map 48=path/c3.wav,60=path/c4.wav` for
@@ -50,9 +49,8 @@ preset for standard parameterized DWG playback.
 ## Output policy and tests
 
 Lab commands check for existing output paths before fitting. Choose a new
-prefix or filename for another run. The standalone `piano-study` and
-`piano-fit` wrappers retain their historical overwrite behavior. The DWG
-optimizer puts temporary work in the system temporary directory by default.
+prefix or filename for another run. Pass `--overwrite` to replace earlier
+results or resume a search in place. The optimizer puts temporary work in the system temporary directory by default.
 
 ```sh
 go test ./internal/lab/fit/...

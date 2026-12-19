@@ -4,11 +4,11 @@ This workflow optimizes shared presets and impulse responses against a reference
 
 ## Goal
 
-Get progressively closer to a reference recording without regressions, using alternating optimization stages with different knob groups via the unified `piano-fit` tool.
+Get progressively closer to a reference recording without regressions, using alternating optimization stages with different knob groups via `pianolab fit preset`.
 
 ## Architecture Overview
 
-The `piano-fit` tool optimizes different parameter groups selected via `--optimize`:
+`pianolab fit preset` optimizes different parameter groups selected via `--optimize`:
 
 | Groups                      | What it optimizes                                                     | IR handling                           |
 | --------------------------- | --------------------------------------------------------------------- | ------------------------------------- |
@@ -34,7 +34,7 @@ its preset path are part of the reproducible output.
 - `--no-resonance`: Disables the resonance engine during optimization. Use for stages 1-3 to avoid the CPU cost of sympathetic resonance (27x speedup). Only enable resonance for final polish stages.
   It is a fitting-speed knob, not a model change: the written preset keeps the
   input preset's own `resonance_enabled`, so a staged pipeline never hands the
-  next stage a preset with resonance permanently switched off. `cmd/piano-modal-fit`
+  next stage a preset with resonance permanently switched off. `pianolab fit preset-modal`
   accepts the same flag with the same semantics — there it silences resonance on
   both sides of the match, the DWG references and the modal candidates alike.
 - `--cpuprofile <file>`: Write CPU profile for performance analysis.
@@ -156,7 +156,7 @@ just fit-c4-stages 600 "$(mktemp -d)"
 ```
 
 The recipe defaults to `out/stages`. Each stage has its own work directory
-and disables resume. When running `piano-fit` directly, pass `--resume=false`
+and disables resume. When running `pianolab fit preset` directly, pass `--resume=false`
 to ignore knob snapshots from earlier renderer or parameter versions.
 Each search uses `--fixed-render` to hold velocity at 118 and release at
 3.5 seconds. Presets cannot store these two controls. The joint search
@@ -185,7 +185,7 @@ Each stage's output preset becomes the next stage's input. Preset fields carry f
 Optimize piano synthesis against reference with the default IR.
 
 ```bash
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --fixed-render \
     --reference reference/c4.wav \
     --preset assets/presets/default.json \
@@ -205,7 +205,7 @@ go run --tags asm ./cmd/piano-fit \
 Optimize a short mono body IR using the piano knobs from Stage 1.
 
 ```bash
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage1.json \
@@ -230,7 +230,7 @@ just generate-body-transfer \
     model=path/to/soundboard.json \
     output=out/body-modal-transfer.json
 
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage1.json \
@@ -254,7 +254,7 @@ re-solved during candidate evaluation.
 Re-optimize piano knobs now that we have a better body IR.
 
 ```bash
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage2.json \
@@ -275,7 +275,7 @@ go run --tags asm ./cmd/piano-fit \
 Joint optimization of both IR synthesis and piano parameters.
 
 ```bash
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage3.json \
@@ -298,7 +298,7 @@ go run --tags asm ./cmd/piano-fit \
 One more piano-only pass to fine-tune with the joint-optimized IR.
 
 ```bash
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --fixed-render \
     --reference reference/c4.wav \
     --preset out/stages/stage4.json \
@@ -332,11 +332,11 @@ export GOMAXPROCS=1
 start=out/stages-20261213/refined.json
 knobs=$(jq -r '.best_knobs | keys | join(",")' "$start.report.json")
 dir=$(mktemp -d)
-go build -tags asm -o "$dir/fit" ./cmd/piano-fit
+go build -tags asm -o "$dir/pianolab" ./cmd/pianolab
 fit_c4_local() {
     local input=$1 name=$2 seed=$3
     shift 3
-    "$dir/fit" --preset "$input" --output-preset "$dir/$name.json" \
+    "$dir/pianolab" fit preset --overwrite --preset "$input" --output-preset "$dir/$name.json" \
         --work-dir "$dir/$name" --resume=false --fixed-render --optimize piano,mix \
         --seed "$seed" --workers 1 --time-budget 3600 --checkpoint-every 0 \
         --gate-thresholds assets/thresholds/c4.json "$@"
@@ -407,7 +407,7 @@ time RMSE had less than 0.00000006 of margin. Rise error increased from
 To reproduce the constrained check, set `dir` to the stage output directory.
 
 ```bash
-go run -tags asm ./cmd/piano-fit --reference reference/c4.wav \
+go run -tags asm ./cmd/pianolab fit preset --overwrite --reference reference/c4.wav \
     --preset "$dir/stage3.json" --output-preset "$dir/constrained.json" \
     --work-dir "$dir/constrained" --resume=false --fixed-render \
     --optimize piano,mix --polish-only --polish-evals 400 --polish-rounds 12 \
@@ -430,7 +430,7 @@ the full spectrum throughout.
 
 ### The automatic gate: `just gate-c4`
 
-`cmd/piano-distance --thresholds <file>` compares a rendered candidate against
+`pianolab diagnose piano-distance --thresholds <file>` compares a rendered candidate against
 the reference and checks the resulting metrics against a calibrated threshold
 file. It exits `0` on pass and `2` on breach, so it works as a CI/pre-commit
 gate. `just gate-c4` wraps it with the canonical C4 render settings:
@@ -509,15 +509,15 @@ reference's RMS envelope splits it into attack, sustain and decay, weighted 40%,
 35% and 25%. The same windows also give the ungated per-band values
 `spectral_low_rmse_db` (0-500 Hz), `spectral_mid_rmse_db` (500 Hz-2 kHz) and
 `spectral_high_rmse_db` (2 kHz and up), printed by `piano-distance`,
-`spectral-compare` and `piano-fit`.
+`spectral-compare` and `pianolab fit preset`.
 
 ### Inspecting one preset by time window and band
 
-`cmd/spectral-compare` shows _where_ in time and frequency a preset is off, which
+`pianolab diagnose spectral-compare` shows _where_ in time and frequency a preset is off, which
 a single score cannot:
 
 ```bash
-go run -tags asm ./cmd/spectral-compare \
+go run -tags asm ./cmd/pianolab diagnose spectral-compare \
     --reference reference/c4.wav \
     --preset assets/presets/fitted-c4-mayfly.json \
     --note 60 --velocity 118 --release-after 3.5 --sample-rate 48000
@@ -558,7 +558,7 @@ paired with `--resume` it is the standard **finishing move** on an existing
 best:
 
 ```bash
-go run -tags asm ./cmd/piano-fit \
+go run -tags asm ./cmd/pianolab fit preset --overwrite \
     --reference reference/c4.wav \
     --preset out/stages/final.json \
     --output-preset out/stages/final.json \
@@ -607,8 +607,8 @@ produced a longer candidate and scored differently — measured on one fitted
 preset, same knobs otherwise, `output_gain` 7.096 scored 0.5208 and 1.357 scored
 0.5061.
 
-`--decay-relative=false` (in `piano-fit`, `piano-distance`, `piano-modal-fit`
-and `piano-render`) restores the absolute threshold, so any number measured
+`--decay-relative=false` (in `pianolab fit preset`, `piano-distance`, `pianolab fit preset-modal`
+and `pianolab render preset`) restores the absolute threshold, so any number measured
 before the change can be reproduced exactly. It also restores the
 level-dependence, so do not use it while comparing candidates rendered at
 different output gains.
@@ -658,12 +658,12 @@ The standalone pass remains available for reproducing experiments.
 
 ```bash
 # 1. Attack pass on the first 350 ms
-go run -tags asm ./cmd/piano-fit \
+go run -tags asm ./cmd/pianolab fit preset --overwrite \
     --preset out/stages/final.json --output-preset out/passes/attack.json \
     --pass attack --pass-window 0:0.35 --time-budget 180
 
 # 2. Sustain pass, chained from the attack pass OUTPUT PRESET
-go run -tags asm ./cmd/piano-fit \
+go run -tags asm ./cmd/pianolab fit preset --overwrite \
     --preset out/passes/attack.json --output-preset out/passes/sustain.json \
     --pass sustain --time-budget 180 --resume=false
 ```
@@ -706,7 +706,7 @@ baseline:
 The `attack` pass is still the only net win, and it is now a bigger one: at
 0.5214 it beats the tracked C4 gate baseline and clears every threshold in
 `assets/thresholds/c4.json`. That is an improvement over the fitting baseline,
-not over the preset users receive — `cmd/piano-render` still defaults to
+not over the preset users receive — `pianolab render preset` still defaults to
 `assets/presets/default.json`.
 
 **The `sustain` pass still regresses, and the earlier explanation was only half
@@ -742,7 +742,7 @@ than the attack pass on its own.
 ```bash
 just sweep-sustain-c4
 # equivalently:
-#   go run ./cmd/piano-fit --sweep --pass sustain \
+#   go run ./cmd/pianolab fit preset --overwrite --sweep --pass sustain \
 #       --preset out/passes/attack.json --reference reference/c4.wav \
 #       --sweep-out out/sweep/sustain-note60.json \
 #       --sweep-samples 9 --sweep-joint-evals 2048 --workers auto \
@@ -832,7 +832,7 @@ neighbourhood, and judge it with `just gate-c4` as always.
 # unison_detune_scale = 1.75, i.e. sweep sample #17.
 just fit-sustain-constrained-c4
 # equivalently:
-#   go run -tags asm ./cmd/piano-fit --pass sustain \
+#   go run -tags asm ./cmd/pianolab fit preset --overwrite --pass sustain \
 #       --preset out/passes/attack-sample17.json --reference reference/c4.wav \
 #       --output-preset out/passes/sustain-constrained.json \
 #       --score-constraint legacy-v1:0.5183 \
@@ -857,7 +857,7 @@ sample #17 still behaves as the sweep described, only from a different origin:
 | sample #17 (sweep numbers)    | 0.3508     | 0.5141      |
 | sample #17 (post-#30)         | **0.3927** | **0.5183**  |
 
-`piano-fit`'s own `legacy-v1` agrees with `just distance-c4` to four decimals on
+`pianolab fit preset`'s own `legacy-v1` agrees with `just distance-c4` to four decimals on
 both presets, so the sweep and the fitter measure the same thing; the offset is
 the renderer, not the tooling. The floor follows the seed, so it is `0.5183`
 today, not the `0.5086` the pre-#30 runs used.
@@ -871,7 +871,7 @@ and can be reported as an opening breach; the ordered penalty carries the search
 back into the feasible region within the first round.
 
 Two runs on the post-#30 renderer, every number measured on the **written**
-preset with `just distance-c4` / `just gate-c4` and a one-evaluation `piano-fit`
+preset with `just distance-c4` / `just gate-c4` and a one-evaluation `pianolab fit preset`
 probe for `decay-v1`:
 
 | run                    | evals | rejected | `decay-v1` | `legacy-v1` | `just gate-c4`                      |
@@ -982,7 +982,7 @@ before the base table was extended to 32 primes it aborted with
 `halton: 9 dimensions exceed the 8-prime base table`.
 
 ```bash
-go run ./cmd/piano-fit --sweep --pass attack \
+go run ./cmd/pianolab fit preset --overwrite --sweep --pass attack \
     --preset out/passes/attack.json --reference reference/c4.wav \
     --sweep-out out/sweep/attack-note60.json \
     --sweep-samples 9 --sweep-joint-evals 2048 --workers auto \
@@ -1047,7 +1047,7 @@ The recipe, repeated until no direction improves `balanced-v2`:
 ```bash
 # One box at a time, always from the current best preset, always at the
 # settings `just distance-c4` uses, always scored under both profiles.
-go run -tags asm ./cmd/piano-fit --sweep --pass none --optimize mix \
+go run -tags asm ./cmd/pianolab fit preset --overwrite --sweep --pass none --optimize mix \
     --preset out/refit/<current>.json --reference reference/c4.wav \
     --sweep-out out/sweep/<name>.json --sweep-samples 9 --sweep-joint-evals 2048 \
     --sweep-profiles legacy-v1,balanced-v2 \
@@ -1138,7 +1138,7 @@ as the criterion the search was steered by, not as a current measurement.
 `--notes` fits several notes jointly against one shared parameter set:
 
 ```bash
-go run -tags asm ./cmd/piano-fit \
+go run -tags asm ./cmd/pianolab fit preset --overwrite \
     --notes 48,60 \
     --reference-map "48=reference/c3.wav,60=reference/c4.wav" \
     --aggregate mean \
@@ -1190,11 +1190,11 @@ out/stages/
 
 ## Resuming Within a Stage
 
-`piano-fit` supports `--resume` (default: true). To continue a run that was interrupted:
+`pianolab fit preset` supports `--resume` (default: true). To continue a run that was interrupted:
 
 ```bash
 # Just re-run the same command — it reads the report and continues
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --preset out/stages/stage1.json \
     --output-preset out/stages/stage1.json \
     --optimize piano,mix \
@@ -1212,7 +1212,7 @@ To verify the full pipeline works end-to-end with minimal time:
 
 ```bash
 # Stage 1: piano knobs
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --reference reference/c4.wav \
     --preset assets/presets/default.json \
     --output-preset out/smoke/s1.json \
@@ -1221,7 +1221,7 @@ go run --tags asm ./cmd/piano-fit \
     --note 60 --time-budget 30 --max-evals 100 --workers auto
 
 # Stage 2: body IR
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --reference reference/c4.wav \
     --preset out/smoke/s1.json \
     --output-preset out/smoke/s2.json \
@@ -1231,7 +1231,7 @@ go run --tags asm ./cmd/piano-fit \
     --note 60 --time-budget 30 --max-evals 100 --workers auto --resume=false
 
 # Stage 3: refine piano with body IR
-go run --tags asm ./cmd/piano-fit \
+go run --tags asm ./cmd/pianolab fit preset --overwrite \
     --reference reference/c4.wav \
     --preset out/smoke/s2.json \
     --output-preset out/smoke/s3.json \
@@ -1246,7 +1246,7 @@ Use an isolated note with a clean attack and a sustained decay. Trim unrelated
 sounds and key release before analysis. Run from the repository root.
 
 ```sh
-go run ./cmd/piano-string-fit -reference reference/c4.wav -note 60 -string-model dwg > /tmp/c4-string-fit.json
+go run ./cmd/pianolab diagnose piano-string-fit -reference reference/c4.wav -note 60 -string-model dwg > /tmp/c4-string-fit.json
 ```
 
 The command writes a deterministic JSON preset fragment to standard output.
@@ -1287,7 +1287,7 @@ coupling and string settings fixed. The default optimization groups are unchange
    block size throughout because the coupling force is applied once per block.
 
 ```sh
-go run ./cmd/piano-fit --preset assets/presets/default.json \
+go run ./cmd/pianolab fit preset --overwrite --preset assets/presets/default.json \
   --optimize coupling --pass none --profile decay-v1 --pass-window 0.1:3.0 \
   --notes 36,48,60,67,72,84 --aggregate mean-max \
   --reference-map '36=reference/c2.wav,48=reference/c3.wav,60=reference/c4.wav,67=reference/g4.wav,72=reference/c5.wav,84=reference/c6.wav' \

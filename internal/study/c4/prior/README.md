@@ -15,7 +15,7 @@ at least 100 ms of audio after key release, or both must use
 ```
 
 ```sh
-go run -tags asm ./cmd/piano-modal-prior --preset assets/presets/modal-calibrated.json \
+go run -tags asm ./cmd/studies c4 modal-prior --preset assets/presets/modal-calibrated.json \
   --recordings reference/notes.json --output-preset out/modal-prior.json
 ```
 

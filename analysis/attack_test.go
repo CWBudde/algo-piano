@@ -202,7 +202,7 @@ func TestAttackMetricDetectsBrighterOnset(t *testing.T) {
 }
 
 // TestAttackMetricUnavailableOnDecayOnlyWindow covers the case that motivates
-// the availability flag: piano-modal-fit calibrates against windows cut out of
+// the availability flag: pianolab fit preset-modal calibrates against windows cut out of
 // the decay, which contain no onset at all. Scoring an attack term there would
 // fold a meaningless number into the calibration, so the term must drop out
 // and the remaining weights must renormalize.

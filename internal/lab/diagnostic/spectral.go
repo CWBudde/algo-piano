@@ -270,7 +270,7 @@ func (c *command) spectral(args []string) error {
 			math.Sqrt(totalSumSq/float64(totalCnt)), totalCnt)
 	}
 
-	// Optimizer-aligned metrics (uses RMS normalization internally, like piano-fit).
+	// Optimizer-aligned metrics (uses RMS normalization internally, like pianolab fit preset).
 	m := analysis.Compare(ref[:n], cand[:n], sr)
 	c.printf("=== Optimizer metrics (RMS-normalized) ===\n")
 	// The norm divisors come from the analysis package rather than being

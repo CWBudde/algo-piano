@@ -3,7 +3,7 @@
 Run from the repository root with the fitted and default presets present.
 
 ```sh
-go run -tags asm ./cmd/hammer-ab --out out/hammer-ab
+go run -tags asm ./cmd/studies c4 hammer-ab --out out/hammer-ab
 ```
 
 Compare `dry-fit-listen.wav` and `dry-unit-listen.wav` first, then the
@@ -63,7 +63,7 @@ gate=assets/presets/fitted-c4-mayfly.json
 unit=$(mktemp /tmp/hammer-unit.XXXXXX)
 jq --arg root "$PWD/assets/presets/" '.ir_wav_path = ($root + .ir_wav_path) | .hammer_contact_time_scale = 1' "$gate" > "$unit"
 for f in "$gate" "$unit"; do
-  go run -tags asm ./cmd/spectral-compare --preset "$f" --note 60 --velocity 118 --sample-rate 48000 --release-after 3.5 | sed -n '1,19p'
+  go run -tags asm ./cmd/pianolab diagnose spectral-compare --preset "$f" --note 60 --velocity 118 --sample-rate 48000 --release-after 3.5 | sed -n '1,19p'
 done
 ```
 

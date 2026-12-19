@@ -35,7 +35,7 @@ func renderAtGain(t *testing.T, gain float32, relative bool) ([]float64, int) {
 }
 
 // TestOutputGainDoesNotMoveTheScoreThroughRenderLength is the load-bearing
-// test behind `piano-fit --match-output-gain` and behind the claim in
+// test behind `pianolab fit preset --match-output-gain` and behind the claim in
 // docs/optimization-workflow.md that output_gain is score-invariant.
 //
 // analysis.Compare RMS-normalises both signals, so a pure level change cannot

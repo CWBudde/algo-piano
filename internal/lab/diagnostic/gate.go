@@ -7,8 +7,8 @@ import (
 	"github.com/cwbudde/algo-piano/internal/gate"
 )
 
-// The threshold model itself lives in internal/gate, because cmd/piano-fit now
-// enforces the very same file DURING a search (see cmd/piano-fit/
+// The threshold model itself lives in internal/gate, because pianolab fit preset now
+// enforces the very same file DURING a search (see internal/lab/fit/dwg/
 // metric_constraint.go). Only the reporting stays here: what this command
 // prints and the exit-2 behaviour are its own contract, and `just gate-c4`
 // output is compared byte for byte across changes.

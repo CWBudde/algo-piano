@@ -224,12 +224,12 @@ const DefaultUnisonCrossfeed = float32(0.0008)
 // hold, and every FITTED preset in assets/presets holds it until PLAN.md 4.1
 // re-voices them - which is what keeps gate-c4 rendering exactly as before.
 // Anything that serialises this field must therefore write it even when it is
-// zero; see the omitempty note in cmd/piano-fit/output.go.
+// zero; see the omitempty note in internal/lab/fit/dwg/output.go.
 //
 // assets/presets/default.json is deliberately NOT pinned and picks this value
 // up. It is the shipped voice rather than a fitted artefact, so pinning it
 // would leave the feature inert everywhere it can be heard. It is also the
-// default --preset for piano-render, piano-fit, piano-modal-fit, piano-distance
+// default --preset for pianolab render preset, pianolab fit preset, pianolab fit preset-modal, piano-distance
 // and opt-bench, so those measure and fit against the corrected renderer, which
 // is the order PLAN.md's working order asks for.
 const DefaultBridgeCoupling = float32(0.035)

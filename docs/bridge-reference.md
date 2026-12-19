@@ -14,8 +14,8 @@ Alexander Holm (CC BY 3.0). Run from the repository root.
 
 ```sh
 mkdir -p out/bridge
-go test -tags offline ./piano ./cmd/bridge-reference -run 'Test(BoardScattering|OfflineBridge|BridgeTransverse|PartialDecay)' -v
-go run -tags offline ./cmd/bridge-reference -samples "$samples" > out/bridge/comparison.csv
+go test -tags offline ./piano ./internal/study/c4/bridge -run 'Test(BoardScattering|OfflineBridge|BridgeTransverse|PartialDecay)' -v
+go run -tags offline ./cmd/studies c4 bridge -samples "$samples" > out/bridge/comparison.csv
 ```
 
 The CSV contains the recording and five renders for every take. The

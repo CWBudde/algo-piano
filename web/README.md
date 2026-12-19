@@ -264,7 +264,7 @@ high-pass filtered twice at 155 Hz (78 Hz for C3–B3) to remove rumble, downmix
 at 48 kHz, trimmed to six seconds beginning 8 ms before onset, then
 peak-normalized. Onset was the first three consecutive 2 ms frames
 above 23% of maximum frame RMS in the first two seconds. Each initial fit used
-`cmd/piano-study -note N -modes 12 -hop 128 -bands 128 -points 1024 -tail-weight .55 -onset-low .05 -noise .85`.
+`pianolab fit compact -note N -modes 12 -hop 128 -bands 128 -points 1024 -tail-weight .55 -onset-low .05 -noise .85`.
 The signed Scale matches the first 200 ms to RMS 3000/32768 and aligns
 each layer's polarity with its softer neighbor. Correlation is their
 normalized dot product after alignment. This keeps the crossfade level
@@ -383,7 +383,7 @@ the Go WASM runner to call the JS globals for all fifteen model and sound combin
 silent key presses, fractional sustain, boolean endpoints and pedal release.
 
 ```bash
-go test ./cmd/piano-wasm ./internal/compact ./internal/webvoice ./cmd/piano-study
+go test ./cmd/piano-wasm ./internal/compact ./internal/webvoice ./internal/lab/fit/compact
 env -i HOME="$HOME" PATH="$PATH" GOOS=js GOARCH=wasm go test \
   -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" \
   -run TestWeb -v ./cmd/piano-wasm

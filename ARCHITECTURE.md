@@ -343,7 +343,7 @@ generate-body-transfer` through the repository's `algo-pde v0.3.0` module
 requirement, which also supplies the boundary-condition integration tests.
 `irsynth.GenerateModalBody` converts that cached transfer into a mono IR with
 explicit gain and loss scaling; it adds no random phase, random modal amplitude,
-or implicit normalization. `piano-fit
+or implicit normalization. `pianolab fit preset
 --body-transfer` loads the artifact once before optimization and varies only
 the cheap IR-rendering controls.
 
@@ -365,7 +365,7 @@ The stage order `string-bank bridge mix -> body IR -> room IR` is serial and fen
 `piano/radiation_test.go`, which drives pure-delay IRs through `Piano.Process` and asserts that the
 room contribution lands at the sum of both delays.
 
-Offline tools (`piano-render`, `piano-fit`, `piano-distance`) fall back to the shipped IR via
+Offline tools (`pianolab render preset`, `pianolab fit preset`, `piano-distance`) fall back to the shipped IR via
 `piano.ApplyDefaultRoomIR`, which installs it as the _room_ stage. The legacy `IRWavPath` is honoured
 only when a caller or preset sets it explicitly.
 
@@ -384,7 +384,7 @@ Defaults:
 
 The v1 high-accuracy profile uses DWG. `Params.SetProfile("low-cpu")`
 selects modal at eight partials. The same choice is available through
-`piano-render --profile`. With the current radiation path, single-note
+`pianolab render preset --profile`. With the current radiation path, single-note
 distances on MIDI 48, 60 and 72 are 0.715, 0.622 and 0.396. The two
 major chords in `piano/core_distance_test.go` measure 0.720 and 0.540
 against a regression limit of 0.89. Pedal and coupling behaviour is therefore
@@ -450,14 +450,14 @@ Runtime IR loading:
 
 Key commands:
 
-- `cmd/piano-render`: offline note rendering
-- `cmd/piano-distance`: objective reference/candidate comparison (`analysis.Compare`)
-- `cmd/piano-modal-fit`: calibrates modal knobs against DWG reference renders and writes modal preset/report (`--no-resonance` silences sympathetic resonance for the calibration renders only; the written preset keeps the input preset's `resonance_enabled`)
-- `cmd/piano-fit`: broader optimization workflow
-- `cmd/ir-synth`: synthetic IR generation (body/room style IR assets)
-- `cmd/spectral-compare`: per-band spectral error of one preset against a recording, by time window
-- `cmd/body-ir-audit`: separates a body IR's level effect from its coloration (`just audit-body-ir`)
-- `cmd/opt-bench`: benchmarks the `piano-fit` search against random and Halton controls (`just opt-bench`)
+- `pianolab render preset`: offline note rendering
+- `pianolab diagnose piano-distance`: objective reference/candidate comparison (`analysis.Compare`)
+- `pianolab fit preset-modal`: calibrates modal knobs against DWG reference renders and writes modal preset/report (`--no-resonance` silences sympathetic resonance for the calibration renders only; the written preset keeps the input preset's `resonance_enabled`)
+- `pianolab fit preset`: broader optimization workflow
+- `pianolab ir`: synthetic IR generation (body/room style IR assets)
+- `pianolab diagnose spectral-compare`: per-band spectral error of one preset against a recording, by time window
+- `pianolab diagnose body-ir-audit`: separates a body IR's level effect from its coloration (`just audit-body-ir`)
+- `pianolab bench`: benchmarks the `pianolab fit preset` search against random and Halton controls (`just opt-bench`)
 
 This supports a practical workflow:
 

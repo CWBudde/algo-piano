@@ -1,7 +1,7 @@
 # Optimizer audit: is the Mayfly search doing its job?
 
 `PLAN.md` 4.9 wants the whole fitting pipeline re-run once the model fixes land.
-Before spending that time we need to know whether `cmd/piano-fit`'s Mayfly search
+Before spending that time we need to know whether `pianolab fit preset`'s Mayfly search
 is a competent optimizer or an expensive random sampler — otherwise 4.9 would
 attribute optimizer failure to the model. **Nothing in this audit tries to
 improve the piano sound.** The deliverable is evidence about the search.

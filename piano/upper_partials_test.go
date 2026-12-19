@@ -10,7 +10,7 @@ import (
 	"github.com/cwbudde/algo-piano/preset"
 )
 
-// C4 reference levels from cmd/spectral-compare at 48 kHz, in dB of
+// C4 reference levels from pianolab diagnose spectral-compare at 48 kHz, in dB of
 // unnormalised Hann-windowed FFT magnitude. Keep these here so CI can
 // enforce the measured decay even without the untracked reference WAV.
 func TestC4UpperBandRetention(t *testing.T) {

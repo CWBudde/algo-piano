@@ -1,12 +1,12 @@
 # Optimizer benchmark (2400 evaluations)
 
 <!-- GENERATED FILE - DO NOT EDIT BY HAND. -->
-<!-- Regenerate with: go run -buildvcs=false ./cmd/opt-bench --report --out-dir out/optbench-2400 --doc docs/optimizer-benchmark-2400.md -->
+<!-- Regenerate with: go run -buildvcs=false ./cmd/pianolab bench --report --out-dir out/optbench-2400 --doc docs/optimizer-benchmark-2400.md -->
 
 > **Generated.** This document is regenerated from the artifacts under `out/optbench-2400/`.
-> Do not edit it by hand; run `go run -buildvcs=false ./cmd/opt-bench --report --out-dir out/optbench-2400 --doc docs/optimizer-benchmark-2400.md` instead.
+> Do not edit it by hand; run `go run -buildvcs=false ./cmd/pianolab bench --report --out-dir out/optbench-2400 --doc docs/optimizer-benchmark-2400.md` instead.
 
-**Lower score is better.** `best_score` is the objective `cmd/piano-fit` _minimizes_ (`cmd/piano-fit/optimize.go` accepts a candidate on `evalRes.aggregate < state.bestEval.aggregate`), so a negative delta in the tables below means the row won.
+**Lower score is better.** `best_score` is the objective `pianolab fit preset` _minimizes_ (`internal/lab/fit/dwg/optimize.go` accepts a candidate on `evalRes.aggregate < state.bestEval.aggregate`), so a negative delta in the tables below means the row won.
 
 ## Case `sustain`
 
@@ -86,12 +86,12 @@ Median over seeds of each run's own trace quantiles, over every score the run pr
 
 ## Method
 
-- **Score direction:** lower is better. `cmd/piano-fit` minimizes the aggregate objective; `best_score` in each `result.json` is that minimum.
-- **Budget:** `--max-evals 2400` per run, with `--time-budget 86400` pinned wide open. piano-fit enforces a wall-clock deadline unconditionally and defaults it to 120s, so the deadline has to be disabled explicitly for runs to be comparable by evaluation count rather than by machine speed and load.
-- **Seeds:** 1, 2, 3 (one independent piano-fit process each; all statistics are medians over these, never a mean of one repeated run).
-- **piano-fit workers:** `--workers 1`. One worker keeps a run a single search rather than a portfolio of independent Mayfly rounds.
+- **Score direction:** lower is better. `pianolab fit preset` minimizes the aggregate objective; `best_score` in each `result.json` is that minimum.
+- **Budget:** `--max-evals 2400` per run, with `--time-budget 86400` pinned wide open. pianolab fit preset enforces a wall-clock deadline unconditionally and defaults it to 120s, so the deadline has to be disabled explicitly for runs to be comparable by evaluation count rather than by machine speed and load.
+- **Seeds:** 1, 2, 3 (one independent pianolab fit preset process each; all statistics are medians over these, never a mean of one repeated run).
+- **pianolab fit preset workers:** `--workers 1`. One worker keeps a run a single search rather than a portfolio of independent Mayfly rounds.
 - **Driver parallelism:** 10 concurrent runs in the most recent driver invocation. A tree assembled over several invocations may have used other values; parallelism affects wall time only, never the eval-budgeted scores.
-- **Binary:** `go build -tags asm -buildvcs=false -o <work>/piano-fit ./cmd/piano-fit`.
+- **Binary:** `go build -tags asm -buildvcs=false -o <work>/pianolab ./cmd/pianolab`.
 - **Reference:** `reference/c4.wav`.
 - **Base preset:** `assets/presets/default.json`.
 - **Comparability caveat:** scores are only comparable within one scoring profile, and each `--pass` selects its own profile. Compare configs within a case, never scores across cases.
