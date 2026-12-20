@@ -21,6 +21,10 @@ func stereoPower(l, r []float64) [][]float64 {
 
 func channelSpectra(l, r []float64) [][]float64 {
 	gain := 1 / math.Sqrt((kit.Power(l[:9600])+kit.Power(r[:9600]))/2)
+	return scaledChannelSpectra(l, r, gain)
+}
+
+func scaledChannelSpectra(l, r []float64, gain float64) [][]float64 {
 	a := globalfit.FrameSpectra(kit.Scaled(l, gain))
 	b := globalfit.FrameSpectra(kit.Scaled(r, gain))
 	for i, x := range a {

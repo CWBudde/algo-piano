@@ -44,6 +44,7 @@ type Objective func(int, []float64) (float64, float64)
 
 // Refinement configures the calibration and optional physical strip.
 type Refinement struct {
+	CaptureCampaign  func([]CampaignKey)
 	PolarSeed        map[int]StringSeed
 	Recheck          bool                                  // revisit joint mechanical choices with the final board fixed
 	TraceFit         func(stage string, fit []JointResult) // post-selection only
@@ -129,6 +130,9 @@ func Independent(keys []TrainingKey, target int, arms []Refinement) ([][]JointRe
 		}
 		if cfg.TraceFit != nil {
 			reportFit(cfg.Name, panel, b, target, cfg.TraceFit)
+		}
+		if cfg.CaptureCampaign != nil {
+			cfg.CaptureCampaign(campaignSnapshot(panel, b, target))
 		}
 		if cfg.TraceSympathetic != nil {
 			traceSympathetic(panel, b, target, cfg)
