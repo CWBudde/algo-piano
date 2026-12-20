@@ -1,7 +1,4 @@
-// Command studies runs the steps of the offline piano studies in scripts.
-//
-// Every study keeps its notes, shell drivers and templates under scripts. The
-// steps read and write files in the working directories given as arguments.
+// Command studies runs the offline piano studies and checks their archives.
 package main
 
 import (
@@ -21,6 +18,7 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/mx100a"
 	"github.com/cwbudde/algo-piano/internal/study/physical"
 	"github.com/cwbudde/algo-piano/internal/study/pnc"
+	"github.com/cwbudde/algo-piano/internal/study/prediction/calreport"
 	"github.com/cwbudde/algo-piano/internal/study/prediction/d7report"
 	"github.com/cwbudde/algo-piano/internal/study/prediction/reports"
 	"github.com/cwbudde/algo-piano/internal/study/prediction/summary"
@@ -46,7 +44,7 @@ var studies = map[string]map[string]func(args []string){
 
 func predictionSteps() map[string]func([]string) {
 	steps := maps.Clone(reports.Steps)
-	for _, group := range []map[string]func([]string){summary.Steps, d7report.Steps} {
+	for _, group := range []map[string]func([]string){summary.Steps, d7report.Steps, calreport.Steps} {
 		for name, run := range group {
 			if _, exists := steps[name]; exists {
 				panic("duplicate prediction step " + name)
