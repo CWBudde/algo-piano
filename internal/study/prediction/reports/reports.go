@@ -14,6 +14,8 @@ import (
 )
 
 var Steps = map[string]func([]string){
+	"measured-board":  measuredBoard,
+	"plath-treble":    plath,
 	"soft-treble":     softTreble,
 	"multistart":      multistart,
 	"fit-gap":         fitGap,

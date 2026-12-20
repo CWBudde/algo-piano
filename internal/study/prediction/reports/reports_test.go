@@ -2,6 +2,7 @@ package reports
 
 import (
 	"github.com/cwbudde/algo-piano/internal/study/kit"
+	"strings"
 	"testing"
 )
 
@@ -25,4 +26,21 @@ func TestCampaignArchives(t *testing.T) {
 		t.Run(dir, func(t *testing.T) { multistart([]string{root(dir)}) })
 	}
 	t.Run("soft-treble", func(t *testing.T) { softTreble(nil) })
+}
+func TestRanksWithTies(t *testing.T) {
+	for i, v := range ranks([]float64{2, 1, 1, 3}) {
+		if v != []float64{.625, .25, .25, .875}[i] {
+			t.Fatalf("rank %d = %g", i, v)
+		}
+	}
+}
+func TestBoardGrid(t *testing.T) {
+	if len(interior(0)) != 1059 || len(interior(2)) != 1013 {
+		t.Fatal("unexpected board coverage")
+	}
+}
+func TestPlathMeasurements(t *testing.T) {
+	if err := kit.Run(func() { measurePlath(strings.NewReader("header\n0;1;2;3;4\n"), 81) }); err == nil {
+		t.Fatal("accepted truncated strike")
+	}
 }
