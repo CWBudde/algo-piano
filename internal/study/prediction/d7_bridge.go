@@ -12,6 +12,11 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/prediction/physical"
 )
 
+func d7Study(mode string) bool {
+	return mode == "d7-bridge" || mode == "d7-reactive" || mode == "d7-refit" ||
+		mode == "d7-energy" || mode == "d7-excitation" || mode == "d7-mobility" || physical.UsesBridgeTraining(mode)
+}
+
 // Stream the two unnormalized signals to the measurement script. Keep
 // recordings in the caller, outside the coupled string simulation.
 func runD7Bridge(a kit.Array, spectra map[int][][][]float64, selected []int, trace string, bands *[88][3]physical.BridgeBands, seedPath string) {
@@ -23,10 +28,10 @@ func runD7Bridge(a kit.Array, spectra map[int][][][]float64, selected []int, tra
 		cfg := jointReference()
 		cfg.Loss = balanced
 		cfg.SympatheticMode = trace
-		if trace == "d7-energy" || trace == "d7-polar" || trace == "d7-tension" || trace == "d7-direction" || trace == "d7-complexity" || trace == "d7-unison" || trace == "d7-pair" || trace == "d7-spatial" {
+		if trace == "d7-energy" || trace == "d7-excitation" || trace == "d7-mobility" || (physical.UsesBridgeTraining(trace) && trace != "d7-joint") {
 			cfg.PolarSeed = readD7Seed(seedPath, v, trace)
 		}
-		if trace == "d7-joint" || trace == "d7-polar" || trace == "d7-tension" || trace == "d7-direction" || trace == "d7-complexity" || trace == "d7-unison" || trace == "d7-pair" || trace == "d7-spatial" {
+		if physical.UsesBridgeTraining(trace) {
 			cfg.BridgeTraining = make(map[[2]int]physical.BridgeBands)
 			for _, k := range keys {
 				for l, velocity := range grandGrid {

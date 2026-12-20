@@ -45,20 +45,27 @@ func (b board3) radiate(x, y []float64) []float64 {
 		if b.weights[i] == 0 {
 			continue
 		}
-		t60 := b.decay * boardT60[i]
-		r := math.Exp(-math.Log(1000) / (rate * t60))
-		a := 2 * r * math.Cos(2*math.Pi*hz/rate)
-		gain := b.weights[i] * (1 - r*r) / 2
-		var prev, older float64
-		for j, v := range x {
-			if j >= 2 {
-				v -= x[j-2]
-			}
-			z := a*prev - r*r*older + gain*v
-			y[j] += z
-			older, prev = prev, z
-		}
+		addBoardVelocity(x, y, hz, b.decay*boardT60[i], b.weights[i])
 	}
+	return b.bandpass(y)
+}
+
+func addBoardVelocity(x, y []float64, hz, t60, weight float64) {
+	r := math.Exp(-math.Log(1000) / (rate * t60))
+	a := 2 * r * math.Cos(2*math.Pi*hz/rate)
+	gain := weight * (1 - r*r) / 2
+	var prev, older float64
+	for j, v := range x {
+		if j >= 2 {
+			v -= x[j-2]
+		}
+		z := a*prev - r*r*older + gain*v
+		y[j] += z
+		older, prev = prev, z
+	}
+}
+
+func (b board3) bandpass(y []float64) []float64 {
 	slow := -math.Expm1(-2 * math.Pi * b.low / rate)
 	fast := -math.Expm1(-2 * math.Pi * b.high / rate)
 	var mean, output float64

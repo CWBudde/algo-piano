@@ -6,6 +6,7 @@ import (
 )
 
 type wireFit struct {
+	lossScale                 [3]float64 // per-wire base amplitude decay factor, zero bypasses
 	tension                   [3]float64 // ratio relative to each wire, zero bypasses the tension experiment
 	shift, gap, participation [3]float64
 }

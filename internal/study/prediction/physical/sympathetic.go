@@ -265,6 +265,17 @@ func observedStrike(panel []keyMechanics, active, receiver, velocity int, wave b
 	return p
 }
 
+// UsesBridgeTraining identifies D7 fits that need stereo targets for
+// the two training dynamics. Energy-only replays do not use targets.
+func UsesBridgeTraining(mode string) bool {
+	switch mode {
+	case "d7-joint", "d7-polar", "d7-tension", "d7-direction", "d7-complexity",
+		"d7-unison", "d7-pair", "d7-spatial", "d7-spatial-joint", "d7-level", "d7-placement":
+		return true
+	}
+	return false
+}
+
 func traceSympathetic(keys []fittedKey, board board3, held int, cfg Refinement) {
 	emit := cfg.TraceSympathetic
 	panel := make([]keyMechanics, len(keys))
@@ -278,11 +289,15 @@ func traceSympathetic(keys []fittedKey, board board3, held int, cfg Refinement) 
 	if receiver < 0 {
 		panic("missing D7")
 	}
+	if cfg.SympatheticMode == "d7-excitation" || cfg.SympatheticMode == "d7-mobility" {
+		traceBridgeMobility(keys, board, held, panel, receiver, cfg)
+		return
+	}
 	if cfg.SympatheticMode == "d7-energy" {
 		traceBridgeEnergy(keys, board, held, panel, receiver, cfg)
 		return
 	}
-	if cfg.SympatheticMode == "d7-refit" || cfg.SympatheticMode == "d7-joint" || cfg.SympatheticMode == "d7-polar" || cfg.SympatheticMode == "d7-tension" || cfg.SympatheticMode == "d7-direction" || cfg.SympatheticMode == "d7-complexity" || cfg.SympatheticMode == "d7-unison" || cfg.SympatheticMode == "d7-pair" || cfg.SympatheticMode == "d7-spatial" {
+	if cfg.SympatheticMode == "d7-refit" || UsesBridgeTraining(cfg.SympatheticMode) {
 		traceBridgeRefit(keys, board, held, panel, receiver, cfg)
 		return
 	}

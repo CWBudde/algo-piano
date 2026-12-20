@@ -10,8 +10,10 @@ import (
 // BridgeFitProbe describes the struck key. The ordinary sympathetic
 // fields (Hz, Cents, Loss, ...) describe the D7 receiver.
 type BridgeFitProbe struct {
+	Profile []PlacementScore `json:",omitempty"`
 	*PairProbe
 	*SpatialProbe
+	*LevelProbe
 	*ComplexityProbe
 	*TensionProbe
 	*JointBridgeCost
@@ -85,7 +87,8 @@ func bridgeBands(x, right []float64) BridgeBands {
 	lo, hi = int(math.Ceil(2351/bin)), int(math.Floor(2399/bin))+1
 	power := max(kit.Sum(p[lo:hi]), 1e-30)
 	shape := kit.Map(p[lo:hi], func(x float64) float64 { return math.Sqrt(x / power) })
-	return BridgeBands{shape: shape, main: main, peak: p[i], level: 10 * math.Log10(max(1e-30, slices.Max(p[lo:hi]))/max(1e-30, p[i])), decay: 10 * math.Log10(max(kit.Sum(q[lo:hi]), 1e-30)/max(kit.Sum(p[lo:hi]), 1e-30))}
+	bandPeak := slices.Max(p[lo:hi])
+	return BridgeBands{shape: shape, main: main, peak: p[i], bandPeak: bandPeak, level: 10 * math.Log10(max(1e-30, bandPeak)/max(1e-30, p[i])), decay: 10 * math.Log10(max(kit.Sum(q[lo:hi]), 1e-30)/max(kit.Sum(p[lo:hi]), 1e-30))}
 }
 
 type bridgeTarget struct {
@@ -200,7 +203,10 @@ func traceBridgeRefit(keys []fittedKey, board board3, held int, panel []keyMecha
 	var directions []DirectionProbe
 	var tails map[DirectionProbe]tailScores
 	var pooled []tailScores
-	spatial := cfg.SympatheticMode == "d7-spatial"
+	var profile []PlacementScore
+	placement := cfg.SympatheticMode == "d7-placement"
+	level := placement || cfg.SympatheticMode == "d7-level"
+	spatial := level || cfg.SympatheticMode == "d7-spatial" || cfg.SympatheticMode == "d7-spatial-joint"
 	pair := cfg.SympatheticMode == "d7-pair" || spatial
 	unison := cfg.SympatheticMode == "d7-unison" || pair
 	complexity := cfg.SympatheticMode == "d7-complexity" || unison
@@ -226,11 +232,16 @@ func traceBridgeRefit(keys []fittedKey, board board3, held int, panel []keyMecha
 				if pair {
 					cfgDirection := cfg.PolarSeed[98].Direction
 					axis.DirectionProbe = &cfgDirection
-					if spatial {
-						tuned.bridge = cfg.PolarSeed[98].Pair
+					var fitted []bridgeModel
+					if placement {
+						tuned.bridge = cfg.PolarSeed[98].FixedPair
+						fitted, pooled, profile = study.fitPlacement(tuned, axis)
+					} else {
+						if spatial {
+							tuned.bridge = cfg.PolarSeed[98].Pair
+						}
+						fitted, pooled = study.fitPair(tuned, axis, cfg.SympatheticMode, cfg.PolarSeed[98].PreviousPair)
 					}
-					fitted, stats := study.fitPair(tuned, axis, spatial)
-					pooled = stats
 					models = append(models, fitted...)
 				} else if unison {
 					seed := cfg.PolarSeed[98].Direction
@@ -273,6 +284,9 @@ func traceBridgeRefit(keys []fittedKey, board board3, held int, panel []keyMecha
 		for _, v := range []int{32, 80, 127} {
 			for j, name := range []string{"modal", "dwg"} {
 				for stage, state := range models {
+					if placement && (stage == 1 || stage == 2) {
+						continue
+					}
 					r, model := state.bridge, state.panel
 					var axis *DualAxisProbe
 					if polar != nil && stage >= 2 {
@@ -303,6 +317,9 @@ func traceBridgeRefit(keys []fittedKey, board board3, held int, panel []keyMecha
 					fit := &BridgeFitProbe{Stage: stage, StringHz: m.s.hz, DampingScale: 1,
 						HammerKg: m.hammer.massAt(m.s.hz), UnisonKg: m.wireGroupMass(),
 						StringLoss: m.s.loss + m.s.slope*m.s.hz*m.s.hz/1e6 + m.damping.loss(m.s.hz, m.s.hz)}
+					if level {
+						fit.LevelProbe = &LevelProbe{}
+					}
 					if pair {
 						fit.PairProbe = pairProbe(r, meter)
 						if spatial {
@@ -331,14 +348,28 @@ func traceBridgeRefit(keys []fittedKey, board board3, held int, panel []keyMecha
 						if study != nil {
 							pred := bridgeBands(p.Total, nil)
 							c := study.costBands(i, layer, j, p.Total, pred)
+							if level {
+								*fit.LevelProbe = study.levelProbe(i, layer, j, pred)
+							}
 							if tension {
 								fit.ShapeCost = study.shapeCost(i, layer, pred)
 							}
 							fit.JointBridgeCost = &c
 						}
 					}
+					if level && held == 127 && v == held && k.Key == 96 && stage >= 3 {
+						fit.recordC7(meter)
+					}
 					if study != nil && fit.JointBridgeCost == nil {
 						fit.JointBridgeCost = &JointBridgeCost{}
+					}
+					// Reuse stage 6 of the level study and report the new placement as 7.
+					if placement && stage >= 3 {
+						fit.Stage = stage + 3
+						if fit.Stage == 7 && profile != nil {
+							fit.Profile = profile
+							profile = nil
+						}
 					}
 					p.BridgeFitProbe = fit
 					cfg.TraceSympathetic(p)

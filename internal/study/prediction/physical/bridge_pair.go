@@ -90,19 +90,32 @@ func searchPair(seed ReactiveProbe, score func(ReactiveProbe) float64) (Reactive
 	return single, pair
 }
 
-func (s *jointBridgeStudy) fitPair(model bridgeModel, axis DualAxisProbe, spatial bool) ([]bridgeModel, []tailScores) {
+func (s *jointBridgeStudy) fitPair(model bridgeModel, axis DualAxisProbe, mode string, previous ReactiveProbe) ([]bridgeModel, []tailScores) {
+	// Keep the reporting study unchanged, including its historical cost.
+	selection := *s
+	selection.fixedOpening = mode == "d7-level"
 	targets := s.tailTargets()
 	evaluate := func(r ReactiveProbe) (float64, tailScores) {
 		trial := model
 		trial.bridge = r
-		base, extra, stats := s.scoreWithTail(trial, axis, targets)
+		base, extra, stats := selection.scoreWithTail(trial, axis, targets)
 		return base + extra, stats
 	}
 	score := func(r ReactiveProbe) float64 { cost, _ := evaluate(r); return cost }
 	models := []bridgeModel{model, model}
-	if spatial {
+	switch mode {
+	case "d7-spatial-joint", "d7-level":
+		models = append(models, model)
+		models[0].bridge.Shape = SpatialProbe{}
+		if mode == "d7-level" {
+			models[2].bridge = previous
+			models = append(models, model)
+		}
+		// Both searches start at the same stage-4 fit.
+		models[len(models)-1].bridge = searchSpatialJoint(model.bridge, score)
+	case "d7-spatial":
 		models[1].bridge = searchSpatial(model.bridge, score)
-	} else {
+	default:
 		models = append(models, model)
 		models[1].bridge, models[2].bridge = searchPair(model.bridge, score)
 	}

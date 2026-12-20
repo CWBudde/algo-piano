@@ -41,6 +41,9 @@ type portWire struct {
 	// Work velocity = free + mobility*force. Reading this relation
 	// must not advance any oscillator, delay or footprint.
 	velocity func() (free, mobility float64)
+	// Read-only state for the optional fixed-support reaction trace.
+	modes  []mode
+	travel float64 // guide samples from the patch edge to the bridge
 }
 
 func (s stringFit) modalPort(mass, width float64, shapeLoss lossShape, fs float64) portWire {
@@ -115,7 +118,7 @@ func (s stringFit) meteredModalPort(mass, width float64, shapeLoss lossShape, fs
 			free += z.read * ((z.c-1)*z.x + z.s*z.v)
 		}
 		return free * fs, mobility
-	}}
+	}, m, 0}
 }
 
 func (s stringFit) guidePort(mass, width float64, shapeLoss lossShape, fs float64) portWire {
@@ -201,7 +204,7 @@ func (s stringFit) meteredGuidePort(mass, width float64, shapeLoss lossShape, fs
 		z := 4 * mass * s.hz
 		u, v := left.buf[left.index], right.buf[right.index]
 		return patch.incoming(u, v), patch.norm2 / z
-	}}
+	}, nil, (period*(1-s.position) - span) / 2}
 }
 
 type bridgeGroup struct {
@@ -228,6 +231,20 @@ func (g group) wireGroupMass() float64 {
 	return .012 * math.Pow(260/g.s.hz, .65)
 }
 
+func (g group) bridgeWire(j int) stringFit {
+	s := g.s
+	if g.count > 1 {
+		s.hz *= math.Exp2(g.offset(j) / 1200)
+	}
+	if factor := g.wires.lossScale[j]; factor != 0 {
+		s.loss *= factor
+	}
+	if ratio := g.wires.tension[j]; ratio != 0 {
+		s = retension(s, ratio)
+	}
+	return s
+}
+
 func (g group) meteredPorts(wave bool, strength, width, fs float64, meters *[3]wireMeter) *bridgeGroup {
 	n := max(1, g.count)
 	corner := g.bridgeCorner
@@ -251,13 +268,7 @@ func (g group) meteredPorts(wave bool, strength, width, fs float64, meters *[3]w
 				meter.common = 2 * mass * g.s.hz / fs
 			}
 		}
-		s := g.s
-		if n > 1 {
-			s.hz *= math.Exp2(g.offset(j) / 1200)
-		}
-		if ratio := g.wires.tension[j]; ratio != 0 {
-			s = retension(s, ratio)
-		}
+		s := g.bridgeWire(j)
 		if wave {
 			b.wires[j] = s.meteredGuidePort(mass, width, g.damping, fs, meter)
 		} else {

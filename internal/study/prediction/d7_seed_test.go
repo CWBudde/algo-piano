@@ -84,3 +84,57 @@ func TestSpatialSeedHoldout(t *testing.T) {
 		t.Fatal(m)
 	}
 }
+
+func TestSpatialJointSeedHoldout(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "spatial.csv")
+	const rows = "Stage,Held,Key,Velocity,ShiftCents,DampingScale,StringHz,Trial,Frequency,Mass,Q,Ratio,AxisCents,Tension1,Tension2,Tension3,BridgeRatio,RadiationRatio,Mass2,Frequency2,Q2,Slope1,Curve1,Slope2,Curve2\n" +
+		"1,80,98,32,2,1,2375,45,2600,.64,600,0,0,1,1,1,0,0,0,0,0,0,0,0,0\n" +
+		"1,80,98,80,2,1,2375,61,2500,.64,600,0,0,1,1,1,0,0,0,0,0,0,0,0,0\n" +
+		"4,80,98,80,2,1,2375,61,1800,1,120,.35,-3,.99,1,1.01,.60,-.35,1,2000,12,1,1,1,1\n" +
+		"4,32,98,127,2,1,2375,61,1800,1,120,.35,-3,.99,1,1.01,.60,-.35,1,2000,12,1,1,1,1\n" +
+		"4,80,98,127,2,1,2375,44,2600,.64,120,.35,-3,.99,1,1.01,.60,-.35,2.1,2850,300,.25,-.5,.75,-1\n"
+	if err := os.WriteFile(path, []byte(rows), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m := readD7Seed(path, 80, "d7-spatial-joint")[98]
+	s := m.Pair.Shape
+	if m.Bridge.Q != 600 || m.Pair.Q != 120 || m.Pair.Second.Frequency != 2850 || s.Slope1 != .25 || s.Curve1 != -.5 || s.Slope2 != .75 || s.Curve2 != -1 {
+		t.Fatal(m)
+	}
+}
+
+func TestLevelSeedHoldout(t *testing.T) {
+	// All four control fields would be wrong if the previous result were
+	// used as the new search start or read from a different split.
+	seed := readD7Seed("d7-spatial-joint.csv", 127, "d7-level")
+	if len(seed) != 7 {
+		t.Fatal(len(seed))
+	}
+	for _, m := range seed {
+		if m.Pair.Frequency != 2200 || m.Pair.Shape.Slope2 != -.5 ||
+			m.PreviousPair.Frequency != 2212.5 || m.PreviousPair.Second.Frequency != 1950 ||
+			m.PreviousPair.Shape.Slope2 != 0 || m.Pair.Q != m.PreviousPair.Q {
+			t.Fatal(m)
+		}
+	}
+}
+
+func TestMobilitySeed(t *testing.T) {
+	for _, h := range []int{32, 80, 127} {
+		seed := readD7Seed("d7-level.csv", h, "d7-mobility")
+		if len(seed) != 7 {
+			t.Fatal(len(seed))
+		}
+		placement := readD7Seed("d7-level.csv", h, "d7-placement")
+		for key, value := range seed {
+			if placement[key] != value {
+				t.Fatal("placement and mobility seeds differ", h, key)
+			}
+		}
+		m := seed[98]
+		if m.FixedPair.Second.Frequency != map[int]float64{32: 2987.5, 80: 2925, 127: 1850}[h] ||
+			m.FixedPair == m.PreviousPair || m.FixedPair == m.Pair {
+			t.Fatal(h, m)
+		}
+	}
+}

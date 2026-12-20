@@ -24,6 +24,8 @@ func (p *PortBalance) add(work, loss float64) {
 // The streams keep only raw observations and power-conjugate signals,
 // never an extra excitation or return path. D7 must be unstruck.
 type TransferProbe struct {
+	*ExcitationProbe
+	*MobilityProbe
 	Windows       []TransferWindow
 	PeakJ, PeakMS float64
 	Streams       [][]float64 `json:"-"`
@@ -41,6 +43,12 @@ func (t *TransferProbe) init(n int) {
 
 func (t *TransferProbe) record(b *sympatheticBridge, i, active, receiver int, work, total float64) {
 	n := len(b.keys) / 2
+	if t.ExcitationProbe != nil {
+		t.ExcitationProbe.record(b, i, active)
+	}
+	if t.MobilityProbe != nil {
+		t.MobilityProbe.record(b, i, receiver)
+	}
 	t.Streams[0][i] = total
 	w := &t.current
 	var recv, other, source, rl, ol, sl float64

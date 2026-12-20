@@ -78,7 +78,7 @@ func iowaTakeBands(path string, k, l int, mono []float64, selected []int, bands 
 }
 
 func traceKeys(mode string) []int {
-	if mode == "d7-bridge" || mode == "d7-reactive" || mode == "d7-refit" || mode == "d7-joint" || mode == "d7-polar" || mode == "d7-tension" || mode == "d7-direction" || mode == "d7-complexity" || mode == "d7-unison" || mode == "d7-energy" || mode == "d7-pair" || mode == "d7-spatial" {
+	if d7Study(mode) {
 		return []int{95, 96, 97, 98, 99, 100, 101}
 	}
 	if mode == "hammer-feedback" {
@@ -120,7 +120,7 @@ func runSteinway(dir, central string, trace string, selected []int, seedPath str
 			wg.Go(func() {
 				defer func() { <-slots }()
 				var target *physical.BridgeBands
-				if trace == "d7-joint" || trace == "d7-polar" || trace == "d7-tension" || trace == "d7-direction" || trace == "d7-complexity" || trace == "d7-unison" || trace == "d7-pair" || trace == "d7-spatial" {
+				if physical.UsesBridgeTraining(trace) {
 					target = &bands[k-21][l]
 				}
 				refs[k-21][l] = iowaTakeBands(iowaPath(dir, central, k, l), k, l, a.At(k - 21).Rows()[l], selected, target)
@@ -135,10 +135,11 @@ func runSteinway(dir, central string, trace string, selected []int, seedPath str
 	h := sha256.New()
 	kit.Check(binary.Write(h, binary.LittleEndian, a.Data))
 	fmt.Fprintf(os.Stderr, "Iowa mono SHA256 %x\n", h.Sum(nil))
-	switch trace {
-	case "d7-bridge", "d7-reactive", "d7-refit", "d7-joint", "d7-polar", "d7-tension", "d7-direction", "d7-complexity", "d7-unison", "d7-energy", "d7-pair", "d7-spatial":
+	if d7Study(trace) {
 		runD7Bridge(a, spectra, selected, trace, &bands, seedPath)
 		return
+	}
+	switch trace {
 	case "contact-geometry", "contact-mechanisms":
 		runGeometry(a, spectra, selected, trace == "contact-mechanisms")
 		return

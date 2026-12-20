@@ -9,11 +9,11 @@ import (
 
 // StringSeed contains the mechanical settings of the earlier joint fit.
 type StringSeed struct {
-	Axis             DualAxisProbe
-	Tensions         [3]float64
-	Direction        DirectionProbe
-	Shift, Scale, Hz float64
-	Bridge, Pair     ReactiveProbe
+	Axis                                  DualAxisProbe
+	Tensions                              [3]float64
+	Direction                             DirectionProbe
+	Shift, Scale, Hz                      float64
+	Bridge, Pair, PreviousPair, FixedPair ReactiveProbe
 }
 
 func restoreJoint(keys []fittedKey, panel []keyMechanics, seeds map[int]StringSeed) bridgeModel {

@@ -10,9 +10,9 @@ import (
 // BridgeBands keeps only gain-independent targets for the training
 // microphones. peak is used for model-to-model comparisons only.
 type BridgeBands struct {
-	shape              []float64
-	main               mainBand
-	peak, level, decay float64
+	shape                        []float64
+	main                         mainBand
+	peak, bandPeak, level, decay float64
 }
 
 func StereoBridgeBands(left, right []float64) BridgeBands { return bridgeBands(left, right) }
@@ -37,6 +37,7 @@ type jointBridgeStudy struct {
 	refs         [][2]BridgeBands
 	opening      [][2][2]float64
 	remoteWeight float64
+	fixedOpening bool
 }
 
 func newJointStudy(panel []keyMechanics, receiver int, board board3, targets []bridgeTarget, refs map[[2]int]BridgeBands) *jointBridgeStudy {
@@ -73,6 +74,8 @@ func (s *jointBridgeStudy) cost(i, l, j int, y []float64) JointBridgeCost {
 	return s.costBands(i, l, j, y, bridgeBands(y, nil))
 }
 
+const remoteLevelWeight = .012
+
 func (s *jointBridgeStudy) costBands(i, l, j int, y []float64, pred BridgeBands) JointBridgeCost {
 	t := s.targets[i]
 	ref := s.refs[i][l]
@@ -82,7 +85,11 @@ func (s *jointBridgeStudy) costBands(i, l, j int, y []float64, pred BridgeBands)
 	c.Sustain = .02 * math.Abs(pred.main.decay-ref.main.decay)
 	c.PeakChange = .005 * math.Abs(10*math.Log10(max(1e-30, pred.peak)/s.opening[i][l][j]))
 	if i != s.receiver && t.key.Vel[l] != 32 {
-		c.RemoteLevel = .012 * s.remoteWeight * math.Abs(pred.level-ref.level)
+		if s.fixedOpening {
+			c.RemoteLevel = s.levelProbe(i, l, j, pred).FixedLevelCost
+		} else {
+			c.RemoteLevel = remoteLevelWeight * s.remoteWeight * math.Abs(pred.level-ref.level)
+		}
 		c.RemoteDecay = .006 * s.remoteWeight * math.Abs(pred.decay-ref.decay)
 	}
 	c.JointCost = c.Spectral + c.Pitch + c.Sustain + c.PeakChange + c.RemoteLevel + c.RemoteDecay

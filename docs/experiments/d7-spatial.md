@@ -90,6 +90,9 @@ the high side. All three training costs fell. None of the fits
 establishes a reliable way to lift the loud D7 response across the
 panel with the two resonances fixed.
 
+The [joint calibration](d7-spatial-joint.md) tests whether adjusting
+frequencies and masses together with the shapes improves transfer.
+
 ## Verification
 
 All 504 control rows matched the previous measurements exactly after
