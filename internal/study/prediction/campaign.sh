@@ -15,5 +15,5 @@ if [ ! -f "$work/round-00.json" ]; then
   CAMPAIGN_SEED="$work" go test -timeout 90m -count=1 -v -run '^TestCampaignSeed$' .
 fi
 CAMPAIGN_RUN="$work" go test -timeout 90m -count=1 -v -run '^TestCampaignLoop$' .
-python3 -B campaign_report.py "$work"
+go run ../../../cmd/studies prediction campaign-report "$work"
 cat "$work/campaign-ledger.csv"

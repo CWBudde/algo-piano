@@ -23,8 +23,8 @@ fi
 IDENTIFY_BASE="$base" IDENTIFY_RUN="$work" \
   go test -timeout 45m -count=1 -v -run '^TestIdentification$' .
 IDENTIFY_AUDIT="$work" go test -count=1 -v -run '^TestIdentificationAudit$' .
-python3 -B campaign_report.py "$work"
+go run ../../../cmd/studies prediction campaign-report "$work"
 IDENTIFY_DENSE_SEED="$work" go test -timeout 45m -count=1 -v -run '^TestIdentificationDenseSeed$' .
 IDENTIFY_DENSE="$work" go test -count=1 -v -run '^TestIdentificationDense$' .
-python3 -B identification/report.py "$work"
+go run ../../../cmd/studies prediction identification "$work"
 cat "$work/campaign-ledger.csv"

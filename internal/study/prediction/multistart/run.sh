@@ -21,7 +21,7 @@ if [ ! -f "$work/input.gob" ]; then
 fi
 MULTI_TRAIN="$work" go test -timeout 4h -count=1 -v -run '^TestMultiTrain$' .
 MULTI_AUDIT="$work" go test -count=1 -v -run '^TestMultiAudit$' .
-python3 -B campaign_report.py "$work"
+go run ../../../cmd/studies prediction campaign-report "$work"
 if [ -n "${MULTI_FIXED:-}" ]; then
   MULTI_FITS="$work" MULTI_PEAKS="$work" go test -count=1 -v -run '^TestMultiPeaks$' .
 fi
