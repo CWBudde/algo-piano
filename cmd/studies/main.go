@@ -21,14 +21,16 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/mx100a"
 	"github.com/cwbudde/algo-piano/internal/study/physical"
 	"github.com/cwbudde/algo-piano/internal/study/pnc"
+	"github.com/cwbudde/algo-piano/internal/study/prediction/d7report"
 	"github.com/cwbudde/algo-piano/internal/study/prediction/reports"
+	"github.com/cwbudde/algo-piano/internal/study/prediction/summary"
 	"github.com/cwbudde/algo-piano/internal/study/strikecheck"
 	"github.com/cwbudde/algo-piano/internal/study/struck"
 )
 
 var studies = map[string]map[string]func(args []string){
 	"keyboard":    keyboard.Steps,
-	"prediction":  reports.Steps,
+	"prediction":  predictionSteps(),
 	"overlay":     kit.OverlaySteps,
 	"bridge":      bridge.Steps,
 	"c4":          c4.Steps,
@@ -40,6 +42,19 @@ var studies = map[string]map[string]func(args []string){
 	"pnc":         pnc.Steps,
 	"physical":    physical.Steps,
 	"strikecheck": strikecheck.Steps,
+}
+
+func predictionSteps() map[string]func([]string) {
+	steps := maps.Clone(reports.Steps)
+	for _, group := range []map[string]func([]string){summary.Steps, d7report.Steps} {
+		for name, run := range group {
+			if _, exists := steps[name]; exists {
+				panic("duplicate prediction step " + name)
+			}
+			steps[name] = run
+		}
+	}
+	return steps
 }
 
 func main() {
