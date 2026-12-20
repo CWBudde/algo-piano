@@ -16,6 +16,7 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/compactbank"
 	"github.com/cwbudde/algo-piano/internal/study/decay"
 	"github.com/cwbudde/algo-piano/internal/study/globalfit"
+	"github.com/cwbudde/algo-piano/internal/study/keyboard"
 	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"github.com/cwbudde/algo-piano/internal/study/mx100a"
 	"github.com/cwbudde/algo-piano/internal/study/physical"
@@ -26,6 +27,7 @@ import (
 )
 
 var studies = map[string]map[string]func(args []string){
+	"keyboard":    keyboard.Steps,
 	"prediction":  reports.Steps,
 	"overlay":     kit.OverlaySteps,
 	"bridge":      bridge.Steps,

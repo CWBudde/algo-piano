@@ -9,15 +9,15 @@ Run from the checkout with the existing public web build and the private keys-st
 ```sh
 export KEYS_STUDY="$HOME/.cache/keys-study"
 source "$KEYS_STUDY/cp80/env"
-python3 scripts/keyboard-web/pack.py
+go run ./cmd/studies keyboard pack
 GOOS=js GOARCH=wasm go build -tags 'pianoweb pianostudy' -ldflags '-s -w' -o "$KEYS_STUDY/keyboard-web/piano.wasm" ./cmd/piano-wasm
 node scripts/keyboard-web/verify.mjs
-python3 scripts/keyboard-web/serve.py
+go run ./cmd/studies keyboard serve
 ```
 
 Open http://127.0.0.1:42787/ or run just the last command to restart an existing build. With Playwright and its Firefox executable available, run `node scripts/keyboard-web/test.cjs` to check live audio, demo playback, selection cancellation and returning to acoustic sounds. EXE can point to an existing Playwright Firefox.
 
-The packer includes all roots needed for MIDI 48 through 83, using the same neighboring layers as the private study. The input directories are research/modal/banks, research/harp26/decay26, research/harp26/treble/selected, dwg, banks, cpattack, fit, keyoff and rel. Keep the study Python helpers available. The first 128 ms of the fitted CP80 Modal and all DWG strikes are stored as synthesized excitation kernels. Key-up and mechanical pedal kernels are also prepared offline. No original strike recordings are served.
+The packer includes all roots needed for MIDI 48 through 83, using the same neighboring layers as the private study. The input directories are research/modal/banks, research/harp26/decay26, research/harp26/treble/selected, dwg, banks, cpattack, fit, keyoff and rel. The packer uses `actions.py` to call the private keys-study Python and NumPy helpers for root selection, key-off and pedal synthesis. Serving the banks requires only Go. The first 128 ms of the fitted CP80 Modal and all DWG strikes are stored as synthesized excitation kernels. Key-up and mechanical pedal kernels are also prepared offline. No original strike recordings are served.
 
 Use `--combined-only` to pack the five Combined harpsichord banks alone. Set `KEYS_BANK_OUTPUT` to override the private output directory. The strike includes the synthesized first 128 ms. Where available, a second set of poles begins at 350 ms with a 150 ms raised cosine crossfade. The second fit uses its own phase origin and the opening strike RMS for gain.
 
