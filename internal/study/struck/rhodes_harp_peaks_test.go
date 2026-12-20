@@ -405,7 +405,7 @@ type recurringHit struct {
 
 // Look for recurring quieter lines independently of the precise pole
 // predictions. Count each strike at most once in a 24 Hz interval.
-func recurringPeaks(panel []harpPeakStudy) []recurringHit {
+func recurringAnchor(panel []harpPeakStudy) float64 {
 	center := panel[0].Center
 	var candidates []float64
 	var sets [][]harpPeak
@@ -431,8 +431,14 @@ func recurringPeaks(panel []harpPeakStudy) []recurringHit {
 			count, level, anchor = len(hits), kit.Median(hits), c
 		}
 	}
+	return anchor
+}
+
+func recurringPeaks(panel []harpPeakStudy) []recurringHit {
+	anchor := recurringAnchor(panel)
 	var out []recurringHit
-	for j, p := range sets {
+	for j, row := range panel {
+		p := recurringLines(row.Rec[0])
 		q, ok := nearbyPeak(p, anchor, 12)
 		if !ok {
 			continue

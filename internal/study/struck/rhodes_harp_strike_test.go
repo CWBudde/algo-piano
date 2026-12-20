@@ -86,6 +86,7 @@ type strikeFork struct {
 	contact geometryContact
 	shape   restoringShape
 	pole    complex128
+	vectors [][]float64
 }
 
 func makeStrikeFork(a forkAssembly, k, n int, pos float64, law modeLoss) strikeFork {
@@ -97,7 +98,7 @@ func makeStrikeFork(a forkAssembly, k, n int, pos float64, law modeLoss) strikeF
 	v := geometryBasis{Vertical: modes}.contact(0, pos)
 	m := v.modes[0].assemblyMode
 	kit.Assert(math.Abs(turn*m.Hz/r.w-1) < 1e-10 && m.Tip > 0, "incorrect primary")
-	return strikeFork{v, restoringBeam(a, m), r.pole}
+	return strikeFork{v, restoringBeam(a, m), r.pole, r.vectors}
 }
 
 // Reuse the expanded shared SI hammer, pickup calibration and rank

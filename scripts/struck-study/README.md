@@ -6436,3 +6436,852 @@ model unchanged. A useful next test would track the whole family
 across ranks and time, including lines two fundamentals away, to
 check which carrier assignment predicts the other lines and their
 signed closures.
+
+### Which line is the mechanical carrier?
+
+The [stage measurements](#where-do-the-companion-phases-appear-in-the-simulation)
+showed how easily a sideband can become the most repeatable voltage
+peak. Test five possible carrier positions on the same F3–D♯4 panel
+of 143 ETI takes and both fixed simulations. Use the same private
+inputs and decoder. This analysis creates no audio assets.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpFamily'
+HARP_FAMILY=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpFamily$' -v
+```
+
+**Prediction.** Let C be the recurrent voltage peak measured on one
+strike and F the measured fundamental. Inspect C + jF for j from
+−2 through +2. Keep the existing level, local noise and harmonic
+gates. Require C plus at least one companion within 8 Hz of its slot.
+This admits pairs separated by 2F even if the intervening peak is
+undetectable. Redetect C within 8 Hz in the separate 120–240 ms
+window and apply the same gates there.
+
+For a weak mechanical oscillation, the first-order change in flux
+is its displacement times the pickup slope along the fundamental
+trajectory. Probe that slope on the existing simulations at the same
+key, rank and time. Only the fundamental displacement enters this
+derivative. For carrier position m, predict line j from slope harmonic
+j−m, including negative orders by conjugation. Apply the voltage
+derivative, load response, substep averaging and modeled high-pass
+phase. Reference both spectra to their own H1 voltage phase. The
+calculation assumes one weak carrier and approximately stationary
+motion within each window. It does not impose a new pole on the model.
+
+**Scoring.** Project the five complex voltage coefficients onto each
+predicted pattern. The squared normalized inner product ranges from
+zero to one. It removes one common amplitude and phase per frame.
+It measures the shape of these five slots only. Include subthreshold
+slots in the projection so that predicting a strong absent line costs
+something. For phase checks use only pairs passing both detection
+gates. All coefficients use the exact grid C + jF at the Blackman
+window midpoint. A signed phase error near 180° indicates opposite
+sign even when stronger lines dominate the projection.
+
+For the split check, leave ranks 32, 35, 38 and 41 out of both
+recurring peak selection and choice of m. Choose one m per key by
+mean opening score on the other nine ranks. Keep it fixed for the
+reserved strikes and later window. This split checks the assignment
+within the existing calibrated system. The later window also includes
+nonreserved ranks. Log groups 0, 1 and 2 give selection, reserved
+and later frames. The all-ranks view uses the earlier peak selection
+for comparison.
+
+**Simulation check.** Select m on each simulated voltage frame and
+look independently for a single detected tip line within 8 Hz of
+one of the five slots. The two agree in 143/143 original and 109/109
+retuned opening frames with a unique tip reference. The other
+34 retuned strikes lack a qualifying family or unique reference.
+The original assembly places the carrier one slot above C in 104
+cases and one below in 39. The retuned assembly places it at C
+in all 109. This checks recovery within the same physical model.
+It cannot validate the pickup physics against ETI. A separate
+synthetic test recovers all five positions when a sideband is
+stronger than the carrier. Reading the slope leaves the three
+simulated signals sample-identical in the probe test.
+
+**ETI.** With all ranks available, 85 opening frames qualified.
+In order from C−2F to C+2F the detection counts were 45, 47, 85,
+41 and 73. The wider search explains the increase from 56 strikes
+in the immediate-neighbor study. The split retained 58 selection
+and 26 reserved opening frames. Only 37 frames qualified in the
+later window.
+
+A large score sometimes concealed an almost 180° error on the
+weaker adjacent lines. On B♭3 the original assembly's pickup slope
+gave a median absolute error of 175.1° on adjacent pairs and 2.6°
+on pairs spaced by 2F in the all-ranks opening view. As a sensitivity
+check, reverse the **entire** recording convention. On the H1 clock
+this changes the sign of odd offsets relative to the center.
+It leaves phase differences two slots apart unchanged. Run the same
+selection and evaluation for each global convention. Never select
+polarity by key or rank.
+
+The table reports mean scores on the same 26 reserved strikes.
+The center column fixes the carrier at C. The selected column uses
+the offset chosen on the other ranks. Errors are median absolute
+wrapped errors over detected pairs, which can share a strike.
+
+| Assembly | Global sign | Center | Selected | F error, 45 pairs | 2F error, 46 pairs |
+|---|---|---:|---:|---:|---:|
+| Original | Existing | 0.037 | 0.518 | 173.7° | 9.9° |
+| Original | Reversed | 0.048 | 0.824 | 6.3° | 9.6° |
+| Retuned | Existing | 0.035 | 0.527 | 174.1° | 9.5° |
+| Retuned | Reversed | 0.048 | 0.823 | 5.9° | 9.1° |
+
+The small change in 2F error comes from reselecting m on the
+nonreserved strikes under each sign. The measured 2F phases are
+invariant. With the original assembly and the existing assignments
+held fixed, reversing the sign alone gives approximately 0.81.
+
+Here are the original assembly's assignments under the reversed
+control. Frequencies are medians inferred from C + mF on reserved
+strikes. The later column applies the same assignment in the second
+window wherever measurable, across all ranks.
+
+| Key | Reserved strikes | m | Inferred Hz | Reserved score | Later score |
+|---|---:|---:|---:|---:|---:|
+| F3 | 3 | +1 | 3574.1 | 0.223 | 0.202 |
+| F♯3 | 3 | +1 | 3811.7 | 0.949 | 0.928 |
+| G3 | 3 | +1 | 4025.3 | 0.934 | 0.949 |
+| G♯3 | 3 | +1 | 4204.5 | 0.904 | 0.888 |
+| A3 | 1 | 0 | 4374.9 | 0.417 | — |
+| B♭3 | 4 | +1 | 4726.2 | 0.855 | 0.884 |
+| B3 | 1 | +1 | 4957.4 | 0.913 | — |
+| C4 | 3 | +1 | 5204.1 | 0.965 | 0.960 |
+| C♯4 | 3 | −1 | 4940.5 | 0.953 | — |
+| D4 | 2 | +1 | 5801.8 | 0.944 | — |
+
+D♯4 lacked eligible reserved strikes. F3 and A3 remain weak.
+On G♯3 the median adjacent phase error was still 81.6° on the
+reserved strikes despite the high score. The C♯4 estimate falls
+below C4. A good within-key match does not establish that the same
+mechanical mode has been followed across the register.
+
+Treat this as a clue about the sign convention. We inspected the
+phase discrepancies before adding this control, so the reserved
+ranks are a check on the assignments. They cannot provide a blind test of polarity.
+The [earlier wiring study](#harp-wiring-pitch-movement-and-upper-harmonics)
+found support for the existing polarity in the bass. The direct
+recordings have no independent absolute polarity reference.
+
+**Decision.** A repeatable peak is often consistent with a sideband.
+Do not retune a mechanical mode to that peak, or infer a new mode
+from every neighbor. Even the higher scores describe relative
+levels and phases around a measured frequency. They do not predict
+the absolute pitch, attack energy or decay. Keep the renderer and
+wiring unchanged. The next discriminating check would estimate the
+sign independently from low harmonics on these same keys, without
+using any of the five upper lines, and see whether it predicts the
+odd-offset phases.
+
+### Do the low harmonics predict upper sideband polarity?
+
+Use the same 143 ETI takes, assemblies and private inputs as the
+[five-line study](#which-line-is-the-mechanical-carrier). All
+measurements are in memory.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpPolarity'
+HARP_POLARITY=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpPolarity$' -v
+```
+
+**Independent sign estimate.** Compare H2–H5 in the 120–240 ms
+window on every strike, regardless of which upper lines are present.
+The pitch estimate uses low harmonic magnitudes. Neither the phase
+of H1 nor any of the five upper coefficients enters the sign choice.
+Normalize each complex vector to unit length to cancel constant gain.
+For each sign minimize the squared error over one shared time shift,
+in half-degree steps of the fundamental phase. Each harmonic rotates
+by its order times that shift. The margin in dB is ten times the
+base-ten logarithm of reversed error divided by existing error.
+Negative values favor reversal.
+
+Select a single sign per renderer from the median margin on nine
+ranks per key (99 strikes). Reserve ranks 32, 35, 38 and 41 on
+all 11 keys (44 strikes). Check the opening window, H1–H5 and the
+time-invariant phase combination `2φ(H2) − φ(H4)` separately.
+A single sinusoid can trade sign for time shift. The synthetic test
+checks this ambiguity for odd harmonics and verifies that H2 and
+H4 together distinguish the two signs under gain and timing changes.
+
+**Sign convention.** The earlier viscoelastic renderer calls
+[`orbitField.readFlux`](../../internal/study/struck/eti_orbit.go),
+which takes current flux minus previous flux. The
+[coupled solver](../../internal/study/struck/rhodes_harp_coupled_test.go)
+computes induced voltage as the *negative* time derivative of flux
+linkage. Both apply the same alternating pickup groups. To isolate
+this distinction, feed the earlier difference operator the same
+linkage along a single free mode as the coupled solver. Before load
+and wiring, the sum of the two derivative estimates has relative
+RMS below 0.0001. This test isolates a global sign difference
+independently of the recordings.
+
+**Low harmonics.** Replay the earlier viscoelastic readout on the
+same keys with the same 73-key winding pattern. The selected global
+sign won every H2–H5 comparison by more than 1 dB, including all
+44 reserved strikes. The opening H2–H5 and later H1–H5 checks gave
+the same decisions. The last column counts reserved strikes where
+the even-only phase check favored reversal.
+
+| Renderer | Selected sign | Selection median dB | Reserved median dB | H2/H4 reversed |
+|---|---|---:|---:|---:|
+| Earlier viscoelastic | Existing | +12.41 | +12.76 | 7/44 |
+| Coupled original | Reversed | −21.19 | −20.68 | 42/44 |
+| Coupled retuned | Reversed | −20.13 | −20.59 | 40/44 |
+
+This reconciles the [bass result](#harp-wiring-pitch-movement-and-upper-harmonics)
+with the upper-register measurements. The two readouts have opposite
+output conventions. Absolute polarity at the recording input remains
+unknown.
+
+**Prediction on upper lines.** Lock the global sign from the low
+harmonics. Select the carrier per key on the nonreserved opening
+frames as before. On the 26 eligible reserved strikes, compare that
+sign with its opposite at the **same carrier**. This changes only
+the odd offsets on the H1 phase reference. The earlier five-line
+table allowed carrier selection to change with the sign, so its
+opposite-sign scores differ slightly.
+
+| Assembly | Score with predicted sign | Opposite | Median adjacent error | Opposite | Median 2F error, either sign |
+|---|---:|---:|---:|---:|---:|
+| Original | 0.824 | 0.515 | 6.27° | 173.73° | 9.55° |
+| Retuned | 0.823 | 0.522 | 5.91° | 174.09° | 9.05° |
+
+For each assembly the predicted sign improved the score on 25/26
+strikes and gave the smaller error on 40/45 adjacent pairs. All 46
+pairs spaced by 2F were invariant. The original assembly's errors on
+B♭3 and C♯4 fell to 4.9° and 7.1°. F3 and G♯3 still gave 104.1°
+and 81.6°. Pairs within a strike share lines. This checks a prediction
+from disjoint frequencies and times on a previously examined dataset.
+It is not a new independent recording or a test of absolute tuning.
+
+**Decision.** Preserve the alternating winding pattern and the
+reciprocal signs of voltage and force inside the coupled solver.
+For future comparisons with ETI, use one global inversion at the
+coupled output. The diagnostic applies it algebraically to the
+recording, which gives the same relative sign. No playback code,
+physical parameters or banks changed. A sign correction affects
+phase comparisons and subtraction. It cannot change the spectral
+magnitudes or explain the excessive persistence of upper partials.
+
+### Do inferred carriers follow one mode across the register?
+
+**Output reference.** The ETI stage and frequency-family comparisons
+now invert the simulated jack voltage once, after the winding map,
+load and high-pass filter. The polarity audit still requests the raw
+solver output. The older tables above use the original sign labels.
+For the five-line test, `opposite 0` now means the ETI reference
+(formerly reversed) and `opposite 1` the solver reference. On 26
+reserved strikes the default reproduces 0.82401 and 0.82323 for
+the original and retuned assemblies. At a fixed carrier, the inversion
+shifts the H1-referenced phase difference between adjacent lines by
+180° and leaves the difference across 2F unchanged. The tip trajectory, flux, feedback and player are unchanged.
+
+Use the same private inputs as the [sign test](#do-the-low-harmonics-predict-upper-sideband-polarity).
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarp(ETIReference|Register)'
+HARP_REGISTER=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpRegister$' -v
+```
+
+**Cross-check without a center peak.** On the same 143 strikes,
+look for two off-harmonic peaks separated by twice the measured
+fundamental F within 8 Hz. Search midpoints from 16F to 23F,
+covering the earlier register estimates. Use the same opening
+120 ms, −85 dB threshold and 10 dB margin above the local floor. The 1.8–7 kHz detector
+must resolve both members. This limits coverage at the top.
+The midpoint is a possible mechanical frequency if these peaks
+are the first sidebands.
+
+Select the most recurrent midpoint within ±12 Hz on the nine
+nonreserved ranks per key. Each strike gets one vote, breaking ties
+by the median level of the weaker peak. Other sideband orders can
+give the same spacing. On F♯3, for example, counting recurrence
+alone favored 4181 Hz and gave 165° median phase error on the
+reserved strikes. After seeing this failure we required the training
+pair to agree with the predicted phase across the two first
+sidebands to within 90°. This is an exploratory refinement on the
+same dataset. Apply no phase gate to ranks 32, 35, 38 and 41.
+
+Measure the five complex voltage coefficients again, now centered
+on the pair midpoint. Score that midpoint as the carrier. Compare
+with the prior voltage-peak method, which can select a carrier off
+its center. The two methods share the recordings and pickup
+response. Agreement checks the choice of spectral lines and cannot
+by itself prove which part of the assembly is moving.
+
+**Results.** In simulated voltage, every eligible reserved midpoint
+had a detected tip-motion peak within 8 Hz (44/44 original and 36/36
+retuned). In ETI, 24/44 reserved strikes qualified. Only 11 of those
+24 had a detected voltage peak at the midpoint itself. Both pickup
+templates gave the same per-key median frequencies. The table uses
+the original template for the score (median fraction of complex
+energy explained in the five lines) and the phase error across 2F.
+The model column is the retuned mode with the largest tip coefficient
+above 3 kHz.
+
+| Key | Training / 9 | Reserved / 4 | Reserved midpoint Hz | Model Hz | Score | Phase error |
+|---|---:|---:|---:|---:|---:|---:|
+| F3 | 5 | 2 | 3605.5 | 3417.0 | 0.975 | 12.6° |
+| F♯3 | 6 | 3 | 3811.5 | 3594.0 | 0.987 | 5.2° |
+| G3 | 9 | 3 | 4024.7 | 3785.7 | 0.933 | 6.4° |
+| G♯3 | 6 | 3 | 4204.6 | 3985.7 | 0.919 | 11.0° |
+| A3 | 1 | 0 | — | 4191.3 | — | — |
+| B♭3 | 8 | 4 | 4726.2 | 4419.5 | 0.895 | 2.2° |
+| B3 | 3 | 1 | 4957.4 | 4656.3 | 0.953 | 9.9° |
+| C4 | 5 | 3 | 5204.0 | 4900.5 | 0.972 | 13.4° |
+| C♯4 | 9 | 3 | 4941.0 | 5152.2 | 0.951 | 9.4° |
+| D4 | 5 | 2 | 5802.2 | 5429.9 | 0.948 | 18.1° |
+| D♯4 | 0 | 0 | — | 5720.6 | — | — |
+
+The two methods overlapped on 23 reserved strikes. Outside F3 the
+median absolute difference on each shared key was at most 0.51 Hz.
+F3 moved from 3574.1 Hz (three strikes, score 0.235) to 3605.5 Hz
+(two, 0.975). Just one strike was common, with a 28.44 Hz difference.
+The G♯3 result across 2F leaves the earlier adjacent-line phase error
+open. Neither A3 nor D♯4 has a reserved estimate.
+
+**Continuity check.** Predict each interior key by the geometric
+mean of its neighbors' training medians, requiring at least three
+training matches on each side. Compare the nearest carrier position
+in the same five lines with the measured midpoint. The prediction
+never enters the selection. On F♯3, G3 and B3 both chose the same
+position. On C4 the neighbor prediction favored one position below
+the midpoint and the score fell from 0.972 to 0.035.
+
+On C♯4 the training median was 4938.3 Hz and all three qualifying
+reserved strikes had a direct peak near the midpoint. C4 and D4
+predicted 5495.5 Hz, two fundamental spacings higher. Assigning that
+position dropped the score from 0.951 to 0.024 (retuned template,
+0.948 to 0.020). No C♯4 pair recurred within 12 Hz in the 120–240 ms
+window, so the opening evidence cannot establish its persistence.
+
+**Decision.** Eight keys put the midpoint 5.5–6.9% above the model
+frequency. C♯4 puts it 4.1% below. The median across all nine keys
+is +6.2%. Keep the model parameters fixed. The opening supports a
+repeatable group of spectral lines at C♯4, but identifying a single
+mechanical mode across this break would require separate evidence.
+A smooth correction would obscure that distinction.
+
+### Do two carrier families coexist from C4 to D4?
+
+**Question.** On C♯4 the neighbor prediction is about 2F above the
+selected carrier, where F is the measured fundamental. The two
+candidates can share a first sideband. A single moving tine can also
+produce a third sideband at the other candidate's outer first
+sideband. Counting peaks alone cannot distinguish these explanations.
+
+Use the [register study](#do-inferred-carriers-follow-one-mode-across-the-register)
+inputs and the same two assemblies. The [Go diagnostic](../../internal/study/struck/rhodes_harp_coexist_test.go)
+stores no recordings or fitted parameters.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpCoexist'
+HARP_COEXIST=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpCoexist(Peaks)?$' -v
+```
+
+**Recordings.** Scan all 126 sustains, ranks 1–42 on each key.
+Use the previous training medians of 5201.7, 4938.3 and 5806.0 Hz.
+Look one F below on C4 and D4, one F above on C♯4, for the shared
+peak M within 12 Hz. Test for companions at M−2F and M+2F within
+8 Hz, using the previous off-harmonic, level and local noise gates.
+These give candidate carriers at M−F and M+F. Rank orders the takes
+within a key. It does not measure hammer speed. All level comparisons
+use ratios within a strike to cancel changes in recording gain.
+
+| Key | Lower pair | Upper pair | Both | Ranks with both | Stronger outer line |
+|---|---:|---:|---:|---|---|
+| C4 | 3 | 8 | 3 | 36, 37, 39 | Upper by 15.0, 12.4, 9.5 dB |
+| C♯4 | 12 | 2 | 2 | 41, 42 | Lower by 16.0, 9.7 dB |
+| D4 | 0 | 7 | 0 | — | — |
+
+All pairs were in ranks 30–42. In the separate 120–240 ms window
+only four C4 upper pairs remained. A missing pair is inconclusive.
+For example, 18/29 lower-rank C♯4 openings had a direct peak within
+16 Hz of 4938.3 Hz even though none had a qualifying pair. This
+wider window allows frequency drift in the direct count only.
+
+**Predict one line at a time.** Use the two existing pickup slope
+templates separately on ranks 30–42. Compare the earlier assignment,
+the opposite assignment, and both together on the same five complex
+coefficients from M−2F to M+2F. Omit each coefficient in turn.
+Estimate one complex amplitude per carrier by least squares on the
+other four and predict the omitted coefficient. Sum the five squared
+errors per strike. Report the median of 10 log10(joint error / earlier
+error). Positive values favor the earlier single carrier. Also check
+the shared coefficient alone. The synthetic test recovers known
+mixtures under a 200-fold gain change.
+
+| Key | Detected / 13 | Reserved / 4 | Error change, original | Retuned | Competitor dB, ranks 30–35 | Ranks 36–42 |
+|---|---:|---:|---:|---:|---:|---:|
+| C4 | 8 | 3 | +3.67 dB | +3.53 dB | −30.5 (1) | −25.5 (7) |
+| C♯4 | 12 | 3 | +1.97 dB | +1.87 dB | −25.6 (6) | −27.9 (6) |
+| D4 | 7 | 2 | +1.89 dB | +1.82 dB | −19.2 (4) | −19.4 (3) |
+
+The last two columns give the median amplitude of the competing
+carrier relative to the earlier one in the joint projection of all
+five lines, using the original template. Counts are in parentheses.
+They describe how the projection splits the signal. They cannot
+establish the physical level of a second mode.
+
+Adding the second carrier increased the total prediction error on
+all 27 qualifying openings, including all eight reserved strikes,
+with both templates. The competing carrier alone also lost all 27
+comparisons. For the shared line alone, the joint prediction improved
+on one strike with the original template and two with the retuned
+template. As a control, fix M from the training medians and each
+strike's low pitch without detecting any upper peak. Adding the
+second carrier still increased total prediction error on all 39
+strikes with each template.
+
+**Separate lines.** After inspecting the opening peaks, search the
+same band (±2.5F around the predicted M) for three consecutive lines
+each more than 25 Hz from the proposed grid. Require each adjacent
+spacing to agree with F, and the total span with 2F, within 8 Hz.
+Count overlapping triplets once per strike. Only C♯4 ranks 37–41
+qualified, all in the opening. Four of these five strikes also
+contained the lower pair. Triplet centers fell near 17.5F, 18.5F or
+19.5F. At ranks 39–41 the line near 5.13 kHz was 10.5–12.2 dB below
+the shared peak. This exploratory observation does not establish
+a mechanical origin or exact half-integer locking.
+
+**Decision.** Keep the single assignment on each key. The outer
+lines become more similar in level in the five dual detections,
+but the complex predictions give no evidence of a rank-dependent
+handover between these two carriers. The test assumes exact 2F
+separation and a common pickup response within 120 ms. It cannot
+exclude a weak or detuned mode, or identify the separate C♯4 lines.
+No change to the mechanical model follows from this check.
+
+### Are the C-sharp 4 lines locked to half the fundamental?
+
+The [coexistence study](#do-two-carrier-families-coexist-from-c4-to-d4)
+found a second group of peaks on C♯4 ranks 37–41. Test three possible
+explanations. Period doubling predicts lines tied to odd multiples of
+F/2. Modulating an off-harmonic oscillation by the fundamental predicts
+a shared frequency offset and a repeatable phase relation between
+adjacent lines. Several independent oscillations need not have either
+property. A common mechanical excitation can also correlate phases.
+
+Use the same private inputs. The [Go tests](../../internal/study/struck/rhodes_harp_half_test.go)
+check known phase drift, a shared offset, independent detuning, a
+direct F/2 tone and prediction of an omitted line. The phase controls
+vary gain by a factor of 200.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpHalf'
+HARP_HALF=1 go test ./internal/study/struck -count=1 -timeout=10m -run '^TestLowHarpHalf(Pickup)?$' -v
+```
+
+**Phase evolution.** Scan all 42 C♯4 attacks at half orders 7.5–24.5
+using the previous peak gates within 16 Hz of each target. Measure the
+complex coefficient at the target, with F from the first five harmonics
+of the opening 120 ms. In overlapping 80 ms Blackman windows advancing
+10 ms, subtract the expected phase advance and the corresponding
+multiple of the measured H1 drift. Report the average residual rate
+between window centers at 40 and 80 ms. A positive value means the
+line runs faster than the target. For the strongest recurring pair,
+both lines passed the opening gates together on ranks 36–41.
+
+| Rank | F, Hz | Peak near 17.5F, Hz | Peak minus 17.5F, Hz | Phase drift, Hz | 18.5F drift, Hz | Adjacent phase |
+|---|---:|---:|---:|---:|---:|---:|
+| 36 | 276.934 | 4851.0 | +4.66 | +4.52 | +5.32 | 74.8° |
+| 37 | 276.936 | 4850.9 | +4.48 | +4.57 | +5.19 | 65.8° |
+| 38 | 277.026 | 4850.4 | +2.45 | +2.72 | +4.51 | 67.9° |
+| 39 | 277.106 | 4850.5 | +1.15 | +1.42 | +1.29 | 90.4° |
+| 40 | 277.168 | 4851.4 | +0.99 | +1.24 | +0.67 | 82.9° |
+| 41 | 277.444 | 4850.1 | −5.16 | −4.84 | −5.57 | 99.1° |
+
+The lower line passed the peak gates within 24 Hz at both endpoints
+on all six strikes. The upper line did so on ranks 36, 37 and 40.
+Treat its other drift values cautiously. The lower line's drift kept
+the same sign with 60 ms windows, though only rank 38 passed both
+short-window gates. H2, H3 and H5 gave fundamental rates within
+0.022 Hz of H1 on the 80 ms check. H4 disagreed by up to 1.8 Hz.
+
+**Locking and mixing.** For order q, subtract q times the H1 phase
+from the upper phase at the opening midpoint. Double this angle
+before testing half-order locking to remove the two possible signs.
+Circular concentration (length of the mean unit vector) was 0.395
+and 0.468 for the two lines. Subtracting the lower phase and H1
+phase from the upper gave 0.978 at 80.1°. On just ranks 37–41 this
+gave 0.975 at 81.2°. Median absolute drift difference was 0.67 Hz
+on the six strikes.
+
+Exchanging upper lines between strikes gave mean concentration 0.760
+with the onset reference and 0.380 after subtracting 17 times the H1 phase from
+both terms, using the [phase shuffle](#do-the-eti-companions-track-fundamental-phase).
+Even without subtracting H1 the original pair reached 0.956.
+The lines move together, but a repeatable attack and six neighboring
+ranks limit how well this separates pickup mixing from another
+common source.
+
+**Direct half-rate check.** On ranks 30–42 compare the F/2 coefficient
+with the median level 30–90 Hz to either side in three consecutive
+120 ms windows. Reestimate F in each. Only rank 40 exceeded the local
+median by 10 dB in the opening. Its strongest point within ±20 Hz
+was 15 Hz above F/2. No strike cleared 10 dB in either later window.
+This check cannot exclude a brief or weak half-rate component.
+
+**Pickup prediction.** On all 13 high ranks, project five complex
+coefficients onto the [existing pickup slope predictions](#which-line-is-the-mechanical-carrier).
+Choose the carrier position by mean score on nine ranks. Report
+the mean fraction of those five lines' energy explained on ranks
+32, 35, 38 and 41. All ranks were previously examined. This checks
+consistency within the dataset.
+
+| Five-line center | Selected carrier | Original | Retuned |
+|---|---|---:|---:|
+| 17.5F | 16.5F slot | 0.626 | 0.654 |
+| 16.5F | 16.5F slot | 0.610 | 0.632 |
+| 18.5F | 16.5F slot | 0.673 | 0.701 |
+| 4851 Hz | 4851 Hz − F | 0.635 | 0.663 |
+
+The position is one F below the strongest peak. Subtracting F from
+its measured frequency gives 4572.7–4574.2 Hz across ranks 36–41.
+Ranks 37 and 38 also have direct peaks at 4575.5 and 4575.1 Hz.
+The remaining four lack a direct detection there. The slot label
+specifies the order in the projection. It does not impose exact
+half-order locking on the measured peak.
+
+With the 17.5F grid the original template predicts the adjacent
+phase between the two strongest recurring lines to within 20° on
+ranks 36–41. Some lower slots disagree by nearly 180°. As a stricter
+test, predict each omitted coefficient using the other four. Divide
+the sum of squared errors by the energy of the five observations.
+A value below one improves on predicting zero for each missing
+coefficient. On the four reserved strikes, in rank order, this gives
+1.578, 0.359, 1.008 and 0.573 for the original assembly and 1.233,
+0.310, 0.970 and 0.551 for the retuned assembly.
+
+**Decision.** Exact period doubling is a poor explanation for the
+observed drift. The best-supported hypothesis is an oscillation
+near 4.57 kHz mixed with the fundamental. The electrical recordings
+alone do not establish which part vibrates, where mixing occurs or
+whether a common attack drives multiple nearby modes. Keep the
+physical model unchanged.
+
+### Does the assembly predict the 4574 Hz carrier?
+
+The [C♯4 phase test](#are-the-c-sharp-4-lines-locked-to-half-the-fundamental)
+gave a candidate carrier one fundamental below the peak near 4851 Hz.
+This is an inference from voltage. Check it against the existing
+mechanics with no change to the oscillators, strike or calibration.
+Use the same private inputs as the preceding study.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpBranch'
+HARP_BRANCH=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpBranch(Modes|Sidebands)?$' -v
+```
+
+**Mechanical inventory.** Inspect every mode through the 6 kHz
+strike cutoff. Neither assembly has a C♯4 mode near 4574 Hz. The
+table gives the closest mode and the mode with largest vertical
+tip coefficient above 3 kHz in each assembly. The last two columns
+use the usual 48 elements. The product of mass-normalized vertical
+shapes at hammer and tip measures the point-force coupling to tip
+motion. The actual hammer has a finite contact patch.
+
+| Assembly and mode | 48 elements, Hz | 96 elements, Hz | Tine strain energy | Contact × tip, kg⁻¹ |
+|---|---:|---:|---:|---:|
+| Original, nearest | 5100.48 | 5102.69 | 43.1% | 1055 |
+| Original, strongest tip | 5163.62 | 5165.19 | 97.8% | 1474 |
+| Retuned, nearest | 4232.68 | 4225.33 | 0.87% | 22.8 |
+| Retuned, strongest tip | 5152.18 | 5153.88 | 99.3% | 3778 |
+
+**Pickup check.** The [diagnostic](../../internal/study/struck/rhodes_harp_branch_test.go)
+runs the coupled strike at four substeps. Reevaluate the pickup at
+each midpoint with the selected mode's displacement and velocity
+removed, keeping the hammer motion, feedback and all other coordinates
+fixed. Pass the difference in induced voltage through the same linear
+load and high-pass filter. The difference includes nonlinear
+interactions. Contributions from different modes need not add.
+Synthetic checks verify identical full render samples, a null result
+for zero tip coupling and invariance to constant recording gain.
+
+Measure the first and second upper sidebands at C+F and C+2F, using
+each channel's H1–5 estimate of F in the first 120 ms. Use the same
+−85 dB and 10 dB local prominence gates. Require both peaks within
+12 Hz of prediction and their spacing within 8 Hz of F. For level
+comparisons combine the two exact-frequency coefficients in quadrature,
+including weak lines, relative to each complete strike's opening
+200 ms RMS.
+
+**Could another mode produce the same two lines?** For every mode
+with nonzero vertical tip motion, test adjacent sideband orders
+from −4 through +4 at nominal pitch. Select the closest pair by
+frequency alone. Then measure the actual coupled output on ranks
+36–41, where the ETI pair recurs on all six strikes. Offsets below
+use simulated pitch. Levels are medians at the ETI target C = 4574 Hz
+with each signal's own F. The difference column measures the change
+when the selected mode is omitted from the pickup readout.
+
+| Assembly | Elements | Mode Hz | Orders | Offset Hz | Full output dB | Difference dB |
+|---|---:|---:|---|---:|---:|---:|
+| Original | 48 | 5702.37 | −3, −2 | +18.4 to +18.9 | −96.4 | −99.0 |
+| Original | 96 | 5694.75 | −3, −2 | +9.9 to +10.4 | −79.3 | −79.2 |
+| Retuned | 48 | 5146.62 | −1, 0 | +17.7 to +17.9 | −85.8 | −98.2 |
+| Retuned | 96 | 5148.35 | −1, 0 | +19.0 to +19.2 | −98.1 | −103.1 |
+
+ETI measured −71.6 dB. No simulation resolved both peaks at the
+target on any of the six strikes. The original upper bar mode on
+the finer mesh contributed appreciable energy. Its level at the
+target is sensitive to mesh resolution. There is also a phase and
+amplitude check independent of that frequency error. The previous
+18.5F-centered projection includes both 16.5F and 20.5F as candidate
+sources. On four reserved ranks the original template explained
+0.673 of the five-line energy with the lower source and 0.043 with
+the higher one. The retuned template gave 0.701 and 0.051.
+
+**Transfer to other keys.** Use the same 143 strikes on F3–D♯4,
+ranks 30–42. Track the two C♯4 modes per assembly by maximum squared
+dot product of the full unit stiffness vectors on identical meshes,
+including both bending planes and bar twist. The minimum match
+across the ten other keys was 0.945. This checks continuity in the
+simulations only. Exclude windows where either pitch puts any part
+of the ±12 Hz search inside the harmonic mask. The counts below
+exclude C♯4. Rows reuse recordings and have different eligible sets.
+
+| Tracked C♯4 mode | Eligible | ETI pairs | Simulated pairs | ETI pairs using C♯4 frequency ratios |
+|---|---:|---:|---:|---:|
+| Original, nearest | 78 | 0 | 78 | 0/71 |
+| Original, strongest tip | 87 | 5 | 86 | 0/74 |
+| Retuned, nearest | 61 | 0 | 22 | 0/93 |
+| Retuned, strongest tip | 95 | 7 | 95 | 0/91 |
+
+The last column asks whether a common frequency correction would
+transfer. Search the recordings at 4574 Hz times the ratio of each
+mode frequency to its C♯4 frequency. This changes only the search
+location. The few matches at the unmodified frequencies were on
+F3 and G♯3. On G♯3 the retuned strong mode predicted a median pair
+level of −26.6 dB against −72.1 dB in ETI.
+
+**Partial matches.** With the strongest retuned mode's frequency
+ratios, C4 predicts 4350.6 Hz and D4 predicts 4820.5 Hz. C4 ranks
+40–41 have peaks at 4347.1–4348.8 Hz. D4 ranks 37–40 have peaks at
+4814.0–4816.9 Hz. Each has a companion two fundamentals **below**
+the peak within 8 Hz, 6.8–11.1 dB stronger. None has a qualifying
+companion one fundamental above. On C♯4 seven strikes have direct
+peaks within 12 Hz of 4574 Hz, with both upper companions on just
+two of those strikes. Six have the upper pair regardless of direct
+detection. A peak at the predicted position may itself be a sideband.
+
+**Decision.** Neither assembly accounts for the C♯4 family or
+reproduces its upper pair across the register. A common shift of
+the existing frequencies lacks support. The neighboring lower
+companions leave the identity of the mechanical source open.
+Keep the geometry, losses, pickup and player unchanged.
+
+### Which line drives the lower companions?
+
+Return to the [partial matches](#does-the-assembly-predict-the-4574-hz-carrier)
+on C4 and D4. Use the same 143 ETI openings (F3–D♯4, ranks 30–42),
+the existing coupled simulations and the same private inputs. The
+[Go diagnostic](../../internal/study/struck/rhodes_harp_lower_test.go)
+checks synthetic pairs under changes of gain and time origin, rejects
+harmonics and incorrect spacing, and recovers known source positions.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpLower'
+HARP_LOWER=1 go test ./internal/study/struck -count=1 -timeout=15m -run '^TestLowHarpLower(Peaks|Pickup)$' -v
+```
+
+**Phase.** Keep the previous target T from the frequency ratios of
+the strongest retuned mode. Look for an upper peak U within 12 Hz of
+T and a lower peak L within 8 Hz of U−2F. Independently search within
+12 Hz of T−2F, including strikes without U. Use the original off-harmonic,
+−85 dB and 10 dB prominence gates. For a pair, measure both complex
+coefficients one F to either side of its midpoint. Subtract twice
+the H1 phase from their phase difference. R is the length of the
+mean unit vector across strikes. The last column omits the H1
+correction.
+
+| Key | Lower / 13 | Upper / 13 | Both | Mean phase | R | Raw R |
+|---|---:|---:|---:|---:|---:|---:|
+| C4 | 5 | 2 | 2 | −33.7° | 1.000 | 0.999 |
+| C♯4 | 3 | 7 | 3 | −23.9° | 0.923 | 0.875 |
+| D4 | 6 | 4 | 4 | −36.6° | 0.989 | 0.993 |
+
+No other key gave a detection in these windows. The harmonic mask
+limits coverage, especially for G3–A3. None of the nine pairs passed
+both gates again at 120–240 ms, or at both ends of the opening with
+80 ms windows. These are brief attack measurements. The strong raw
+phase agreement limits what can be inferred about mixing from R alone.
+
+**Local carrier test.** On all 14 strikes selected by L alone, use
+nine frequencies from L−3F to L+5F. Compare seven possible carrier
+positions from L−2F to L+4F with both [pickup templates](#which-line-is-the-mechanical-carrier).
+Include the weak and missing lines. Select a position per key by
+mean fraction of complex energy explained on nonreserved ranks.
+Report this fraction on the two available reserved ranks per key.
+The split is exploratory because these recordings were examined
+in previous studies.
+
+| Key | Selection ranks | Reserved ranks | Selected position | Original | Retuned |
+|---|---|---|---|---:|---:|
+| C4 | 39, 40, 42 | 38, 41 | L+F | 0.139 | 0.149 |
+| C♯4 | 34 | 35, 38 | L+2F | 0.566 | 0.584 |
+| D4 | 36, 37, 39, 40 | 38, 41 | L | 0.172 | 0.172 |
+
+Fixing L at T−2F gives the same selections. Predicting each line
+from the other eight increased total squared error relative to
+predicting zero on all four reserved C4 and D4 strikes with either
+template. Both improved on zero on C♯4 rank 35 and failed on rank 38.
+
+There is also a check independent of the fitted pickup excursion.
+A real slope has conjugate coefficients at opposite orders. After
+removing the electrical response, a source at L would predict equal
+magnitudes at L−2F and L+2F. On the six C4 and D4 pairs the lower
+mirror was 15.2–18.6 dB stronger. A source at U would require a
+mirror at U+2F matching L. That line was 12.9–38.1 dB weaker.
+A source at their midpoint missed the level balance by 7.0–11.3 dB
+and the original template missed the pair phase by 147–171°.
+
+**Can a lower source predict the pair?** Extend the search on the
+same frequency grid after seeing the local mismatch. On the two
+C4 pairs, a peak near L−7F (1995–1996 Hz) was 20.5–21.9 dB stronger
+than L. On the four D4 pairs a peak near L−8F (1880–1881 Hz) was
+25.6–34.2 dB stronger. These are individual peaks within 8 Hz of the
+grid in the existing 1.8–7 kHz detector. Their relative levels rule
+out recording gain as an explanation for the differences within a
+strike.
+
+Use the same simulated pickup slope through order 15. Choose a
+source between L−10F and L−5F on the selection ranks. Fit one complex
+amplitude on each strike using only L−12F through L−4F, including
+coefficients below the peak scanner's band. Predict L and L+2F
+without using their amplitudes or phases. Fixing L at T−2F also
+removes its measured frequency from the prediction.
+
+| Key | Selected source | Reserved lower-band score, original | Reserved pair error, original | Retuned |
+|---|---|---|---|---|
+| C4 | L−6F | 0.039, 0.096 | 15.80, 7.89 | 22.85, 9.95 |
+| C♯4 | L−10F | 0.053, 0.048 | 0.99, 0.97 | 0.98, 0.95 |
+| D4 | L−7F | 0.080, 0.060 | 1.47, 1.10 | 1.27, 1.05 |
+
+Values follow the same reserved rank order as above. Pair error is
+squared complex prediction error divided by observed pair energy.
+Predicting zero gives one. C♯4's near-unit errors accompanied a
+22–35 dB underestimate of L. The C4 and D4 predictions remained
+worse than zero on the fixed grid. The low scores also warn that
+other energy may dominate the lower band.
+
+As a control, assume the strong line near 1995 Hz on C4 or 1880 Hz
+on D4 is itself the source. Use its complex coefficient alone at
+L−7F or L−8F to set the amplitude. Both templates gave pair errors
+above one on all 11 lower detections, also on the fixed grid.
+This estimate divides by the modeled response at the source, so a
+weak direct response can amplify errors considerably. It tests that
+specific assignment. It cannot exclude a contribution from these
+lines through other mechanisms.
+
+**Decision.** The C4 and D4 peaks have repeatable relative phase,
+but a single weak carrier through the existing pickup fails to
+predict their other lines. The C♯4 assignment near 4574 Hz retains
+some support on this smaller subset. The selection used just one
+rank and the reserved results disagree. Leave the mechanical
+frequencies and pickup unchanged.
+
+### Does first-order pickup mixing miss the observed pairs?
+
+The [lower companion test](#which-line-drives-the-lower-companions)
+used the pickup slope along the fundamental to interpret a weak
+mechanical oscillation. The coupled solver already evaluates the
+full nonlinear field. The [Go measurement](../../internal/study/struck/rhodes_harp_mixing_test.go)
+compares both descriptions on the same simulated motion for the
+original and retuned assemblies. Reuse the private LOW_ROOT, LOW_ZIP
+and decoder setup for the second command.
+
+```sh
+go test ./internal/study/struck -count=1 -run '^TestHarpMixing'
+HARP_MIXING=1 go test ./internal/study/struck -count=1 -timeout=20m -run '^TestLowHarpMixing$' -v
+```
+
+**Isolate the pickup.** Let q be the fundamental displacement and r
+the sum of the other vertical displacements. With flux linkage
+λ(tip, fundamental), the first-order flux is
+λ(q, q) + r ∂₁λ(q, q). Take its negative time derivative, including
+the change of slope as q moves. This retains mixing between each
+higher mode and the fundamental. Use the same midpoint velocities
+and electrical load for four observations.
+
+1. Read the fundamental alone.
+2. Read the first-order expansion.
+3. Add each higher mode's exact voltage increment over the fundamental
+   separately. Subtracting observation 2 isolates each mode's own
+   higher-order terms, summed as voltages.
+4. Read the full solver output. Subtracting observation 3 isolates
+   interactions involving at least two distinct higher modes.
+
+Only the full solver drives the motion and feedback. The two
+correction signals can interfere, so their powers need not add.
+Synthetic tests check the derivative, a single higher displacement,
+two-tone sum and difference products, gain invariance and identical
+full output samples.
+
+**Band measurement.** Use 143 strikes on F3–D♯4, ranks 30–42. Divide
+each recording by its own first 200 ms RMS and all its simulated
+observations by the full simulation's first 200 ms RMS. This removes
+constant recording gain. Use 120 ms Hann windows with an 8192-point
+FFT. For the off-harmonic result omit bins within 20.83 Hz of any
+harmonic of either measured pitch. Error is the Euclidean distance
+between the recorded and simulated magnitude spectra in 2–6 kHz.
+Report medians of paired dB differences in the first 120 ms.
+
+| Assembly and bins | Full level minus ETI | Full minus first, relative to full | Self relative to full | Cross relative to full | Error change, full vs first |
+|---|---:|---:|---:|---:|---:|
+| Original, all | +8.48 | −26.49 | −35.68 | −28.22 | −0.053 |
+| Retuned, all | +10.71 | −31.37 | −44.69 | −31.48 | −0.026 |
+| Original, off harmonic | +16.85 | −25.12 | −53.41 | −25.12 | −0.057 |
+| Retuned, off harmonic | +16.90 | −29.21 | −53.60 | −29.19 | −0.023 |
+
+Negative error changes favor the full field. The full-band changes
+on the 44 reserved strikes were −0.075 and −0.042 dB. On ranks
+38–42 they were −0.183 and −0.080 dB. At 120–240 ms across all ranks
+they were −0.005 and +0.003 dB. Doubling the substeps from four to
+eight on every rank-41 strike changed the opening full-band
+correction ratio by at most 0.05 dB and the error change by less
+than 0.001 dB.
+
+**Individual peaks.** Repeat the earlier lower and upper pair
+detectors with each signal's own pitch. Across all 143 strikes,
+the first-order, separate and full observations gave identical
+pair decisions within each assembly. Neither reproduced any of the
+nine recorded lower pairs or six C♯4 upper pairs on the corresponding
+strikes. The original assembly produced 12 lower and seven upper
+detections on F3 alone. The retuned assembly produced none.
+
+Measure combined pair level even below threshold using the previous
+Blackman window, at the two measured lower-pair frequencies or at
+4574 Hz plus one and two recorded fundamentals for the upper pair.
+The median full output fell 17.2 and 17.4 dB below ETI on the lower
+pairs, and 24.5 and 16.2 dB below ETI on the upper pairs. Individual
+lines can be sensitive to mixing. On retuned D4 rank 37 the full
+field raised the lower pair by 18.2 dB and still fell 17.4 dB short.
+On retuned C♯4 rank 35 the full lower pair was 14.8 dB too strong.
+Combined level alone cannot establish that both peaks are present.
+
+**Weak probe on the complete motion.** Repeat the nine-line test
+with the previously selected carrier positions and the same output
+phase convention. Evaluate the slope along the full trajectory
+instead of the fundamental alone. This still tests an infinitesimal
+additional displacement. The table gives mean explained fractions
+on the two reserved ranks per key.
+
+| Key | Original, fundamental → full motion | Retuned, fundamental → full motion |
+|---|---:|---:|
+| C4 | 0.139 → 0.146 | 0.149 → 0.151 |
+| C♯4 | 0.566 → 0.589 | 0.584 → 0.593 |
+| D4 | 0.172 → 0.171 | 0.172 → 0.171 |
+
+Predicting each omitted line from the other eight still beat zero
+only on C♯4 rank 35. The split remains exploratory.
+
+**Decision.** Keep the exact pickup in the solver. First order is
+useful for screening these families, with limited accuracy for weak
+individual lines. Within this field and these motions, higher-order
+mixing cannot explain the excess broad-band energy alongside missing
+pairs. ETI measures output voltage, so the test cannot establish
+whether the assumed field or the mechanical trajectories are correct.

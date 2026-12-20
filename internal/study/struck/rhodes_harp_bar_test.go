@@ -185,6 +185,7 @@ func barOffset(k int, x float64) float64 {
 }
 
 type barResult struct {
+	vectors                   [][]float64 // full stiffness coordinates, in contact order
 	pole, farNear             complex128
 	w, lateral, roll, overlap float64
 	strain                    modeStrain
@@ -324,10 +325,15 @@ func barSolve(a forkAssembly, k, n int, mix bool, bend float64, law modeLoss, ve
 	out.strain = barStrain(shape, n)
 	if vertical != nil {
 		*vertical = nil
+		out.vectors = make([][]float64, 1)
 		for i := size - 1; i >= 0 && modes[i].w <= turn*6000; i-- {
-			m := strikeProjection(a, n, modes[i].w, mat.Col(nil, i, &vec))
+			v := mat.Col(nil, i, &vec)
+			m := strikeProjection(a, n, modes[i].w, v)
 			if i == target {
 				m.Order = 0
+				out.vectors[0] = v
+			} else {
+				out.vectors = append(out.vectors, v)
 			}
 			*vertical = append(*vertical, m)
 		}

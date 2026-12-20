@@ -61,6 +61,10 @@ func TestHarpStagePhase(t *testing.T) {
 // the static flux linkage before measuring the AC signal. The winding
 // polarity and recording high-pass belong only to the jack voltage.
 func traceHarpStages(a siTarget, fork strikeFork, sub int) [3][]float64 {
+	return traceHarpPickup(a, fork, sub, nil)
+}
+
+func traceHarpPickup(a siTarget, fork strikeFork, sub int, slope []float64) [3][]float64 {
 	sys, _ := fork.system(a, sub)
 	probe := attackProbe{velocity: make([]float64, len(sys.modes))}
 	p := sys.k.pickup
@@ -77,6 +81,11 @@ func traceHarpStages(a siTarget, fork strikeFork, sub int) [3][]float64 {
 		for range sub {
 			line += sys.observedStep(&probe)
 			tip += probe.tip
+			if slope != nil {
+				// First-order flux response to a weak, independent tip
+				// displacement along the existing fundamental trajectory.
+				slope[i] += p.linkage * p.field(probe.fund, probe.fund).sense[0] / float64(sub)
+			}
 			flux += p.linkage * (p.field(probe.tip, probe.fund).axial - sys.rest.axial)
 		}
 		y[0][i] = tip / float64(sub)
@@ -232,12 +241,8 @@ func stageCompare(t *testing.T, k int, name string, rec, tip, flux, volt []stage
 	return count
 }
 
-func TestLowHarpStages(t *testing.T) {
-	root := os.Getenv("LOW_ROOT")
-	if root == "" || os.Getenv("HARP_STAGES") != "1" {
-		t.Skip()
-	}
-	params, law := circuitParams(root)
+func stagePanel(t *testing.T, root string) ([11][]siTarget, func(lowStrike) []float64) {
+	params, _ := circuitParams(root)
 	panel, fit, read := siCalibration(t, root)
 	var byKey [11][]siTarget
 	for _, s := range panel {
@@ -245,6 +250,16 @@ func TestLowHarpStages(t *testing.T) {
 			byKey[s.Key-53] = append(byKey[s.Key-53], siTargetFor(s, fit, params))
 		}
 	}
+	return byKey, read
+}
+
+func TestLowHarpStages(t *testing.T) {
+	root := os.Getenv("LOW_ROOT")
+	if root == "" || os.Getenv("HARP_STAGES") != "1" {
+		t.Skip()
+	}
+	params, law := circuitParams(root)
+	byKey, read := stagePanel(t, root)
 	var counts [11][2][2]stageCounts
 	kit.Parallel(11, 4, func(i int) {
 		k := i + 53
@@ -260,6 +275,9 @@ func TestLowHarpStages(t *testing.T) {
 			recordings = append(recordings, collect(slices.Clone(read(a.s)[:2*closureWidth])))
 			for m, f := range models {
 				for h, x := range traceHarpStages(a, f, 4) {
+					if h == 2 {
+						x = etiReference.voltage(x)
+					}
 					sims[m][h] = append(sims[m][h], collect(x))
 				}
 			}

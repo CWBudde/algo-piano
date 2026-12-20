@@ -192,6 +192,80 @@ the original output and 3 matched the retuned output. Identify
 which line represents the mechanical motion before changing
 the pickup or adding modes.
 
+The [five-line analysis](../../scripts/struck-study/README.md#which-line-is-the-mechanical-carrier)
+recovered the unique visible tip frequency in all 252 eligible
+simulated opening frames. On 26 reserved ETI strikes the original
+assembly scored 0.037 with the recurring peak as carrier and 0.518
+with the carrier chosen on other ranks. A uniform polarity reversal
+raised the latter score to 0.824 and reduced median adjacent phase
+error from 174° to 6°. The retuned assembly gave similar results.
+The reversal was an exploratory control. Verify the sign on
+independent low harmonics before changing any wiring or tuning.
+
+The [independent polarity check](../../scripts/struck-study/README.md#do-the-low-harmonics-predict-upper-sideband-polarity)
+resolved the apparent conflict with the bass measurements. The
+earlier readout takes a positive flux difference and the coupled
+solver uses the negative derivative. H2–H5 favored the earlier
+output sign and the inverse of both coupled outputs on all 143
+strikes. That sign improved the upper-line score on 25/26 reserved
+strikes with carrier positions fixed. Preserve the internal coupling
+and alternating pickup groups. Apply one global sign convention
+when comparing the coupled voltage to ETI.
+
+The [register cross-check](../../scripts/struck-study/README.md#do-inferred-carriers-follow-one-mode-across-the-register)
+uses that sign at the comparison output and estimates a carrier from
+two sidebands. It found pairs on 24 of 44 reserved strikes. Eight keys
+placed the carrier 5.5–6.9% above the retuned model frequency. C♯4
+placed it 4.1% below. There the five-line score fell from 0.951 to
+0.024 when the carrier was assigned according to neighboring keys.
+A3 and D♯4 remain unresolved. Keep the mechanics fixed until we can
+tell whether the same mode is visible across this break.
+
+The [two-carrier test](../../scripts/struck-study/README.md#do-two-carrier-families-coexist-from-c4-to-d4)
+found both candidate sideband pairs in five of 126 openings on
+C4–D4. They share a line. Adding a second carrier two fundamentals
+away increased the error when predicting omitted spectral lines on
+all 39 high-rank strikes with a fixed frequency grid. Keep the
+single assignment per key. A separate set of peaks near half-integer
+multiples of the fundamental appeared on C♯4 ranks 37–41. Its
+physical origin remains open.
+
+The [C♯4 phase investigation](../../scripts/struck-study/README.md#are-the-c-sharp-4-lines-locked-to-half-the-fundamental)
+found the strongest peak staying near 4850 Hz while 17.5 times the
+fundamental moved by almost 9 Hz. The next peak drifted with it.
+Both pickup templates favor an underlying oscillation near 4574 Hz
+mixed with the fundamental. Prediction of omitted lines was uneven,
+and shared attack timing could explain some of the phase agreement.
+There is little support for adding period doubling to the model.
+
+The [mechanical mode check](../../scripts/struck-study/README.md#does-the-assembly-predict-the-4574-hz-carrier)
+found no mode near 4574 Hz in either assembly. A higher bar mode
+can put sideband energy close to the observed C♯4 peaks, but neither
+simulation resolved both peaks on any of the six strikes. Across
+the other ten keys, transferring the models' frequency ratios from
+C♯4 gave no matching upper pairs. C4 and D4 did have weak direct
+matches with a stronger companion two fundamentals below. Determine
+which line is the source before assigning a mechanical resonance.
+
+The [lower companion check](../../scripts/struck-study/README.md#which-line-drives-the-lower-companions)
+found repeatable phase differences on C4 and D4 even before the
+fundamental phase correction. Taking the stronger lower peak as
+the source missed the expected sideband balance by 15–19 dB.
+Neither pickup template predicted the omitted lines reliably.
+Stronger peaks near 1995 Hz on C4 and 1880 Hz on D4 also failed
+as single sources for the pair. Keep the physical model unchanged.
+
+The [pickup mixing comparison](../../scripts/struck-study/README.md#does-first-order-pickup-mixing-miss-the-observed-pairs)
+held motion and feedback fixed on 143 strikes. The solver already
+uses the full nonlinear field. Compared with the first-order
+diagnostic, the median reduction in opening 2–6 kHz spectral error
+was 0.053 dB on the original assembly and 0.026 dB after retuning.
+Some weak peaks changed considerably, yet all pair detections
+stayed the same. Both assemblies missed the recorded pairs. Their
+median excess level between harmonics was about 17 dB.
+Retain the full readout and treat first-order estimates of individual
+weak lines with caution.
+
 ## What to constrain
 
 Keep **one effective hammer mass** for now. In the [expanded inertia test](../../scripts/struck-study/README.md#does-effective-hammer-mass-vary-with-the-tip),
