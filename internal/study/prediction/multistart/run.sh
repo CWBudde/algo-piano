@@ -25,4 +25,4 @@ go run ../../../cmd/studies prediction campaign-report "$work"
 if [ -n "${MULTI_FIXED:-}" ]; then
   MULTI_FITS="$work" MULTI_PEAKS="$work" go test -count=1 -v -run '^TestMultiPeaks$' .
 fi
-python3 -B multistart/report.py "$work"
+go run ../../../cmd/studies prediction multistart "$work"

@@ -19,3 +19,10 @@ func TestCampaignMean(t *testing.T) {
 	}
 }
 func TestIdentification(t *testing.T) { identification(nil) }
+func TestCampaignArchives(t *testing.T) {
+	t.Run("fit-gap", func(t *testing.T) { fitGap(nil) })
+	for _, dir := range []string{"multistart", "multistart/fixed", "multistart/regularized"} {
+		t.Run(dir, func(t *testing.T) { multistart([]string{root(dir)}) })
+	}
+	t.Run("soft-treble", func(t *testing.T) { softTreble(nil) })
+}

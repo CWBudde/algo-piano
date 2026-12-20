@@ -14,6 +14,9 @@ import (
 )
 
 var Steps = map[string]func([]string){
+	"soft-treble":     softTreble,
+	"multistart":      multistart,
+	"fit-gap":         fitGap,
 	"dense":           dense,
 	"campaign-report": campaign,
 	"identification":  identification,
