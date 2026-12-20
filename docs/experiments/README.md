@@ -5,6 +5,42 @@ mechanical model that predicts strikes it has never heard. The strongest
 evidence comes from withholding entire dynamics. Listening tests, fitted
 recording scores and runtime measurements answer different questions.
 
+**Acoustic research** · [Current status and autonomous campaign](campaign.md)
+· [Second campaign and bass pitch check](identification.md)
+· [Training versus withheld strikes](fit-gap.md)
+· [Multi-start calibration](multistart.md)
+· [Fixed tuning and longer runs](fixed-tuning.md)
+· [Mechanical regularization](regularization.md)
+· [Soft D7 and F7 over time](soft-treble.md)
+· [Hammer and radiation loop](action-loop.md)
+· [Bridge force, wire geometry and shared radiation](bridge-loop.md)
+· [Model B scale and geometry](steinway-scale.md)
+· [Low-frequency treble motion](treble-body.md)
+· [Moving support and energy exchange](board-coupling.md)
+· [Shared field and coupled fitting](steinway-field.md)
+· [Bridge measurements and constraints](bridge-evidence.md)
+· [Independent bridge and microphone pairs](plath-treble.md)
+· [Efficient coupled simulation and wire masses](board-efficiency.md)
+· [Bridge calibration and extended fits](bridge-mobility.md)
+· [Velocity continuity](bridge-touch.md)
+· [Measured hammer speeds](launch-evidence.md)
+· [Flight after let-off](launch-flight.md)
+· [Quiet strikes and regulation](hammer-launch.md)
+· [Measured felt behaviour at low speed](felt-evidence.md)
+· [Felt loss, wire heights and quiet control](hammer-felt.md)
+· [Soundboard geometry and radiation](bridge-position.md)
+· [Omitted positions and frequency alignment](bridge-spatial.md)
+· [Measured soundboard motion and radiation](measured-board.md)
+· [Pressure from a tapered panel](bridge-geometry.md)
+· [Combined hammer and soundboard calibration](combined-calibration.md)
+· [Matched hammer fits, acoustic overfitting and soft C6](matched-calibration.md)
+· [C6 unison coupling, wire damping and hammer compliance](unison-contact.md)
+· [C6 string spacing and the timing of the soft dip](c6-spacing.md)
+· [C6 attack, phase and prediction of the later decay](c6-forecast.md)
+· [C6 independent wire excitation and hammer work limits](c6-response.md)
+· [C6 decay fitted through passive hammer contact](c6-inverse.md)
+· [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
+
 ## Find a result
 
 | Question | Experiments and evidence |
@@ -34,6 +70,12 @@ recording scores and runtime measurements answer different questions.
 | Where does the sympathetic D7 energy go? | [Bridge energy and cancellation](d7-energy.md) traces work into the strings and bounds the level lost when summing the output. |
 | Does another bridge resonance improve sympathetic ringing? | [Two passive bridge resonances](d7-pair.md) compares the pair with archived and refitted single-mode bridges. |
 | Can different bridge mode shapes improve D7 without detuning the struck key? | [Spatial coupling](d7-spatial.md) tests two smooth, signed shapes with fixed resonances and total coupling. |
+| What changes when bridge resonances and spatial shapes are fitted together? | [Joint spatial calibration](d7-spatial-joint.md) separates increased D7 transfer from attenuation of the struck key. |
+| Can a quieter struck key disguise weak D7 transfer? | [Fixed level reference and loud C7](d7-level.md) tests an isolated reference and traces C7 error by time, frequency and mechanical energy. |
+| Can the bridge damp the struck strings and still excite D7? | [Frequency-dependent bridge mobility](d7-mobility.md) measures the response between keys, losses near each pitch and the change with velocity. |
+| Can moving the two resonances improve D7 while preserving decay? | [Bridge frequency sweep](d7-placement.md) tests 1,180 placements with the other mechanical parameters frozen and checks withheld strikes. |
+| Where does the missing loud D7 response begin? | [Hammer spectrum and first return](d7-excitation.md) follows the hammer force, outgoing signal and reflected motion on the six neighboring keys. |
+| Do more measured strikes improve physical calibration? | [Dense Disklavier dynamics](dense-calibration.md) compares three and six training velocities on the same withheld notes. |
 | Why did soft G6 get worse? | [Soft G6](soft-g6.md) separates quiet-frame sensitivity from mistimed beating. |
 | Can hammer geometry explain the swell? | [G6 contact](g6-contact.md) compares wire forces and held-out predictions with shared tuning and damping. |
 | Does hammer speed explain the gap limit? | [G6 speed sweep](g6-speed.md) tests nine curves on the same held-out strike. |

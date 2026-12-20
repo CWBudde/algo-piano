@@ -15,6 +15,193 @@ Offer live synthesis and prerendered playback independently of the choice of eng
 This is a roadmap. The milestones below are proposed work. They do not change
 shipping defaults, authorize asset replacement or grant permission to publish banks.
 
+## Milestones and current research
+
+Start with the [research status](docs/experiments/campaign.md),
+[second campaign](docs/experiments/identification.md),
+[training versus withheld errors](docs/experiments/fit-gap.md),
+[multi-start calibration](docs/experiments/multistart.md),
+[fixed-tuning search](docs/experiments/fixed-tuning.md),
+[mechanical regularization](docs/experiments/regularization.md),
+[soft treble analysis](docs/experiments/soft-treble.md),
+[hammer and radiation loop](docs/experiments/action-loop.md),
+[bridge force and shared soundboard](docs/experiments/bridge-loop.md),
+[factory scale and coupled body](docs/experiments/steinway-field.md) and
+[moving bridge calibration](docs/experiments/bridge-mobility.md).
+Use the broad benchmark to decide which changes enter the isolated research
+reference. Keep individual mechanism studies as diagnostics. A checked study
+below records an investigation, even when its hypothesis failed.
+
+### A. Convincing isolated acoustic notes
+
+- [x] Define a joint physical baseline and separate development from validation.
+      Use both solvers on 24 development keys. Exclude eight keys from this
+      campaign, including the keyboard stiffness estimate.
+- [x] Implement a resumable comparison loop with energy, outlier and
+      cross-dynamic checks. Retain the incumbent when a change fails.
+- [x] Run the [first campaign](docs/experiments/campaign.md#first-campaign).
+      Five consecutive proposals missed the promotion criteria. The
+      original joint calibration scored 0.50256 whole-note distance, 1.63 cents
+      median peak error and 1.56 dB median decay error. The D7 diagnostic
+      and dense-data comparison completed separately.
+- [x] [Separate excitation and loss before joint calibration](docs/experiments/identification.md).
+      The best joint procedure lowered mean error by 0.69%.
+      Only 9 of 24 keys improved.
+      Without F7, error rose 0.36%. The bass
+      upper-partial median offset was 0.53 cents. On the Disklavier,
+      brightness error fell by 0.99 dB but whole-note error rose.
+- [x] [Compare training and withheld strikes](docs/experiments/fit-gap.md)
+      across all eleven saved procedures. The reference scored 0.46972
+      in training and 0.50256 withheld. Most error persisted in the same
+      bins. The largest contributions came from upper bass partials and
+      the treble fundamental. The model's attainable accuracy remains open.
+- [x] [Test longer joint searches from multiple starting points](docs/experiments/multistart.md).
+      After 314,904 renders training error reached 0.41144 and withheld
+      error 0.47386. Nineteen keys improved. Median pitch error rose
+      from 1.63 to 2.55 cents, so the unrestricted fit failed.
+- [x] [Fix tuning and stretch and extend the search](docs/experiments/fixed-tuning.md).
+      The 248-step fit became the starting point for the bridge study.
+      Withheld distance fell 7.89% to 0.46292, with 1.78 cents median
+      pitch error and 1.24 dB decay error. The 504 and 1,016 step
+      extensions improved training error but failed promotion.
+- [x] [Prefer smaller mechanical changes in near-ties](docs/experiments/regularization.md).
+      After 1,211,040 training renders the best withheld mean was
+      0.46957 at 504 steps. Soft E6 stabilized, but soft D7 and F7
+      worsened at that budget. The fixed 248-step fit won that comparison.
+- [x] [Compare soft D7 and F7 over time](docs/experiments/soft-treble.md).
+      Both solvers concentrate the attack too tightly. Frequencies
+      below 1.2 kHz account for roughly half the error. Relative to
+      the initial fundamental level, the middle of D7 is too strong
+      and the middle of F7 too weak in both microphone views.
+- [x] [Test hammer and bridge excitation, radiation and recording weights](docs/experiments/action-loop.md).
+      The loop stopped after five rejected rounds. The force-driven mode
+      improved 17 keys but reduced the mean only 0.124%. The short DWG
+      attack was already present before the board. No challenger passed.
+- [x] [Fit bridge force, wire geometry and shared radiation](docs/experiments/bridge-loop.md).
+      The 71-round run established round 43 as the isolated-note research
+      reference. Mean withheld distance fell 13.17% from 0.46292 to
+      0.40196. Twenty-one keys improved. Pitch and decay medians were
+      1.99 cents and 1.12 dB. The best subsequent gain was only 0.64%.
+- [x] [Check fixed wire counts and one spatial soundboard](docs/experiments/bridge-loop.md#can-we-keep-a-consistent-physical-instrument).
+      After refitting, the fixed layout cost 0.00012 with separate boards
+      and 0.00123 with one position-dependent response. The spatial fit
+      with fixed counts reached 0.42358. Actual construction, a common
+      vibrating body and soft treble radiation remain unresolved.
+- [x] [Fit a fixed Model B scale and one spatial response](docs/experiments/steinway-field.md).
+      On 20 December 2026, step 7 became the two-solver research
+      reference at 0.38074. Twenty keys improved over bridge round 43.
+      Median pitch and decay errors were 2.01 cents and 0.95 dB.
+      Six further attempts missed promotion. Omitting positions from
+      the field fit exposed weak prediction between calibrated keys.
+- [x] [Investigate low-frequency treble decay](docs/experiments/treble-body.md).
+      A second decay family improved the middle of soft D7 and F7.
+      Their 10 ms energy concentrations remain about twice the recorded values.
+- [x] [Test a passive moving support with 24 unisons](docs/experiments/board-coupling.md).
+      The separate coupled solver reached 0.37897 after recalibration
+      against 0.37618 for its rigid control. Damping of unstruck strings
+      strongly affected stored energy. Actual bridge mobility remains unknown.
+- [x] [Constrain a dense bridge and retune the instrument](docs/experiments/bridge-mobility.md).
+      Compare [independent measurements](docs/experiments/bridge-evidence.md),
+      gauge-based string masses, passive losses, acoustic readouts and longer
+      fitting. At 960 proposals the gauge plate scored 0.37199 and the
+      rigid power-law arm 0.37140. At 1,472 they reached 0.37196 and
+      0.37151. Both use a separate coupled solver.
+- [x] [Test velocity continuity on the connected instrument](docs/experiments/bridge-touch.md).
+      Swept 24 keys and all 127 velocities per split. Retuning mechanical
+      cancellations reached 0.37000 and 0.37023 under two continuity
+      criteria. Retain Level at 0.37023 for coupled research. All 7,992
+      adjacent steps starting at velocity 16 or above stayed below 3 dB
+      in both output measures. Very soft velocities remain open.
+- [x] [Test prediction at omitted positions](docs/experiments/bridge-spatial.md).
+      Across 18 controls, broadening the acoustic resonances reduced
+      alignment sensitivity. The spatial gain depended on one key.
+- [x] [Test hammer launch, gravity and let-off](docs/experiments/hammer-launch.md).
+      Across nine gaps, a shared curve kept steps below 2.62 dB at
+      MIDI 1–32. It retained only 10.36 dB median broadband rise at
+      nominal regulation. Actual low-speed control remains uncalibrated.
+- [x] [Test low-speed felt loss and wire heights](docs/experiments/hammer-felt.md).
+      The conservative fit retained 21.39 dB of median broadband rise
+      with no steps above 3 dB in 20,088 quiet intervals. Prediction
+      error rose from 0.37088 to 0.37141. Keep Level as the reference.
+      [Measured felt behaviour](docs/experiments/felt-evidence.md)
+      does not establish a minimum speed for this piano.
+- [x] [Check spatial radiation against omitted keys](docs/experiments/bridge-position.md).
+      A width contrast improved error by 2.85% at calibrated keys.
+      The average gain at omitted positions depended on F3. Keep the
+      uniform broad response as the spatial transfer control.
+- [x] [Estimate soundboard pressure from geometry](docs/experiments/bridge-geometry.md).
+      Restricting the projection to resonances below 200 Hz reduced
+      omitted-position error by 1.20% across three resonance grids.
+      E2 worsened on all three. [Measured boards](docs/experiments/measured-board.md)
+      support spatial cancellation but leave the Model B shapes uncertain.
+- [x] [Combine quiet hammer mechanics and low-band radiation on the coupled model](docs/experiments/combined-calibration.md).
+      After hammer recalibration, omitted error fell to 0.36648,
+      1.01% below Level with 18 of 24 key means improved. The worst
+      quiet step was 2.97 dB at F7. The final acoustic refit scored
+      0.36702. Soft C6 remains worse than Level.
+- [x] [Repeat the hammer search without low-band projection](docs/experiments/matched-calibration.md).
+      Three paired searches averaged 0.36602 without projection
+      versus 0.36635 with it. The ranking changed with the random seed.
+- [x] [Limit the final acoustic adjustment using the training dynamics](docs/experiments/matched-calibration.md#can-we-decide-when-to-stop-without-seeing-the-omitted-velocity).
+      All six comparisons retained the existing field. This avoided
+      the regression from the unrestricted acoustic update.
+- [x] [Trace the soft C6 regression](docs/experiments/matched-calibration.md#why-did-soft-c6-regress).
+      Wire heights accounted for 96.8% of the guard hammer's soft
+      regression. Only 58 of 1,089 positions passed the step screen.
+      The three wire contributions cancel strongly around 427 ms.
+- [x] [Test unison loading, independent wire damping and hammer compliance together on C6](docs/experiments/unison-contact.md).
+      Mean omitted-velocity error fell from 0.31437 to 0.31047.
+      The largest step stayed below 2.85 dB, but the soft fundamental
+      fell 13.34 dB below the recording at 427 ms. Keep the existing
+      checkpoint for comparison. The cancellation remains unresolved.
+- [x] [Measure and fit the frequency spacing of the three C6 strings](docs/experiments/c6-spacing.md).
+      Copying the recorded intervals moved the worst soft deficit
+      from 427 to 299 ms. The training fit reduced mean held error
+      from 0.31437 to 0.31013 but left a 12.70 dB deficit at 427 ms.
+      Keep the comparison checkpoint. All nine gaps passed.
+- [x] [Separate initial amplitude and phase from later C6 decay](docs/experiments/c6-forecast.md).
+      The first 200 ms failed to predict the later fundamental.
+      With full-strike amplitudes and phases, the soft stereo level
+      error was 1.14 dB RMS using the recordings' frequencies and rates
+      versus 5.53 dB with the simulation's three components.
+- [x] [Test optimal excitation of the full coupled C6 response](docs/experiments/c6-response.md).
+      Independent pushes matched the normalized soft fundamental
+      within 0.11 dB RMS but raised the attack by 25.42 dB.
+      None of the three force shapes could keep the original attack
+      and satisfy the hammer work and reversal bounds together.
+      The minimum phase-sensitive soft tail residual was 16.54%
+      of recorded fundamental energy. Retain the checkpoint.
+- [x] [Fit the C6 decay through a passive hammer](docs/experiments/c6-inverse.md).
+      Fitting the other two velocities reduced the soft fundamental
+      error from 6.25 to 4.52 dB RMS. At 427 ms, 4.63 dB of the
+      5.20 dB gain came from less cancellation. Mean held spectral
+      distance fell 2.39% to 0.30686, with small regressions at medium
+      and loud. The soft-only fit failed to transfer. Keep the checkpoint.
+- [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
+      error ≤ 3 cents and median decay error ≤ 3 dB on development data.
+- [ ] Verify on the eight reserved keys, without using them for model
+      selection. Test monotonic launch and smooth timbre across MIDI 1–127,
+      median level error ≤ 2 dB where gain is reliable, repeat stability,
+      and listening quality. Keep a purely physical path with no stored
+      recording-specific excitation or correction.
+
+### B. Convincing whole instrument
+
+- [ ] Calibrate the 88-key scale and coherent body, preserve unison behaviour,
+      and validate bridge transfer, restrikes, chords, dampers and pedals
+      against independent observations. See [mechanical scope](#hammer-and-strings)
+      and [instrument fitting](#fit-the-whole-instrument).
+
+### C. Production playback
+
+- [ ] Verify native and WASM cost, latency, polyphony and live versus cached
+      playback, then evaluate web and plugin integration against existing
+      engines. Follow [verification and release](#6-verification-and-release).
+
+The numerical thresholds are provisional. Establish their relationship to
+repeatability and listening before promoting a model to playback. The detailed
+research history and other instrument tracks remain below.
+
 ## Starting point
 
 The current fitted acoustic paths all synthesize audio live. They use three timbre
@@ -105,6 +292,9 @@ A better fit to the training strikes alone does not qualify a model for promotio
 
 ## 2. Learn from all available dynamics
 
+- [x] [Test three versus six training velocities on the MX100A](docs/experiments/dense-calibration.md).
+      Brightness error fell from 7.30 to 5.45 dB. Whole-note error rose
+      0.79%. Missing key-release timing limits sustain identification.
 - [ ] Extend the [dataset pipeline](internal/lab/dataset/README.md) to describe
       arbitrary, uneven velocity grids per key, repeat takes, pedal state, microphone,
       tuning, recording gain, root pitch, substitutions, source rights and confidence.
@@ -498,6 +688,31 @@ sustain errors were 0.8354 in mono and 0.4813 against stereo channel power.
       Loud B6 improves, but the mean loud D7 deficit grows from 12.26
       to 12.35 dB. Whole-note error rises 1.12%, mostly on soft F7.
       Keep the uniform pair as a research reference and playback unchanged.
+- [x] [Fit bridge frequencies, masses and spatial shapes jointly](docs/experiments/d7-spatial-joint.md).
+      Against the previous spatial fit the loud D7 deficit falls from
+      12.35 to 10.20 dB. The D7 peak rises 1.36 dB and the struck peak
+      falls 0.79 dB. Whole-note error rises 0.77%. Keep the uniform
+      pair as the coupled reference and leave playback unchanged.
+- [x] [Separate D7 transfer from main peak loss and trace loud C7](docs/experiments/d7-level.md).
+      A fixed isolated reference reduces whole-note error by 1.07%
+      against the previous joint fit. Loud C7 retained too much energy
+      in its main band. Its error falls from 0.64670 to 0.52953.
+      Loud D7 remains 11.95 dB too quiet. Keep playback unchanged.
+- [x] [Measure frequency-dependent bridge mobility and damping](docs/experiments/d7-mobility.md).
+      On the same loud strikes the fixed ff holdout has 5.91 dB less
+      direct transfer near D7 than the mf holdout. Two-mode cancellation
+      costs under 0.003 dB. The ff fit also misses the recorded rise in
+      relative D7 level with velocity. Keep playback unchanged.
+- [x] [Profile both bridge frequencies with the rest of the model frozen](docs/experiments/d7-placement.md).
+      Of 1,180 placements, 77 improve training transfer while preserving
+      average main decay. All 77 worsen training spectral error. Held
+      whole-note error rises 3.03% and the predicted velocity response
+      changes by less than 0.02 dB. Keep playback unchanged.
+- [x] [Trace the excitation through the first bridge return](docs/experiments/d7-excitation.md).
+      With loud strikes withheld the medium-to-loud D7/main change
+      was −0.23 dB in the simulated hammer force and −0.24 dB at the
+      output, against +2.68 dB recorded. Reflections already affect
+      contact. Defer further bridge placement searches.
 - [ ] Start from the [contact study](docs/contact-reference.md). The fitted path
       in playback currently evaluates the hammer against zero string motion. Feed actual string
       displacement and velocity back into contact at the strike position, including
