@@ -1,5 +1,23 @@
 # Meta Upright velocity prediction pilot
 
+## Running the reports
+
+Use the shared Go study command from the repository root. These examples
+check archived results without source recordings.
+
+```sh
+go run ./cmd/studies prediction dense
+go run ./cmd/studies prediction fit-gap
+go run ./cmd/studies prediction d7-level
+go run ./cmd/studies prediction treble-body
+go test ./internal/study/prediction/...
+```
+
+Run `go run ./cmd/studies` to list all study steps. The
+[experiment index](../../../docs/experiments/README.md) links to the
+inputs and commands for each replay. The prediction renderer remains
+available through `go run ./internal/study/prediction`.
+
 ## Frozen evaluation protocol
 
 Use the original CC0 Meta Piano v1.0.0 WAVs via the [global recording

@@ -41,7 +41,7 @@ Append the optional central cache path after the input directory if needed.
 work=$(mktemp -d)
 for study in bridge-range bridge-validation; do
   go run ./internal/study/prediction "-$study" -steinway "$IOWA_DIR" > "$work/$study.frames" 2> "$work/$study.log"
-  python3 internal/study/prediction/treble_summary.py "$work/$study.frames" "$work/$study.log" > "$work/$study.csv"
+  go run ./cmd/studies prediction treble-summary "$work/$study.frames" "$work/$study.log" > "$work/$study.csv"
 done
 ```
 

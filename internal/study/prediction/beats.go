@@ -6,7 +6,7 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/prediction/physical"
 )
 
-// Match the first two strict fundamental-band minima in treble_summary.py.
+// Match the first two strict fundamental-band minima in the treble-summary study.
 type minimum struct {
 	frame int
 	db    float64

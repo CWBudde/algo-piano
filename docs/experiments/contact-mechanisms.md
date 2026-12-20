@@ -172,22 +172,22 @@ the original input fingerprint and board settings.
 ## Reproduce
 
 The first command reads the archived table with the standard library.
-The full study requires the Iowa recordings, FFmpeg and NumPy. For a
+The full study requires the Iowa recordings, FFmpeg. For a
 split cache append the central directory to both prediction commands.
 Use a fresh scratch directory for the numerical spectra.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/contact_mechanisms.py"
+go run ./cmd/studies prediction contact-mechanisms
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -contact-mechanisms -steinway "$IOWA_DIR" > "$work/original.jsonl" 2> "$work/original.log"
 "$work/prediction" -contact-mechanisms -contact-validation -steinway "$IOWA_DIR" > "$work/fresh.jsonl" 2> "$work/fresh.log"
-python3 -B "$study/contact_mechanisms.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction contact-mechanisms --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
 ```
 
 [Physical trials](../../internal/study/prediction/physical/mechanisms.go) ·
 [Calibration and losses](../../internal/study/prediction/geometry.go) ·
-[Analysis](../../internal/study/prediction/contact_mechanisms.py) ·
+[Analysis](../../internal/study/prediction/summary/geometry.go) ·
 [Measurements](../../internal/study/prediction/contact-mechanisms.csv)

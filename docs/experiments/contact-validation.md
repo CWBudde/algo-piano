@@ -178,15 +178,15 @@ These are simulation checks. The recorded reference strikes are isolated.
 
 Run from the repository root with the Iowa Steinway B AIFF directory.
 For a split cache, append the central cache directory after the AIFF
-directory in each prediction command. The first Python command checks
+directory in each prediction command. The first report command checks
 the original controls against the corrected calibration. The second
 uses the archived scores. The last one checks the new runs including
 their repeated-strike energy balances.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/contact_experiments.py"
-python3 -B "$study/contact_validation.py"
+go run ./cmd/studies prediction contact-experiments
+go run ./cmd/studies prediction contact-validation
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -contact-both -steinway "$IOWA_DIR" > "$work/both.csv" 2> "$work/both.log"
@@ -194,11 +194,11 @@ for arm in joint stereo both
 do
   "$work/prediction" "-contact-$arm" -contact-validation -steinway "$IOWA_DIR" > "$work/fresh-$arm.csv" 2> "$work/fresh-$arm.log"
 done
-python3 -B "$study/contact_validation.py" --work "$work"
+go run ./cmd/studies prediction contact-validation --work "$work"
 go test -count=1 "./$study/..."
 ```
 
-[Comparison script](../../internal/study/prediction/contact_validation.py) ·
+[Comparison script](../../internal/study/prediction/summary/contact.go) ·
 [Original combined fit](../../internal/study/prediction/contact-both.log.txt) ·
 [Fresh control and joint](../../internal/study/prediction/contact-fresh-joint.log.txt) ·
 [Fresh stereo](../../internal/study/prediction/contact-fresh-stereo.log.txt) ·

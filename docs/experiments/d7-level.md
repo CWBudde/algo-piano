@@ -198,7 +198,7 @@ full reference norm.
 
 ## Reproduce
 
-The first two commands summarize the tables using NumPy.
+The first two commands summarize the tables.
 Add `--iowa "$IOWA_DIR"` to the second for the level and shape split. Repeating
 the calibration requires the Iowa recordings, FFmpeg and about 1 GiB
 of temporary space. Append the central directory to the prediction
@@ -206,15 +206,15 @@ command if the recordings are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_level.py"
-python3 -B "$study/d7_c7.py"
+go run ./cmd/studies prediction d7-level
+go run ./cmd/studies prediction d7-c7
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-level "$study/d7-spatial-joint.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_level.py" --work "$work" --iowa "$IOWA_DIR"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_c7.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-level --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-c7 --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0–5 reproduce the previous study. Stage 6 uses the isolated
@@ -227,9 +227,9 @@ and stage 6 with 5.
 
 [Objective](../../internal/study/prediction/physical/bridge_level.go) ·
 [Tests](../../internal/study/prediction/physical/bridge_level_test.go) ·
-[Analysis](../../internal/study/prediction/d7_level.py) ·
-[C7 analysis](../../internal/study/prediction/d7_c7.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_level.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[C7 analysis](../../internal/study/prediction/d7report/c7.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Measurements](../../internal/study/prediction/d7-level.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-level-modes.csv) ·
 [C7 frames](../../internal/study/prediction/d7-level-c7.csv)

@@ -12,7 +12,7 @@ in the [full spectral score](bridge-loop.md).
 [Strikes](../../internal/study/prediction/treblebody/strikes.csv) ·
 [Frequency bands](../../internal/study/prediction/treblebody/bands.csv) ·
 [Waveform comparisons](../../internal/study/prediction/treblebody/pairs.csv) ·
-[Analysis](../../internal/study/prediction/treblebody/body.py)
+[Analysis](../../internal/study/prediction/reports/treble.go)
 
 ## How does the low sound change with touch?
 
@@ -146,7 +146,7 @@ and room reflections can all yield a similar curve.
 
 ## Method and verification
 
-The [analysis](../../internal/study/prediction/treblebody/body.py)
+The [analysis](../../internal/study/prediction/reports/treble.go)
 repeats the campaign's onset detection at 48 kHz, stereo power pooling,
 two 155 Hz high-pass stages and 4096-sample Hann frames with 2048-sample
 hop. Spectral groups use frames 0–1, 2–4, 5–11 and 12–21. The extraction
@@ -161,23 +161,20 @@ each side of the boundary. The middle and late windows have no overlap
 with the samples used to estimate delay. The raw controls omit both
 high-pass stages and retain the onset of the filtered recording.
 
-Run the tests and replay the numerical archive with Python and NumPy.
+Run the tests and replay the numerical archive with Go.
 
 ```sh
-study=internal/study/prediction/treblebody
-python3 -B -m unittest discover -s "$study"
-python3 -B "$study/body.py"
+go test ./internal/study/prediction/reports
+go run ./cmd/studies prediction treble-body
 ```
 
 To repeat extraction with FFmpeg, set the private [Iowa source paths](../../internal/study/prediction/campaign.md)
 and use a fresh output directory. Omit the central argument if all files
-use Iowa filenames. Only numerical summaries are written.
+use Iowa filenames. Only numerical summaries are written. The replay test
+compares numeric fields within 10⁻¹⁰ to allow for FFT rounding.
 
 ```sh
 out=$(mktemp -d)
-python3 -B "$study/body.py" --iowa "$IOWA_DIR" --central "$IOWA_CENTRAL" --out "$out"
-for file in strikes.csv pairs.csv bands.csv
-do
-  cmp "$study/$file" "$out/$file"
-done
+go run ./cmd/studies prediction treble-body --iowa "$IOWA_DIR" --central "$IOWA_CENTRAL" --out "$out"
+TREBLE_BODY_REPLAY="$out" go test -count=1 -run '^TestBodyReplay$' ./internal/study/prediction/reports
 ```

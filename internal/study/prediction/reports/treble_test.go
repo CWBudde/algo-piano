@@ -4,7 +4,9 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/kit"
 	"math"
 	"math/rand/v2"
+	"os"
 	"slices"
+	"strconv"
 	"testing"
 )
 
@@ -78,5 +80,35 @@ func TestBodyArchive(t *testing.T) {
 			t.Errorf("accepted missing row in table %d", i)
 		}
 		data[i] = rs
+	}
+}
+
+// Compare fresh FFmpeg measurements with the archived unrounded CSVs.
+func TestBodyReplay(t *testing.T) {
+	dir := os.Getenv("TREBLE_BODY_REPLAY")
+	if dir == "" {
+		t.Skip("set TREBLE_BODY_REPLAY to a fresh treble-body extraction")
+	}
+	for _, name := range []string{"strikes", "pairs", "bands"} {
+		want, got := read(root("treblebody"), name), read(dir, name)
+		if len(want) != len(got) {
+			t.Fatalf("%s: got %d rows, want %d", name, len(got), len(want))
+		}
+		for i, r := range want {
+			if !slices.Equal(r.Keys(), got[i].Keys()) {
+				t.Fatalf("%s: mismatched columns", name)
+			}
+			for _, key := range r.Keys() {
+				a, b := r.Text(key), got[i].Text(key)
+				if a == b {
+					continue
+				}
+				x, xerr := strconv.ParseFloat(a, 64)
+				y, yerr := strconv.ParseFloat(b, 64)
+				if xerr != nil || yerr != nil || !closeTo(x, y, 1e-10) {
+					t.Fatalf("%s row %d %s: got %q, want %q", name, i+1, key, b, a)
+				}
+			}
+		}
 	}
 }

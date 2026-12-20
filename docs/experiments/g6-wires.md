@@ -155,13 +155,13 @@ and append the central cache directory after the AIFF directory if needed.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -g6-wires -steinway "$IOWA_DIR" > "$work/frames.csv"
-python3 -B "$study/g6_wires_summary.py" "$work/frames.csv"
+go run ./cmd/studies prediction g6-wires-summary "$work/frames.csv"
 go test ./$study/... -run 'TestWire'
 ```
 
 [Analysis](../../internal/study/prediction/g6_wires.go) ·
 [All 132 frames](../../internal/study/prediction/g6-wires.csv) ·
-[Summary and control checks](../../internal/study/prediction/g6_wires_summary.py) ·
+[Summary and control checks](../../internal/study/prediction/summary/wires.go) ·
 [Bound tests](../../internal/study/prediction/g6_wires_test.go) ·
 [Endpoint tests](../../internal/study/prediction/physical/endpoints_test.go).
 

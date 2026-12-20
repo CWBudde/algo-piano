@@ -50,7 +50,7 @@ Append the optional central cache path after the input directory if needed.
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -impedance -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/impedance.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/impedance.csv"
 ```
 
 [Held-out measurements](impedance.csv) · [Calibration settings](impedance.log.txt)

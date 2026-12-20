@@ -155,12 +155,12 @@ study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -contact-joint -steinway "$IOWA_DIR" > "$work/joint.csv" 2> "$work/joint.log"
 go run ./$study -contact-stereo -steinway "$IOWA_DIR" > "$work/stereo.csv" 2> "$work/stereo.log"
-python3 -B "$study/contact_experiments.py" --joint "$work/joint.log" --stereo "$work/stereo.log" --energy "$work/joint.csv" "$work/stereo.csv"
+go run ./cmd/studies prediction contact-experiments --joint "$work/joint.log" --stereo "$work/stereo.log" --energy "$work/joint.csv" "$work/stereo.csv"
 go test -count=1 ./$study/...
 ```
 
 [Joint search](../../internal/study/prediction/physical/recheck.go) ·
 [Stereo training](../../internal/study/prediction/stereo_contact.go) ·
-[Comparison](../../internal/study/prediction/contact_experiments.py) ·
+[Comparison](../../internal/study/prediction/summary/contact.go) ·
 [Joint measurements](../../internal/study/prediction/contact-joint.log.txt) ·
 [Stereo measurements](../../internal/study/prediction/contact-stereo.log.txt)

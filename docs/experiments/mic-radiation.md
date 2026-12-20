@@ -145,7 +145,7 @@ Use the Iowa directory and optional central cache from the
 work=$(mktemp -d)
 study=internal/study/prediction
 go run ./$study -mic-radiation -steinway "$IOWA_DIR" > "$work/rows.csv"
-python3 -B "$study/mic_radiation_summary.py" "$work/rows.csv"
+go run ./cmd/studies prediction mic-radiation-summary "$work/rows.csv"
 go test ./$study/... -run 'TestMic|TestBridgeMoment'
 ```
 
@@ -153,4 +153,4 @@ go test ./$study/... -run 'TestMic|TestBridgeMoment'
 [Filter estimator](../../internal/study/prediction/mic_filter.go) ·
 [Evaluation](../../internal/study/prediction/mic_fir.go) ·
 [All 168 scores](../../internal/study/prediction/mic-radiation.csv) ·
-[Summary](../../internal/study/prediction/mic_radiation_summary.py).
+[Summary](../../internal/study/prediction/summary/mic.go).

@@ -188,20 +188,20 @@ These are numerical checks. The experiment included no listening test.
 
 ## Reproduce
 
-The first command summarizes the tables with NumPy. Repeating the fit
+The first command summarizes the tables. Repeating the fit
 requires the original Iowa AIFFs, FFmpeg and about 550 MiB of scratch
 space. Append the central cache directory to the prediction command
 if the AIFFs are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_tension.py"
+go run ./cmd/studies prediction d7-tension
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=6 "$work/prediction" -d7-tension "$study/d7-polar.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_tension.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-tension --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest test_d7_tension test_d7_polar test_d7_joint test_d7_refit test_d7_reactive test_d7_bridge test_d7_modes)
+go test ./internal/study/prediction/d7report
 ```
 
 Stage 0 is isolated, stage 1 uses the joint bridge, stage 2 adds
@@ -212,7 +212,7 @@ Cents retains the original group spread for comparison.
 
 [Calibration](../../internal/study/prediction/physical/bridge_tension.go) ·
 [Mechanics tests](../../internal/study/prediction/physical/bridge_tension_test.go) ·
-[Analysis](../../internal/study/prediction/d7_tension.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_tension.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-tension.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-tension-modes.csv)

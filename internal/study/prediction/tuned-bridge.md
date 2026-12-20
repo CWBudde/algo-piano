@@ -28,7 +28,7 @@ the optional central cache path after the input directory if needed.
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -tuned-bridge -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/tuned-bridge.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/tuned-bridge.csv"
 ```
 
 [Held-out measurements](tuned-bridge.csv) · [Calibration settings](tuned-bridge.log.txt)

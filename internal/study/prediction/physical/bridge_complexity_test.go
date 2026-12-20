@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Reference from d7_modes.py baseband, stack and a direct NumPy SVD.
+// Reference from the original Python study using baseband, stack and a direct NumPy SVD.
 // Include different per-strike gains so normalization is exercised too.
 func TestComplexityNumPy(t *testing.T) {
 	var bands [][]complex128

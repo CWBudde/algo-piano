@@ -47,7 +47,7 @@ Supply the optional central cache path after the directory if needed.
 
 ```sh
 go run ./internal/study/prediction -unison -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/unison.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/unison.csv"
 ```
 
 [Measurements](unison.csv) · [Calibration settings](unison.log.txt)

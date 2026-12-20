@@ -125,7 +125,7 @@ documents how to run and check the current solver.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/restrike_summary.py" "$study/restrike.csv"
+go run ./cmd/studies prediction restrike-summary "$study/restrike.csv"
 go test ./$study/... -run 'TestRestrike|TestFeedback'
 ```
 
@@ -133,4 +133,4 @@ go test ./$study/... -run 'TestRestrike|TestFeedback'
 [Tests](../../internal/study/prediction/physical/restrike_test.go) ·
 [Measurements](../../internal/study/prediction/restrike.csv) ·
 [Board settings](../../internal/study/prediction/restrike.log.txt) ·
-[Summary](../../internal/study/prediction/restrike_summary.py)
+[Summary](../../internal/study/prediction/summary/restrike.go)

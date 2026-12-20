@@ -175,25 +175,25 @@ No playback settings were changed and no listening test was conducted.
 
 ## Reproduce
 
-The first command reads the measurement tables with NumPy. Repeating
+The first command reads the measurement tables. Repeating
 the observations requires the original Iowa AIFFs, FFmpeg and about
 900 MiB of scratch space. Append the central directory to the prediction
 command if the AIFFs are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_energy.py"
+go run ./cmd/studies prediction d7-energy
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=6 "$work/prediction" -d7-energy "$study/d7-unison.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_energy.py" --work "$work"
+go run ./cmd/studies prediction d7-energy --work "$work"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 [Observer](../../internal/study/prediction/physical/bridge_energy.go) ·
 [Tests](../../internal/study/prediction/physical/bridge_energy_test.go) ·
-[Analysis](../../internal/study/prediction/d7_energy.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_energy.py) ·
+[Analysis](../../internal/study/prediction/d7report/energy.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-energy.csv) ·
 [Energy checkpoints](../../internal/study/prediction/d7-energy-windows.csv)

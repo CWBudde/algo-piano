@@ -112,10 +112,10 @@ and [refit](../../internal/study/prediction/contact-refit.log.txt) logs.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -bb4-contact -steinway "$IOWA_DIR" > "$work/frames.csv"
-python3 -B "$study/bb4_summary.py" "$work/frames.csv"
+go run ./cmd/studies prediction bb4-summary "$work/frames.csv"
 go test ./$study/physical -run TestBB4MatchedWires -count=1
 ```
 
 [Frame measurements](../../internal/study/prediction/bb4.go) ·
-[Analysis](../../internal/study/prediction/bb4_summary.py) ·
+[Analysis](../../internal/study/prediction/summary/bb4.go) ·
 [Recorded results](../../internal/study/prediction/bb4-contact.log.txt)

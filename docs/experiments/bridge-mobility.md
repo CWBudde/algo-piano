@@ -314,7 +314,7 @@ still hurt prediction of the third.
 ### Which gains are widespread?
 
 Use one observation per key by averaging across its three predictions.
-The [paired sensitivity check](../../internal/study/prediction/mobility_pairs.py)
+The [paired sensitivity check](../../internal/study/prediction/calreport/pairs.go)
 draws 50,000 samples of 24 keys with replacement, seed 20261220. Each
 draw uses the same keys for both fits. The ranges below are the central
 95% of resampled differences, conditional on the fitted states. Shared
@@ -406,17 +406,17 @@ change to the playable instruments.
 
 ## Reproduction
 
-The checkers need Python 3.10 or later and the standard library. The
+The checkers run in Go. The
 first reconstructs the selection decisions, all paired summaries,
 training caps and connected energy ledgers. The second reconstructs
 velocity steps. The third estimates sensitivity to the choice of keys.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/mobility_report.py" verify "$study/mobility-study"
-python3 -B "$study/mobility_diagnostics.py" "$study/mobility-diagnostics"
-python3 -B "$study/mobility_pairs.py" "$study/mobility-study"
-python3 -B "$study/test_mobility_report.py"
+go run ./cmd/studies prediction mobility-report verify "$study/mobility-study"
+go run ./cmd/studies prediction mobility-diagnostics "$study/mobility-diagnostics"
+go run ./cmd/studies prediction mobility-pairs "$study/mobility-study"
+go test ./internal/study/prediction/calreport
 go test -count=1 "./$study" "./$study/coupling" "./$study/radiation"
 ```
 
@@ -446,8 +446,8 @@ for stage in Inverse Connected Residual Port Velocity Refine Extend \
 do
     run_mobility_stage "$stage"
 done
-python3 -B "$study/mobility_report.py" export "$work" "$work/scores"
-python3 -B "$study/mobility_diagnostics.py" "$work/sweeps" --export-from "$work"
+go run ./cmd/studies prediction mobility-report export "$work" "$work/scores"
+go run ./cmd/studies prediction mobility-diagnostics "$work/sweeps" --export-from "$work"
 ```
 
 Use the original architecture for exact replay. Parent and result digests

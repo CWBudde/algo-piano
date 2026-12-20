@@ -171,7 +171,7 @@ new model, listening test or reserved key was involved.
   distribution. These terms share a denominator and describe the
   existing score. They cannot forecast the gain from fixing a band.
 * Two replays produced identical numerical files. The
-  [report](../../internal/study/prediction/multistart/soft_treble.py)
+  [report](../../internal/study/prediction/reports/soft.go)
   verifies the mono and power means and mono attack and sustain of
   all 32 predictions against the archived scores within 10⁻¹⁰.
 
@@ -181,7 +181,7 @@ From the repository root, verify the numerical results without audio.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/multistart/soft_treble.py"
+go run ./cmd/studies prediction soft-treble
 go test -count=1 -run '^TestSoftTreble' "./$study"
 ```
 
@@ -193,5 +193,5 @@ diagnostic CSVs to a fresh temporary directory.
 out=$(mktemp -d "$HOME/.cache/steinway-soft.XXXXXXXX")
 MULTI_BASE="$base" SOFT_FIXED="$fixed" SOFT_REGULARIZED="$regularized" SOFT_OUT="$out" \
   go test -count=1 -run '^TestSoftTrebleReplay$' "./$study"
-python3 -B "$study/multistart/soft_treble.py" "$out"
+go run ./cmd/studies prediction soft-treble "$out"
 ```

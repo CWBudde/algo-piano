@@ -162,12 +162,12 @@ to keep the original reference.
 
 ## Reproduce
 
-Run the [archive checks](../../internal/study/prediction/fit-gap/report.py)
+Run the [archive checks](../../internal/study/prediction/reports/gap.go)
 from the repository root without recordings.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/fit-gap/report.py"
+go run ./cmd/studies prediction fit-gap
 go test -count=1 -run 'Test(FitGapLabels|FitGapDecomposition|CampaignArchive|IdentificationArchive)$' "./$study"
 ```
 
@@ -181,5 +181,5 @@ also contain the twelve seed files. Use a fresh private output directory.
 out=$(mktemp -d "$HOME/.cache/steinway-gap.XXXXXXXX")
 GAP_BASE="$base" GAP_IDENTIFY="$second" FIT_GAP="$out" \
   go test -count=1 -v -run '^TestFitGapLoop$' "./$study"
-python3 -B "$study/fit-gap/report.py" "$out"
+go run ./cmd/studies prediction fit-gap "$out"
 ```

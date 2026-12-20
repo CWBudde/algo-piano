@@ -180,5 +180,5 @@ recheck held predictions, training costs and diagnostic tables.
 ```sh
 ACTION_RUN="$work" ACTION_REPLAY=1 ACTION_AUDIT="$work" \
   go test -count=1 -timeout=30m -run '^TestAction(Loop|Audit)$' "./$study"
-python3 -B "$study/campaign_report.py" "$work"
+go run ./cmd/studies prediction campaign-report "$work"
 ```

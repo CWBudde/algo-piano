@@ -146,7 +146,7 @@ simultaneous close and room recordings. No production model was changed.
 ## Reproduce
 
 Use the original release WAV archive, its extracted directory and the
-[pinned array](README.md). Python 3.11+, NumPy and FFmpeg are required for
+[pinned array](README.md). Go and FFmpeg are required for
 the source audit. The [84 recording rows](bass_source.csv) cover MIDI 31–52
 excluding reserved MIDI 36. The independent pitch grid pools the first
 12 partials across all dynamics for diagnosis only. No pooled estimate
@@ -156,6 +156,6 @@ partial in a one-second Hann window. The Go command uses training-only
 fits, prints numbers and saves no sound.
 
 ```sh
-python3 internal/study/prediction/bass_audit.py "$META" "$work/raw.npy" "$archive"
+go run ./cmd/studies prediction bass-audit "$META" "$work/raw.npy" "$archive"
 go run ./internal/study/prediction -bass "$work/raw.npy"
 ```

@@ -158,7 +158,7 @@ Check the numerical observations from the repository root without recordings.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/multistart/report.py" "$study/multistart/regularized"
+go run ./cmd/studies prediction multistart "$study/multistart/regularized"
 go test -count=1 -run 'Test(Multi|Regularized|MechanicalMove)' "./$study"
 ```
 

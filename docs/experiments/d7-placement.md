@@ -202,26 +202,26 @@ the other. This finite search can miss narrow optima.
 
 ## Reproduce
 
-The first analysis uses NumPy and the archived CSV files. Full
+The first analysis uses Go and the archived CSV files. Full
 replay also requires FFmpeg, the Iowa AIFFs and temporary storage
 for the waveform stream. Append the central cache directory after
 the Iowa directory if recordings are split.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_placement.py"
+go run ./cmd/studies prediction d7-placement
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-placement "$study/d7-level.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_placement.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-placement --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 [Frequency search](../../internal/study/prediction/physical/bridge_placement.go) ·
 [Search tests](../../internal/study/prediction/physical/bridge_placement_test.go) ·
-[Analysis](../../internal/study/prediction/d7_placement.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_placement.py) ·
+[Analysis](../../internal/study/prediction/d7report/placement.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Training grid](../../internal/study/prediction/d7-placement-grid.csv) ·
 [Selected strikes](../../internal/study/prediction/d7-placement.csv) ·
 [Reference strikes](../../internal/study/prediction/d7-level.csv)

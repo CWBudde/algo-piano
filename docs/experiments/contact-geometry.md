@@ -174,24 +174,23 @@ frames were inspected after seeing D7's envelope.
 
 ## Reproduce
 
-The first command reads the archived table using the Python standard
-library. The full run requires the Iowa recordings, FFmpeg and NumPy.
+The first command reads the archived table. The full run requires the Iowa recordings, FFmpeg.
 For a split cache, append the central cache directory after the AIFF
 directory on both prediction commands. Use a fresh scratch directory
 for the frame spectra and reduced table.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/contact_geometry.py"
+go run ./cmd/studies prediction contact-geometry
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -contact-geometry -steinway "$IOWA_DIR" > "$work/original.jsonl" 2> "$work/original.log"
 "$work/prediction" -contact-geometry -contact-validation -steinway "$IOWA_DIR" > "$work/fresh.jsonl" 2> "$work/fresh.log"
-python3 -B "$study/contact_geometry.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction contact-geometry --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
 ```
 
 [Physical probes](../../internal/study/prediction/physical/geometry.go) ·
 [Calibration](../../internal/study/prediction/geometry.go) ·
-[Analysis](../../internal/study/prediction/contact_geometry.py) ·
+[Analysis](../../internal/study/prediction/summary/geometry.go) ·
 [Measurements](../../internal/study/prediction/contact-geometry.csv)

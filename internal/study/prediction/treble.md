@@ -105,11 +105,11 @@ Only frame measurements and settings are written.
 
 ```sh
 go run ./internal/study/prediction -treble -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/summary.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/summary.csv"
 ```
 
 [Summary](treble.csv) · [Calibration and floor estimates](treble.log.txt) ·
-[Frame measurement](treble.go) · [Aggregation](treble_summary.py)
+[Frame measurement](treble.go) · [Aggregation](summary/treble.go)
 
 - Use the original first-200-ms normalization and sub-12-kHz magnitude
   distance. Score frames 0–21 with sustain at 5–21. Compare the same

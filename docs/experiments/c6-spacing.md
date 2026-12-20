@@ -176,8 +176,8 @@ From the repository root, audit the numerical archive without private inputs.
 
 ```sh
 cd internal/study/prediction
-python3 -B spacing_report.py spacing-study
-python3 -B -m unittest test_spacing_report test_unison_report
+go run ../../../cmd/studies prediction spacing-report spacing-study
+go test ./calreport
 go test -count=1 -run '^Test(SpacingIntervals|SharedPoles|FeltKernel)$' .
 ```
 
@@ -194,5 +194,5 @@ CGO_ENABLED=0 go test -c -o "${FIELD_RUN:?}/c6.test" .
 for step in Source Fit Verify Sensitivity; do
   "$FIELD_RUN/c6.test" -test.v -test.timeout=2h -test.run="^TestSpacing${step}$"
 done
-python3 -B spacing_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction spacing-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```

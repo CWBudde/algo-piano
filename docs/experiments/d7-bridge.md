@@ -170,26 +170,26 @@ implementation. It does not validate the physical size of the losses.
 
 ## Reproduce
 
-The first command summarizes the archived tables with NumPy. The full
+The first command summarizes the archived tables. The full
 run needs FFmpeg, the original Iowa AIFFs and about 900 MiB of scratch
 space for diagnostic traces. Append the central cache directory to the
 prediction command if the AIFFs are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_bridge.py"
+go run ./cmd/studies prediction d7-bridge
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -d7-bridge -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_bridge.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-bridge --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest test_d7_bridge test_d7_modes)
+go test ./internal/study/prediction/d7report
 ```
 
 [Bridge](../../internal/study/prediction/physical/sympathetic.go) ·
 [Energy tests](../../internal/study/prediction/physical/sympathetic_test.go) ·
 [Runner](../../internal/study/prediction/d7_bridge.go) ·
-[Analysis](../../internal/study/prediction/d7_bridge.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_bridge.py) ·
+[Analysis](../../internal/study/prediction/d7report/bridge.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-bridge.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-bridge-modes.csv)

@@ -188,20 +188,20 @@ to the next 400 ms.
 
 ## Reproduce
 
-The first command summarizes the tables with NumPy. Repeating the
+The first command summarizes the tables. Repeating the
 fit requires the Iowa AIFFs, FFmpeg and about 800 MiB of temporary
 space. Append the central directory to the prediction command if
 the recordings are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_spatial_joint.py"
+go run ./cmd/studies prediction d7-spatial-joint
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-spatial-joint "$study/d7-spatial.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_spatial_joint.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-spatial-joint --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0–4 replay the isolated, joint string, dual-axis, uniform
@@ -213,7 +213,7 @@ output and the new bridge fit appears as `joint-spatial`.
 [Calibration](../../internal/study/prediction/physical/bridge_spatial_joint.go) ·
 [Search tests](../../internal/study/prediction/physical/bridge_spatial_joint_test.go) ·
 [Seed tests](../../internal/study/prediction/d7_seed_test.go) ·
-[Analysis](../../internal/study/prediction/d7_spatial_joint.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_spatial_joint.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Measurements](../../internal/study/prediction/d7-spatial-joint.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-spatial-joint-modes.csv)

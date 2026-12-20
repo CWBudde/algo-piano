@@ -156,8 +156,8 @@ From the repository root, verify without recordings.
 
 ```sh
 cd internal/study/prediction
-python3 -B c6_inverse_report.py c6-inverse-study
-python3 -B -m unittest test_c6_inverse_report test_c6_response_report
+go run ../../../cmd/studies prediction c6-inverse-report c6-inverse-study
+go test ./calreport
 go test -count=1 -run '^Test(C6InverseMetrics|FeltKernel)$' .
 ```
 
@@ -172,5 +172,5 @@ CGO_ENABLED=0 go test -c -o "${FIELD_RUN:?}/c6.test" .
 for step in Fit Verify; do
   "$FIELD_RUN/c6.test" -test.v -test.timeout=1h -test.run="^TestC6Inverse${step}$"
 done
-python3 -B c6_inverse_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction c6-inverse-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```

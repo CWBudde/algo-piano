@@ -151,8 +151,8 @@ From the repository root, audit the numbers without any private inputs.
 
 ```sh
 cd internal/study/prediction
-python3 -B unison_report.py unison-study
-python3 -B -m unittest test_unison_report
+go run ../../../cmd/studies prediction unison-report unison-study
+go test ./calreport
 go test -count=1 -run '^Test(FeltKernel|WireLoss|SurfaceMatching)$' . ./coupling
 ```
 
@@ -170,5 +170,5 @@ CGO_ENABLED=0 go test -c -o "${FIELD_RUN:?}/c6.test" .
 for step in Fit Polish Verify Sensitivity; do
   "$FIELD_RUN/c6.test" -test.v -test.timeout=2h -test.run="^TestUnison${step}$"
 done
-python3 -B unison_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction unison-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```

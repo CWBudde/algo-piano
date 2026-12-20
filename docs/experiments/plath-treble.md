@@ -13,7 +13,7 @@ predictions. They do show that the mechanical and acoustic envelopes can
 diverge substantially even without a reverberant room.
 
 [Aggregate measurements](../../internal/study/prediction/plath-treble.csv) ·
-[Analysis script](../../internal/study/prediction/plath_treble.py) ·
+[Analysis](../../internal/study/prediction/reports/plath.go) ·
 [Independent bridge constraints](bridge-evidence.md)
 
 ## Fundamental decay
@@ -112,12 +112,12 @@ be attributed to aging.
   subtract velocity within each take, in percentage points or dB.
   Minima and maxima show repeat spread. No cross-sensor gain is fitted.
 
-From the project root with Python 3 and NumPy, use a fresh private cache
+From the project root with Go, use a fresh private cache
 directory on a filesystem that supports sparse files.
 
 ```sh
 work=$(mktemp -d "$HOME/.cache/algo-piano-tmp/plath.XXXXXXXX")
-python3 -B internal/study/prediction/plath_treble.py --fetch "$work/partial.zip" "$work/measured.csv"
+go run ./cmd/studies prediction plath-treble --fetch "$work/partial.zip" "$work/measured.csv"
 cmp "$work/measured.csv" internal/study/prediction/plath-treble.csv
 ```
 

@@ -407,14 +407,14 @@ radiation gains across all 88 keys.
 
 ## Reproduction
 
-The [report checker](../../internal/study/prediction/field_report.py)
+The [report checker](../../internal/study/prediction/calreport/field.go)
 uses only the standard library, the numerical archive and the earlier
 round 43 scores. It reconstructs the adaptive choices and checks
 the paired observations, energy balances and spatial splits.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/field_report.py" verify "$study/field-study"
+go run ./cmd/studies prediction field-report verify "$study/field-study"
 go test -count=1 "./$study" "./$study/radiation" "./$study/coupling"
 ```
 
@@ -432,7 +432,7 @@ for stage in Scale Compare Impact Rates Combined Loop Transfer Smooth \
 do
   "$work/field.test" -test.v -test.timeout=4h -test.run="^TestField${stage}$" || exit 1
 done
-python3 -B "$study/field_report.py" export "$work" "$work/measures"
+go run ./cmd/studies prediction field-report export "$work" "$work/measures"
 ```
 
 The moving-body and intervention controls refer to the specific

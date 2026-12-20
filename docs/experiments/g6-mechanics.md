@@ -150,7 +150,7 @@ and append the central cache directory after the AIFF directory if needed.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -g6-mechanics -steinway "$IOWA_DIR" > "$work/profile.csv" 2> "$work/transfer.log"
-python3 -B "$study/g6_profile_summary.py" "$work/profile.csv"
+go run ./cmd/studies prediction g6-profile-summary "$work/profile.csv"
 go test ./$study/... -run 'TestWire'
 ```
 
@@ -158,7 +158,7 @@ go test ./$study/... -run 'TestWire'
 [Measurements](../../internal/study/prediction/g6_profile.go) ·
 [All 492 rows](../../internal/study/prediction/g6-mechanics.csv) ·
 [Transfer and search log](../../internal/study/prediction/g6-mechanics.log.txt) ·
-[Verification and summary](../../internal/study/prediction/g6_profile_summary.py).
+[Verification and summary](../../internal/study/prediction/summary/wires.go).
 
 The summary checks both training scores and each control's pre-board,
 after-board and recorded changes against the previous studies. Synthetic

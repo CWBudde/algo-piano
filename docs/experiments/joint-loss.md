@@ -49,13 +49,13 @@ bridge evaluations. Both arms have the same string search budget.
 
 ## Reproduction
 
-Run from the root with Go, Python 3, FFmpeg and the [Iowa AIFF inputs](../../internal/study/prediction/steinway.md#reproduction).
+Run from the root with Go, FFmpeg and the [Iowa AIFF inputs](../../internal/study/prediction/steinway.md#reproduction).
 Append the central cache directory after the AIFF directory if applicable.
 
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -joint-loss -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/joint-loss.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/joint-loss.csv"
 ```
 
 [Held-out scores](../../internal/study/prediction/joint-loss.csv) ·

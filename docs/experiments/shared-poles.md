@@ -141,10 +141,10 @@ From the repository root, with the original 21 AIFF files available,
 work=$(mktemp -d)
 study=internal/study/prediction
 go run ./$study -shared-poles -steinway "$IOWA_DIR" > "$work/frames.csv"
-python3 -B "$study/shared_poles_summary.py" "$work/frames.csv" > "$work/results.csv"
+go run ./cmd/studies prediction shared-poles-summary "$work/frames.csv" > "$work/results.csv"
 ```
 
-The [summary script](../../internal/study/prediction/shared_poles_summary.py)
+The [summary](../../internal/study/prediction/summary/poles.go)
 checks all 357 evaluation frames and verifies recorded ripple and
 299–427 ms change against the previous study within 0.02 dB, allowing
 for differences in band centre.

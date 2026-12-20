@@ -168,25 +168,25 @@ velocities within each fold.
 
 ## Reproduce
 
-The first command reads the archived tables using NumPy. Repeating
+The first command reads the archived tables. Repeating
 the calibration needs the original Iowa AIFFs, FFmpeg and about
 400 MiB of scratch space. Append the central cache directory to the
 prediction command if the AIFFs are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_refit.py"
+go run ./cmd/studies prediction d7-refit
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -d7-refit -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_refit.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-refit --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest test_d7_refit test_d7_reactive test_d7_bridge test_d7_modes)
+go test ./internal/study/prediction/d7report
 ```
 
 [Calibration](../../internal/study/prediction/physical/bridge_refit.go) ·
 [Recovery tests](../../internal/study/prediction/physical/bridge_refit_test.go) ·
-[Analysis](../../internal/study/prediction/d7_refit.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_refit.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Adjustments and strike measurements](../../internal/study/prediction/d7-refit.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-refit-modes.csv)

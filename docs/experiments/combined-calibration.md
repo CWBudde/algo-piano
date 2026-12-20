@@ -180,8 +180,8 @@ recordings or fitted parameters.
 
 ```sh
 cd internal/study/prediction
-python3 -B combined_report.py combined-study
-python3 -B -m unittest test_combined_report
+go run ../../../cmd/studies prediction combined-report combined-study
+go test ./calreport
 go test -count=1 -run '^TestCombined(Projection|Launch|BandIdentity)$' .
 ```
 
@@ -198,7 +198,7 @@ CGO_ENABLED=0 go test -c -o "${FIELD_RUN:?}/combined.test" .
 for step in Fit Contact Recalibrate Scores Touch ContactTouch Bands; do
   "$FIELD_RUN/combined.test" -test.v -test.timeout=2h -test.run="^TestCombined${step}$"
 done
-python3 -B combined_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction combined-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```
 
 `Held` is the omitted recording label. Only rows with `Velocity`

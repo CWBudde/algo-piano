@@ -186,20 +186,20 @@ the weighted cost sum and verifies zero training cost on every held row.
 
 ## Reproduce
 
-The first command summarizes the tables using NumPy. A complete
+The first command summarizes the tables. A complete
 recalibration needs FFmpeg, the original Iowa AIFFs and about 550 MiB
 of scratch space. Append the central cache directory to the prediction
 command if the AIFFs are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_joint.py"
+go run ./cmd/studies prediction d7-joint
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=6 "$work/prediction" -d7-joint -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_joint.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-joint --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest test_d7_joint test_d7_refit test_d7_reactive test_d7_bridge test_d7_modes)
+go test ./internal/study/prediction/d7report
 ```
 
 The joint result is stage 3 in the strike table. Stages 0–2 are the
@@ -211,7 +211,7 @@ training rows.
 
 [Optimizer](../../internal/study/prediction/physical/bridge_joint.go) ·
 [Tests](../../internal/study/prediction/physical/bridge_joint_test.go) ·
-[Analysis](../../internal/study/prediction/d7_joint.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_joint.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-joint.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-joint-modes.csv)

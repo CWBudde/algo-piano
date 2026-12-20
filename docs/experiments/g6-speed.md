@@ -62,7 +62,7 @@ frames at saved precision.
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -g6-speed -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 -B internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/results.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/results.csv"
 ```
 
 Append the central cache directory after the AIFF directory if needed.

@@ -82,11 +82,10 @@ Use the [joint-loss run](joint-loss.md#reproduction) and its original frame
 and settings files. From the repository root run
 
 ```sh
-python3 -B internal/study/prediction/g6.py "$IOWA_DIR" "$work/frames.csv" "$work/settings"
+go run ./cmd/studies prediction g6 "$IOWA_DIR" "$work/frames.csv" "$work/settings"
 ```
 
-The [diagnostic](../../internal/study/prediction/g6.py) uses FFmpeg and
-Python's standard library. It scans 1565–1595 Hz at 0.1 Hz spacing
+The [diagnostic](../../internal/study/prediction/summary/g6.go) uses FFmpeg and Go. It scans 1565–1595 Hz at 0.1 Hz spacing
 (the windows limit frequency resolution), and verifies the frame deltas against the study summary.
 [Scores](../../internal/study/prediction/joint-loss.csv) ·
 [Parameters](../../internal/study/prediction/joint-loss.log.txt)

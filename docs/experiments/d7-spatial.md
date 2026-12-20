@@ -185,13 +185,13 @@ are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_spatial.py"
+go run ./cmd/studies prediction d7-spatial
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-spatial "$study/d7-pair.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_spatial.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-spatial --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0–2 reproduce the isolated, joint and two-axis controls.
@@ -204,7 +204,7 @@ dimensionless coefficients before normalization.
 [Shape tests](../../internal/study/prediction/physical/bridge_spatial_test.go) ·
 [Energy and reciprocity tests](../../internal/study/prediction/physical/bridge_pair_test.go) ·
 [Work tests](../../internal/study/prediction/physical/bridge_energy_test.go) ·
-[Analysis](../../internal/study/prediction/d7_spatial.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_spatial.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Measurements](../../internal/study/prediction/d7-spatial.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-spatial-modes.csv)

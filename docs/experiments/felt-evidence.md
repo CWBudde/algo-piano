@@ -5,7 +5,7 @@ depends on both indentation and its history. They leave the shallowest
 part of the force curve unresolved. In particular, we have no measured
 minimum stiffness or minimum impact speed for the Iowa Steinway B.
 
-[Launch study](hammer-launch.md) · [Calculation](../../internal/study/prediction/felt_evidence.py)
+[Launch study](hammer-launch.md) · [Calculation](../../internal/study/prediction/calreport/felt_evidence.go)
 
 ## What was measured near 0.1 m/s?
 
@@ -114,13 +114,13 @@ identify a gap, force scale or exponent for the coupled instrument.
 
 ## Reproduction
 
-The Python script checks the integrator against the elastic solution
+The Go analysis checks the integrator against the elastic solution
 and repeats the collisions with 0.5 and 0.25 µs Runge–Kutta steps.
 All 36 durations agree within 0.51 µs. With no arguments it uses
 only the published numbers. For the acceleration check supply the
 same four CSVs as in the [launch study](launch-evidence.md#reproduction).
 
 ```sh
-python3 -B internal/study/prediction/felt_evidence.py
-python3 -B internal/study/prediction/felt_evidence.py "$work"
+go run ./cmd/studies prediction felt-evidence
+go run ./cmd/studies prediction felt-evidence "$work"
 ```

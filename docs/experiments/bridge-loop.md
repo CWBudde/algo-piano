@@ -460,5 +460,5 @@ BRIDGE_ABLATION="$work" BRIDGE_RESIDUAL="$work" BRIDGE_TIMING="$work" \
 BRIDGE_TRANSFER="$work" BRIDGE_SHARED="$work" \
 BRIDGE_LAYOUT="$work" BRIDGE_FLOOR="$work" REACTION_PROBE="$work" \
   GOMAXPROCS=7 GOMEMLIMIT=3450MiB go test -count=1 -timeout=2h -run '^Test(Bridge|Reaction)' "./$study"
-python3 -B "$study/campaign_report.py" "$work"
+go run ./cmd/studies prediction campaign-report "$work"
 ```

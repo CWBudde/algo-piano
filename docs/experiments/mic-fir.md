@@ -148,7 +148,7 @@ directory after the AIFF directory as described in the Iowa preparation.
 work=$(mktemp -d)
 study=internal/study/prediction
 go run ./$study -mic-fir -steinway "$IOWA_DIR" > "$work/scores.csv"
-python3 -B "$study/mic_fir_summary.py" "$work/scores.csv"
+go run ./cmd/studies prediction mic-fir-summary "$work/scores.csv"
 go test ./$study/... -run '^TestMic'
 ```
 
@@ -156,4 +156,4 @@ go test ./$study/... -run '^TestMic'
 [FIR estimator](../../internal/study/prediction/mic_filter.go) ·
 [Synthetic checks](../../internal/study/prediction/mic_filter_test.go) ·
 [All scores](../../internal/study/prediction/mic-fir.csv) ·
-[Verification and summary](../../internal/study/prediction/mic_fir_summary.py).
+[Verification and summary](../../internal/study/prediction/summary/mic.go).

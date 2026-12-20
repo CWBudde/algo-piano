@@ -185,8 +185,8 @@ Verify the numerical archive without recordings or fitted parameters.
 
 ```sh
 cd internal/study/prediction
-python3 -B felt_report.py felt-study
-python3 -B -m unittest test_felt_report test_launch_report test_mobility_report
+go run ../../../cmd/studies prediction felt-report felt-study
+go test ./calreport
 go test -count=1 -run '^Test(FeltKernel|Surface)' . ./coupling
 ```
 
@@ -207,5 +207,5 @@ for mode in '' base final guard refine; do
   FELT_GUARD="$mode" "$FIELD_RUN/felt.test" -test.v -test.timeout=2h -test.run='^TestFeltRobust$'
 done
 "$FIELD_RUN/felt.test" -test.v -test.timeout=2h -test.run='^TestFeltTravel$'
-python3 -B felt_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction felt-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```

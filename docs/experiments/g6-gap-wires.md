@@ -126,13 +126,13 @@ and append the central cache directory after the AIFF directory if needed.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -g6-gap-wires -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/run.log"
-python3 -B "$study/g6_wires_summary.py" --gaps "$work/frames.csv"
+go run ./cmd/studies prediction g6-wires-summary --gaps "$work/frames.csv"
 go test ./$study/... -run 'TestWire'
 ```
 
 [All 132 frames](../../internal/study/prediction/g6-gap-wires.csv) ·
 [Feasibility calculation](../../internal/study/prediction/g6_gap_wires.go) ·
-[Summary and control checks](../../internal/study/prediction/g6_wires_summary.py) ·
+[Summary and control checks](../../internal/study/prediction/summary/wires.go) ·
 [Synthetic tests](../../internal/study/prediction/g6_wires_test.go).
 
 The summary compares every source frame and fitted frequency with the

@@ -193,20 +193,20 @@ combined. The command below runs all three folds together.
 
 ## Reproduce
 
-The first command summarizes the tables with NumPy. Repeating the
+The first command summarizes the tables. Repeating the
 fit needs the original Iowa AIFFs, FFmpeg and about 400 MiB of
 scratch space. Append the central cache directory to the prediction
 command if the AIFFs are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_polar.py"
+go run ./cmd/studies prediction d7-polar
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=6 "$work/prediction" -d7-polar "$study/d7-joint.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_polar.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-polar --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest test_d7_polar test_d7_joint test_d7_refit test_d7_reactive test_d7_bridge test_d7_modes)
+go test ./internal/study/prediction/d7report
 ```
 
 Stage 0 is isolated, stage 1 is the one-axis joint fit and stage 2
@@ -217,7 +217,7 @@ Diagnostic waveforms stay in scratch space.
 [Energy and reciprocity tests](../../internal/study/prediction/physical/bridge_polar_test.go) ·
 [Training parameters](../../internal/study/prediction/d7_seed.go) ·
 [Holdout test](../../internal/study/prediction/d7_seed_test.go) ·
-[Analysis](../../internal/study/prediction/d7_polar.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_polar.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-polar.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-polar-modes.csv)

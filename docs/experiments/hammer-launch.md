@@ -121,7 +121,7 @@ condition prevents jumping over a narrow dip between integer commands.
 If two speed probes differ by D dB in one channel, at least
 `max(0, ceil(D/3) − 1)` boundaries must lie strictly between them.
 Take the largest requirement over the channels and keys. Requirements
-for disjoint open intervals add. [Dynamic programming](../../internal/study/prediction/launch_bound.py)
+for disjoint open intervals add. [Dynamic programming](../../internal/study/prediction/calreport/launch_bound.go)
 maximizes the sum over partitions and adds one for the first interval.
 This is a lower bound. Finer probing can expose more excursions.
 
@@ -221,8 +221,8 @@ grid, launch energies, gap changes and fractional replays.
 
 ```sh
 cd internal/study/prediction
-python3 -B launch_report.py launch-study
-python3 -B -m unittest test_launch_report test_mobility_report
+go run ../../../cmd/studies prediction launch-report launch-study
+go test ./calreport
 go test -count=1 -run '^Test(SoftLaunch|Flight|ImpactPanel)' . ./coupling
 ```
 
@@ -237,7 +237,7 @@ export FIELD_RUN GOMAXPROCS=32 GOMEMLIMIT=35GiB
 CGO_ENABLED=0 go test -c -o "${FIELD_RUN:?}/launch.test" .
 "$FIELD_RUN/launch.test" -test.v -test.timeout=2h \
   -test.run='^TestLaunch(Grid|Gravity|Scores|Curves|Spacing|Frontier|Sensitivity|Omissions|Regulation)$'
-python3 -B launch_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction launch-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```
 
 Index is one-based. For the grid sweeps it means (Index + 1)/200

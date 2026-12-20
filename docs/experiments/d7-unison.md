@@ -171,20 +171,20 @@ conducted.
 
 ## Reproduce
 
-The first command summarizes the tables with NumPy. Repeating the fit
+The first command summarizes the tables. Repeating the fit
 requires the Iowa AIFFs, FFmpeg and about 800 MiB of scratch space.
 Append the central directory to the prediction command if the AIFFs
 are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_unison.py"
+go run ./cmd/studies prediction d7-unison
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-unison "$study/d7-complexity.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_unison.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-unison --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0 through 3 are the isolated, joint bridge, two-polarization
@@ -196,7 +196,7 @@ BridgeRatio and RadiationRatio give the two projections.
 
 [Search](../../internal/study/prediction/physical/bridge_unison.go) ·
 [Tests](../../internal/study/prediction/physical/bridge_unison_test.go) ·
-[Analysis](../../internal/study/prediction/d7_unison.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_unison.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-unison.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-unison-modes.csv)

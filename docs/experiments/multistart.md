@@ -150,7 +150,7 @@ One training render means one second on one solver at one velocity.
 Counts include the baseline replay and shared searches. They exclude
 the original seed calibration and the independent local audit.
 Each training strike appears in two folds. The
-[report](../../internal/study/prediction/multistart/report.py) pairs
+[report](../../internal/study/prediction/reports/multistart.go) pairs
 their mean with the withheld score for the identical recording and
 solver. The development recordings have informed earlier experiments.
 The nominal dynamics are not measured hammer speeds. The study makes
@@ -163,7 +163,7 @@ Check the numerical archive from the repository root without recordings.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/multistart/report.py"
+go run ./cmd/studies prediction multistart
 go test -count=1 -run '^TestMulti' "./$study"
 ```
 

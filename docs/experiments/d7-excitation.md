@@ -142,8 +142,8 @@ study=internal/study/prediction
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -d7-excitation "$study/d7-level.csv" -steinway "$IOWA_DIR" "$CENTRAL" > "$work/runs.jsonl" 2> "$work/log"
-python3 -B "$study/d7_excitation.py" --work "$work"
-python3 -B "$study/d7_excitation.py"
+go run ./cmd/studies prediction d7-excitation --work "$work"
+go run ./cmd/studies prediction d7-excitation
 go test -count=1 -run 'TestExcitation|TestMobility' "./$study/physical"
-(cd "$study" && python3 -B -m unittest test_d7_excitation)
+go test ./internal/study/prediction/d7report
 ```

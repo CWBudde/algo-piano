@@ -183,24 +183,24 @@ and whole-note scores exactly. Maximum relative error was below
 
 ## Reproduce
 
-The first command after setting the path uses only NumPy and the
+The first command after setting the path uses only Go and the
 archived tables. Full replay needs the Iowa files, FFmpeg and about
 1.7 GiB of temporary space. Append the central cache directory after
 the Iowa directory if the files are split.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_mobility.py"
+go run ./cmd/studies prediction d7-mobility
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-mobility "$study/d7-level.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_mobility.py" --work "$work"
+go run ./cmd/studies prediction d7-mobility --work "$work"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 [Probe](../../internal/study/prediction/physical/bridge_mobility.go) ·
 [Projection tests](../../internal/study/prediction/physical/bridge_mobility_test.go) ·
-[Analysis](../../internal/study/prediction/d7_mobility.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_mobility.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Measurements](../../internal/study/prediction/d7-mobility.csv)

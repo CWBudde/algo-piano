@@ -186,11 +186,11 @@ five stages including baseline measurement took about 66 seconds
 using cached Steinway seeds. Rebuilding the two Disklavier controls
 took about 384 seconds. Wall times are machine dependent.
 
-The [summary](../../internal/study/prediction/identification/report.py)
+The [summary](../../internal/study/prediction/reports/reports.go)
 and archive tests use only numerical scores. Run these checks without
 source recordings.
 
 ```sh
-python3 -B internal/study/prediction/identification/report.py
+go run ./cmd/studies prediction identification
 go test -count=1 -run 'Test(CampaignArchive|IdentificationArchive)$' ./internal/study/prediction
 ```

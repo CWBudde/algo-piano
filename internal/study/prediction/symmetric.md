@@ -23,7 +23,7 @@ Append the optional central cache path after the input directory if needed.
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -symmetric -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/symmetric.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/symmetric.csv"
 ```
 
 [Held-out measurements](symmetric.csv) · [Training scores and fitted offsets](symmetric.log.txt)

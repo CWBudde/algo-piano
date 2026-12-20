@@ -137,7 +137,7 @@ Append the central cache directory after the AIFF directory if needed.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -g6-radiation -steinway "$IOWA_DIR" > "$work/rows.csv" 2> "$work/run.log"
-python3 -B "$study/g6_radiation_summary.py" "$work/rows.csv" "$work/run.log"
+go run ./cmd/studies prediction g6-radiation-summary "$work/rows.csv" "$work/run.log"
 go test ./$study/... -run 'TestAxis|TestG6Radiation|TestBridgeMoment|TestBoard3'
 ```
 
@@ -152,4 +152,4 @@ isolation of the damped mode and the two-frame swell calculation.
 [Tests](../../internal/study/prediction/physical/g6_radiation_test.go) ·
 [Measurements](../../internal/study/prediction/g6-radiation.csv) ·
 [Parameters and grid bounds](../../internal/study/prediction/g6-radiation.log.txt) ·
-[Verification and summary](../../internal/study/prediction/g6_radiation_summary.py)
+[Verification and summary](../../internal/study/prediction/summary/fold.go)

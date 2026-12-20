@@ -158,16 +158,16 @@ bounds the matrix error from below. Each input error occurs at most
 and by the signal norm for the stated relative error bound. This
 argument applies to the measured complex band, including noise.
 
-Run from the repository root with NumPy and FFmpeg. Use the directory
+Run from the repository root with Go and FFmpeg. Use the directory
 containing the original treble AIFFs. The tests cover known stereo
 modes, gain invariance, the rank bound and separation of forecast data.
 
 ```sh
 cd internal/study/prediction
-python3 -B -m unittest -v test_d7_modes
-OPENBLAS_NUM_THREADS=1 python3 -B d7_modes.py --iowa "$IOWA_DIR"
+go test ./d7report
+go run ../../../cmd/studies prediction d7-modes --iowa "$IOWA_DIR"
 ```
 
-[Analysis](../../internal/study/prediction/d7_modes.py) ·
-[Tests](../../internal/study/prediction/test_d7_modes.py) ·
+[Analysis](../../internal/study/prediction/d7report/modes.go) ·
+[Tests](../../internal/study/prediction/d7report/signal_test.go) ·
 [Measurements](../../internal/study/prediction/d7-modes.json)

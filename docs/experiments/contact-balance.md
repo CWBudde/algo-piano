@@ -112,7 +112,7 @@ and held recording scores to stderr.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -contact-audit -steinway "$IOWA_DIR" > "$work/energy.csv" 2> "$work/strikes.log"
-python3 -B "$study/energy_summary.py" "$work/energy.csv" --audit "$work/strikes.log"
+go run ./cmd/studies prediction energy-summary "$work/energy.csv" --audit "$work/strikes.log"
 go test ./$study/... -run 'TestContact|TestFootprint|TestEnergy|TestRestrike|TestFeedback'
 ```
 
@@ -123,12 +123,12 @@ waveform checks, run the existing Steinway commands with
 files. Supply those matching files when checking the new fit.
 
 ```sh
-python3 -B "$study/feedback_summary.py" "$work/feedback.csv" --current
-python3 -B "$study/restrike_summary.py" "$work/repeats.csv" "$work/feedback.csv"
-python3 -B "$study/energy_summary.py" "$work/energy.csv" --repeats "$work/repeats.csv" --feedback "$work/feedback.csv"
+go run ./cmd/studies prediction feedback-summary "$work/feedback.csv" --current
+go run ./cmd/studies prediction restrike-summary "$work/repeats.csv" "$work/feedback.csv"
+go run ./cmd/studies prediction energy-summary "$work/energy.csv" --repeats "$work/repeats.csv" --feedback "$work/feedback.csv"
 ```
 
 [Contact tests](../../internal/study/prediction/physical/contact_step_test.go) ·
 [Footprint tests](../../internal/study/prediction/physical/footprint_test.go) ·
 [Energy tests](../../internal/study/prediction/physical/energy_meter_test.go) ·
-[Comparison script](../../internal/study/prediction/energy_summary.py)
+[Comparison script](../../internal/study/prediction/summary/energy.go)

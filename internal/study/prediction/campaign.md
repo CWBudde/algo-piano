@@ -5,7 +5,7 @@
 
 ## Reproduce or resume
 
-From the repository root with Go, FFmpeg and Python 3 available, use
+From the repository root with Go and FFmpeg available, use
 absolute source paths. Leave IOWA_CENTRAL unset if all recordings live
 together. The split cache uses the same convention as the
 [Steinway studies](steinway.md).

@@ -103,7 +103,7 @@ this test. The nominal MIDI velocities label pp, mf and ff recordings.
 The [rendering check](../../internal/study/prediction/physical/contact_reference_test.go)
 compares all 36 ordinary predictions with instrumented strikes at the
 same frozen parameters. All samples matched, including radiation.
-The [scorer](../../internal/study/prediction/energy_summary.py) checks
+The [scorer](../../internal/study/prediction/summary/energy.go) checks
 the prepared mono input hash, the complete set of held predictions,
 repeat timing and energy balances. The recordings contain isolated
 notes only. Repeats test the simulated mechanics.
@@ -117,7 +117,7 @@ caches. The two output files must come from the same run.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -restrike-energy -steinway "$IOWA_DIR" > "$work/energy.csv" 2> "$work/refit.log"
-python3 -B "$study/energy_summary.py" "$work/energy.csv" --refit "$work/refit.log"
+go run ./cmd/studies prediction energy-summary "$work/energy.csv" --refit "$work/refit.log"
 go test ./$study/... -run 'TestContactAuditPrediction|TestGrandSplit|TestStiffnessBounds'
 ```
 

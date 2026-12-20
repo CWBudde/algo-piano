@@ -190,7 +190,7 @@ documents how to run and check the current solver.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/energy_summary.py" "$study/restrike-energy.csv"
+go run ./cmd/studies prediction energy-summary "$study/restrike-energy.csv"
 go test ./$study/... -run 'TestEnergy|TestRestrike|TestFeedback'
 ```
 
@@ -199,4 +199,4 @@ go test ./$study/... -run 'TestEnergy|TestRestrike|TestFeedback'
 [Tests](../../internal/study/prediction/physical/energy_meter_test.go) ·
 [Measurements](../../internal/study/prediction/restrike-energy.csv) ·
 [Calibration](../../internal/study/prediction/restrike-energy.log.txt) ·
-[Summary](../../internal/study/prediction/energy_summary.py)
+[Summary](../../internal/study/prediction/summary/energy.go)

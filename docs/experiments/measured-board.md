@@ -155,8 +155,8 @@ response into the instrument.
 
 ## Reproduce
 
-The [analysis script](../../internal/study/prediction/measured_board.py)
-uses Python 3.10+ and Poppler's pdftoppm and pdfimages (tested with
+The [analysis](../../internal/study/prediction/reports/board.go)
+uses Go and Poppler's pdftoppm and pdfimages (tested with
 Poppler 26.01.0). It checks both report hashes and image dimensions.
 The source PDFs stay outside the project. No note recordings are required.
 
@@ -164,5 +164,5 @@ The source PDFs stay outside the project. No note recordings are required.
 work=$(mktemp -d)
 curl -fsSL 'https://suzukihideo.cool.coocan.jp/suzuki_image/1984.6.18_Vibration%20%26%20Sound%20Radiation%20of%20Soundboard.pdf' -o "$work/suzuki.pdf"
 curl -fsSL 'https://ediss.sub.uni-hamburg.de/bitstream/ediss/6308/1/Dissertation.pdf' -o "$work/plath.pdf"
-python3 internal/study/prediction/measured_board.py "$work/suzuki.pdf" "$work/plath.pdf"
+go run ./cmd/studies prediction measured-board "$work/suzuki.pdf" "$work/plath.pdf"
 ```

@@ -199,8 +199,8 @@ remain outside it. Run the public audit from the repository root.
 
 ```sh
 cd internal/study/prediction
-python3 -B matched_report.py matched-study
-python3 -B -m unittest test_matched_report test_combined_report
+go run ../../../cmd/studies prediction matched-report matched-study
+go test ./calreport
 go test -count=1 -run '^Test(CombinedProjection|CombinedLaunch|ShrinkChoice|C6Split)$' .
 ```
 
@@ -219,13 +219,13 @@ CGO_ENABLED=0 go test -c -o "${FIELD_RUN:?}/matched.test" .
 for step in Contact Acoustics Replay Touch C6 C6Map C6Time Repeat; do
   "$FIELD_RUN/matched.test" -test.v -test.timeout=2h -test.run="^TestMatched${step}$"
 done
-python3 -B matched_report.py "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction matched-report "$FIELD_RUN/archive" --export-from "$FIELD_RUN"
 ```
 
 The [direct replay](../../internal/study/prediction/matched_replay_test.go)
 checks the original projected results against the earlier archive
 and recomputes the training scores from the full integration.
-The [checker](../../internal/study/prediction/matched_report.py)
+The [checker](../../internal/study/prediction/calreport/matched.go)
 reconstructs the paired comparisons, 17 update fractions, velocity
 steps, four-parameter contributions and frequency breakdown.
 As in the earlier study, 32, 80 and 127 identify recording categories.

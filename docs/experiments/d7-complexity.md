@@ -176,20 +176,20 @@ include a listening test.
 
 ## Reproduce
 
-The first command summarizes the tables with NumPy. Repeating the fit
+The first command summarizes the tables. Repeating the fit
 requires the Iowa AIFFs, FFmpeg and about 1.3 GiB of scratch space.
 Append the central directory to the prediction command if the AIFFs
 are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_complexity.py"
+go run ./cmd/studies prediction d7-complexity
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=6 "$work/prediction" -d7-complexity "$study/d7-tension.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_complexity.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-complexity --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0 through 6 reproduce the previous controls. Compare stages
@@ -201,7 +201,7 @@ excluded strikes carry zeros in all three fields.
 
 [Complexity measure](../../internal/study/prediction/physical/bridge_complexity.go) ·
 [Tests](../../internal/study/prediction/physical/bridge_complexity_test.go) ·
-[Analysis](../../internal/study/prediction/d7_complexity.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_complexity.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-complexity.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-complexity-modes.csv)

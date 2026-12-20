@@ -124,8 +124,8 @@ AIFF directory if needed.
 work=$(mktemp -d)
 study=internal/study/prediction
 go run ./$study -beat-profile -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 -B "$study/treble_summary.py" "$work/frames.csv" "$work/settings" > "$work/results.csv"
-python3 -B "$study/beat_profile_summary.py" "$work/results.csv" "$work/settings" > "$work/summary.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/results.csv"
+go run ./cmd/studies prediction beat-profile-summary "$work/results.csv" "$work/settings" > "$work/summary.csv"
 ```
 
 [Per-velocity scores](../../internal/study/prediction/beat-profile-summary.csv) ·

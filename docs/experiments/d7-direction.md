@@ -179,20 +179,20 @@ test was conducted.
 
 ## Reproduce
 
-The first command reads the archived tables with NumPy. Repeating
+The first command reads the archived tables. Repeating
 the calibration requires the Iowa recordings, FFmpeg and about 900 MiB
 of scratch space. If the AIFFs are split across caches, append the
 central directory to the prediction command.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_direction.py"
+go run ./cmd/studies prediction d7-direction
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=6 "$work/prediction" -d7-direction "$study/d7-tension.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_direction.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-direction --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0 through 3 are the isolated, joint, two-axis and tension
@@ -202,7 +202,7 @@ BridgeRatio and RadiationRatio give b and a.
 
 [Calibration](../../internal/study/prediction/physical/bridge_direction.go) ·
 [Mechanics tests](../../internal/study/prediction/physical/bridge_direction_test.go) ·
-[Analysis](../../internal/study/prediction/d7_direction.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_direction.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-direction.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-direction-modes.csv)

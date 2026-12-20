@@ -165,26 +165,26 @@ within 4.72 × 10⁻¹⁵ J. Maximum apparent contact gain was below
 7.64 × 10⁻¹⁷ J. Tests include sample-by-sample balance with and without
 shared damping, reciprocal impulse responses and held-dynamic exclusion.
 
-The first command summarizes the tables using NumPy. A new measurement
+The first command summarizes the tables. A new measurement
 requires FFmpeg, the original Iowa AIFFs and about 5.3 GiB of scratch
 space. Append the central cache directory to the prediction command
 if the recordings are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_reactive.py"
+go run ./cmd/studies prediction d7-reactive
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 "$work/prediction" -d7-reactive -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_reactive.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-reactive --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest test_d7_reactive test_d7_bridge test_d7_modes)
+go test ./internal/study/prediction/d7report
 ```
 
 [Shared mode](../../internal/study/prediction/physical/reactive.go) ·
 [Tests](../../internal/study/prediction/physical/reactive_test.go) ·
 [Runner](../../internal/study/prediction/d7_bridge.go) ·
-[Analysis](../../internal/study/prediction/d7_reactive.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_reactive.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Strike measurements](../../internal/study/prediction/d7-reactive.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-reactive-modes.csv)

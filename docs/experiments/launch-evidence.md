@@ -115,8 +115,8 @@ The smallest estimate cannot establish a physical cutoff.
 
 ## Reproduction
 
-The [analysis script](../../internal/study/prediction/launch_evidence.py)
-uses Python 3.10+ and Poppler's pdftocairo (tested with 26.01.0).
+The [analysis](../../internal/study/prediction/calreport/launch_evidence.go)
+uses Go and Poppler's pdftocairo (tested with 26.01.0).
 The SVG reader checks counts and alignment because path grouping can vary.
 The source material stays outside the repository.
 
@@ -129,7 +129,7 @@ do
     file="keystrokes_run$run.csv"
     curl -fsSL "$base/$file" -o "$work/$file"
 done
-python3 internal/study/prediction/launch_evidence.py "$work"
+go run ./cmd/studies prediction launch-evidence "$work"
 ```
 
 The [local Disklavier study](dense-calibration.md) has only MIDI commands

@@ -50,7 +50,7 @@ not measured. The other two acoustic pianos in the same archive have
 human strikes with pressure-derived velocity estimates. This test uses
 Disk2 only, with no chords, repeated sequences or digital instruments.
 
-The [source audit](../../internal/study/prediction/dense/report.py)
+The [source audit](../../internal/study/prediction/reports/dense.go)
 found 42 distinct two-second waveforms. The largest absolute correlation
 of any of the 126 same-key pairs allowing ±50 ms of shift was 0.998289.
 None matched a scaled or polarity-reversed copy at the 0.99999 threshold.
@@ -113,7 +113,7 @@ error in the first two frames' power fraction above 2 kHz in dB.
 From the repository root, use `D` for the scratch directory containing
 the original `collection.zip` from the [PNC setup](../../scripts/pnc-study/README.md#run).
 Skip extraction for an already prepared directory. Leave the per-strike
-PCM encoding and playback steps out. The Python check uses NumPy.
+PCM encoding and playback steps out.
 
 ```sh
 study=internal/study/prediction
@@ -121,7 +121,7 @@ go run ./cmd/studies pnc extract "$D"
 work=$(mktemp -d)
 PNC_DISK2="$D/Disk2" GOMAXPROCS=2 go test -timeout=40m -count=1 -v \
   -run '^TestDense' "./$study" > "$work/log"
-python3 -B -W error "$study/dense/report.py" --disk2 "$D/Disk2" --log "$work/log"
+go run ./cmd/studies prediction dense --disk2 "$D/Disk2" --log "$work/log"
 ```
 
 The script also prints the archived comparison without arguments.

@@ -102,7 +102,7 @@ Append the central cache directory after the AIFF directory if needed.
 study=internal/study/prediction
 work=$(mktemp -d)
 go run ./$study -g6-joint -steinway "$IOWA_DIR" > "$work/joint.csv" 2> "$work/joint.log"
-python3 -B "$study/g6_joint_summary.py" "$work/joint.csv" "$work/joint.log"
+go run ./cmd/studies prediction g6-joint-summary "$work/joint.csv" "$work/joint.log"
 go test ./$study/... -run 'TestJointG6|TestWireProjection'
 ```
 
@@ -115,4 +115,4 @@ fold and check the two selection rules against a known synthetic case.
 [Microphone and envelope scores](../../internal/study/prediction/g6_profile.go) ·
 [All measurements](../../internal/study/prediction/g6-joint.csv) ·
 [Selected tunings and clearances](../../internal/study/prediction/g6-joint.log.txt) ·
-[Verification and summary](../../internal/study/prediction/g6_joint_summary.py)
+[Verification and summary](../../internal/study/prediction/summary/fold.go)

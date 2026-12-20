@@ -42,7 +42,7 @@ Append the optional central cache path after the input directory if needed.
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -bridge-resonance -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/resonance.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/resonance.csv"
 ```
 
 [Held-out measurements](resonance.csv) · [Settings](resonance.log.txt).

@@ -187,7 +187,7 @@ From the repository root, verify the numerical results without recordings.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/multistart/report.py" "$study/multistart/fixed"
+go run ./cmd/studies prediction multistart "$study/multistart/fixed"
 go test -count=1 -run '^TestMulti' "./$study"
 ```
 

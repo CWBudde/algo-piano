@@ -134,8 +134,8 @@ From the repository root, audit the results without audio.
 
 ```sh
 cd internal/study/prediction
-python3 -B c6_forecast_report.py c6-forecast-study
-python3 -B -m unittest test_c6_forecast_report
+go run ../../../cmd/studies prediction c6-forecast-report c6-forecast-study
+go test ./calreport
 go test -count=1 -run '^Test(C6Projection|SharedPoles|SharedPolesSingular)$' .
 ```
 
@@ -147,5 +147,5 @@ complex coefficients.
 
 ```sh
 go test -count=1 -run '^TestC6Forecast$' -v .
-python3 -B c6_forecast_report.py "${FIELD_RUN:?}/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction c6-forecast-report "${FIELD_RUN:?}/archive" --export-from "$FIELD_RUN"
 ```

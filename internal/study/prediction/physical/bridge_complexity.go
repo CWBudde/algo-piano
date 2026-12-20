@@ -22,7 +22,7 @@ const (
 	tailWeight  = .125
 )
 
-// Match d7_modes.py's complex 2375 Hz demodulation with a 45 Hz
+// Match the D7 mode study's complex 2375 Hz demodulation with a 45 Hz
 // low-pass and 200 Hz output rate. A common gain cancels per strike.
 var tailKernel = sync.OnceValue(func() []complex128 {
 	k := make([]complex128, 2*tailHalf+1)

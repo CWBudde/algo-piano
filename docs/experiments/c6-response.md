@@ -184,8 +184,8 @@ From the repository root, verify the numerical archive without audio.
 
 ```sh
 cd internal/study/prediction
-python3 -B c6_response_report.py c6-response-study
-python3 -B -m unittest test_c6_response_report test_c6_forecast_report
+go run ../../../cmd/studies prediction c6-response-report c6-response-study
+go test ./calreport
 go test -count=1 -run '^Test(C6PortFit|C6EnvelopeGradient|FeltKernel)$' .
 ```
 
@@ -196,7 +196,7 @@ pointing to the recordings. From the same source directory run
 
 ```sh
 go test -count=1 -run '^TestC6Response$' -v .
-python3 -B c6_response_report.py "${FIELD_RUN:?}/archive" --export-from "$FIELD_RUN"
+go run ../../../cmd/studies prediction c6-response-report "${FIELD_RUN:?}/archive" --export-from "$FIELD_RUN"
 ```
 
 The archive contains numerical observations only. No recording,

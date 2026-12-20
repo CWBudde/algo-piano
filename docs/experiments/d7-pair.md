@@ -199,20 +199,20 @@ No listening test was conducted.
 
 ## Reproduce
 
-The first command summarizes the tables with NumPy. Repeating the fit
+The first command summarizes the tables. Repeating the fit
 requires the Iowa AIFFs, FFmpeg and about 800 MiB of scratch space.
 Append the central directory to the prediction command if the AIFFs
 are split across caches.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/d7_pair.py"
+go run ./cmd/studies prediction d7-pair
 work=$(mktemp -d)
 go build -o "$work/prediction" "./$study"
 GOMAXPROCS=9 "$work/prediction" -d7-pair "$study/d7-unison.csv" -steinway "$IOWA_DIR" > "$work/runs.jsonl" 2> "$work/log"
-OPENBLAS_NUM_THREADS=1 python3 -B "$study/d7_pair.py" --work "$work" --iowa "$IOWA_DIR"
+go run ./cmd/studies prediction d7-pair --work "$work" --iowa "$IOWA_DIR"
 go test -count=1 "./$study/..."
-(cd "$study" && python3 -B -m unittest discover -p 'test_d7_*.py')
+go test ./internal/study/prediction/d7report
 ```
 
 Stages 0 through 2 reproduce the isolated, joint bridge and two-axis
@@ -225,7 +225,7 @@ are measured for neighboring strikes in stages 3 through 5 only.
 [Bridge solver](../../internal/study/prediction/physical/reactive.go) ·
 [Calibration](../../internal/study/prediction/physical/bridge_pair.go) ·
 [Tests](../../internal/study/prediction/physical/bridge_pair_test.go) ·
-[Analysis](../../internal/study/prediction/d7_pair.py) ·
-[Analysis tests](../../internal/study/prediction/test_d7_pair.py) ·
+[Analysis](../../internal/study/prediction/d7report/report.go) ·
+[Analysis tests](../../internal/study/prediction/d7report/report_test.go) ·
 [Measurements](../../internal/study/prediction/d7-pair.csv) ·
 [Receiver modes](../../internal/study/prediction/d7-pair-modes.csv)

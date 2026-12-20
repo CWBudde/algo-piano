@@ -150,7 +150,7 @@ documents how to run and check the current solver.
 
 ```sh
 study=internal/study/prediction
-python3 -B "$study/feedback_summary.py" "$study/hammer-feedback.csv"
+go run ./cmd/studies prediction feedback-summary "$study/hammer-feedback.csv"
 go test ./$study/... -run 'TestFeedback|TestFelt|TestHammer3|TestFastStrike'
 ```
 
@@ -167,4 +167,4 @@ ringing string. Production integration remains open.
 [Tests](../../internal/study/prediction/physical/feedback_test.go) ·
 [Measurements](../../internal/study/prediction/hammer-feedback.csv) ·
 [Board settings](../../internal/study/prediction/hammer-feedback.log.txt) ·
-[Summary](../../internal/study/prediction/feedback_summary.py)
+[Summary](../../internal/study/prediction/summary/feedback.go)

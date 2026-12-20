@@ -89,7 +89,7 @@ cache directory after the AIFF directory if needed.
 ```sh
 work=$(mktemp -d)
 go run ./internal/study/prediction -g6-felt -steinway "$IOWA_DIR" > "$work/frames.csv" 2> "$work/settings"
-python3 -B internal/study/prediction/treble_summary.py "$work/frames.csv" "$work/settings" > "$work/results.csv"
+go run ./cmd/studies prediction treble-summary "$work/frames.csv" "$work/settings" > "$work/results.csv"
 ```
 
 [Training scores and clearances](../../internal/study/prediction/g6-felt.log.txt) ·
