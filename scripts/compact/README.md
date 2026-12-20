@@ -148,7 +148,7 @@ The engine reads original CPB1 banks and opt-in CPB2 banks. Both use the
 same `compact` model ID. To pack a calibrated single-strike sweep, run
 
 ```sh
-python3 scripts/compact/spectral.py baseline.bin.gz sweep/ output.bin.gz
+go run ./cmd/studies compact spectral baseline.bin.gz sweep/ output.bin.gz
 ```
 
 Supply the 2048-point CPB1 bank as the baseline. Place each lower-budget

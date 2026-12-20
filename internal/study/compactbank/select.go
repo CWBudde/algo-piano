@@ -172,7 +172,8 @@ func selectBands(args []string) {
 
 // Steps are the commands of the study.
 var Steps = map[string]func(args []string){
-	"banks":  banks,
-	"refit":  refit,
-	"select": selectBands,
+	"spectral": spectral,
+	"banks":    banks,
+	"refit":    refit,
+	"select":   selectBands,
 }
