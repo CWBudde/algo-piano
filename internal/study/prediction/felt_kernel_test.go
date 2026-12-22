@@ -62,13 +62,15 @@ func (p speedPanel) prepareLoss(n int, loss coupling.WireLoss) feltBench {
 func (b *feltBench) close() { b.attack.plan.Close(); b.full.plan.Close() }
 
 func TestFeltKernel(t *testing.T) {
-	checkFeltKernel(t, coupling.WireLoss{}, [3]float64{})
-	checkFeltKernel(t, coupling.WireLoss{.55, 1.3, 1.8}, unisonFace(.17, -.1))
+	for _, steps := range []int{-2, 0, 4} {
+		checkFeltKernel(t, steps, coupling.WireLoss{}, [3]float64{})
+	}
+	checkFeltKernel(t, 0, coupling.WireLoss{.55, 1.3, 1.8}, unisonFace(.17, -.1))
 }
 
-func checkFeltKernel(t *testing.T, loss coupling.WireLoss, face [3]float64) {
+func checkFeltKernel(t *testing.T, steps int, loss coupling.WireLoss, face [3]float64) {
 	t.Helper()
-	k := calibration{Key: 84, Held: 32, Count: 3, Hz: 1046, B: .0009, Mass: .005, Position: .12, Stiffness: 12e9, Base: 2, Hammer: 4, RateLoss: .5, GapLeft: .00011, GapRight: -.00003, Cents: .6, Strength: 2, Corner: 800, Low: 55, High: 8900, Decay: 1}
+	k := calibration{Key: 84, Held: 32, Count: 3, HalfSteps: steps, Hz: 1046, B: .0009, Mass: .005, Position: .12, Stiffness: 12e9, Base: 2, Hammer: 4, RateLoss: .5, GapLeft: .00011, GapRight: -.00003, Cents: .6, Strength: 2, Corner: 800, Low: 55, High: 8900, Decay: 1}
 	bank := bridgeBody{Reaction: true, Poles: []bridgePole{{400, .2, false}, {160, .5, true}}, Gains: []float64{-.25, .35}, Impact: &impactLaw{Scale: 11}}
 	p := speedPanel{b: pilotBoard(10), keys: []calibration{k}, banks: []bridgeBody{bank}, shape: [][]float64{bodyShape(84, 8)}, mass: []float64{coupling.ScaleMass(84)}}
 	b := p.prepareLoss(0, loss)

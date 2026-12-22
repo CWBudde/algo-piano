@@ -204,9 +204,13 @@ below records an investigation, even when its hypothesis failed.
       Mean omitted distance was 0.28665 and 0.29274 in two random streams
       against 0.28698 for the joint fit. Keep the joint fit. All five
       development keys from 84 up are least bright at medium in the first window.
-- [ ] Fit one smooth hammer law across keys 81, 84, 88 and 93 from widely
-      spread starts, judged first with loud omitted. The model is too dull
-      at loud on all three keys tested.
+- [x] [Fit one smooth hammer law across keys 81, 84, 88 and 93](docs/experiments/c6-law.md).
+      It failed the preset rule in all three streams and met the training
+      limits in none of nine fits. Separate hammers reproduce the loud
+      brightness on 81, 84 and 88 only when loud is in the training set.
+- [ ] Fit all three dynamics of the treble keys with one hammer law, one free
+      level offset per key and whole keys omitted, 88 first. Check
+      why 93 stays too bright at loud even when trained on it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model

@@ -14,7 +14,7 @@ func TestStrike(t *testing.T) {
 	}
 	shape := [][]float64{{-.6, .5}, {.7, .3}}
 	modes := Pilot(2.56)[:2]
-	for half := -1; half <= 1; half++ {
+	for half := -2; half <= 4; half++ {
 		keys[1].HalfSteps = half
 		b, f, r, a := Strike(keys, 1, 127, modes, shape, 0)
 		t.Log("strike", half, a)

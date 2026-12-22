@@ -24,9 +24,11 @@ type contact struct {
 }
 
 // Calibrate the spring law at 0.5 mm, as in physical/felt.go. The stored
-// potential for positive depth d is coefficient * sqrt(d)^power.
+// potential for positive depth d is coefficient * sqrt(d)^power. The force
+// exponent 2.5+HalfSteps/2 spans 1.5 to 4.5. Fits before the treble hammer
+// law only searched 2 to 3.
 func bareContact(h float64, k physical.CampaignKey, count, velocity int, impact float64) contact {
-	if !(velocity >= 1 && velocity <= 127 && k.HalfSteps >= -1 && k.HalfSteps <= 1 && k.Stiffness > 0 && k.RateLoss >= 0 && k.RateLoss <= 1) {
+	if !(velocity >= 1 && velocity <= 127 && k.HalfSteps >= -2 && k.HalfSteps <= 4 && k.Stiffness > 0 && k.RateLoss >= 0 && k.RateLoss <= 1) {
 		panic("invalid hammer")
 	}
 	c := contact{count: count, springTerm: springTerm{power: 7 + k.HalfSteps}, rateSpeed: 1, rateLoss: k.RateLoss, mass: k.Mass, h: h}

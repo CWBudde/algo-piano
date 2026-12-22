@@ -149,6 +149,8 @@ be a preference or a search that got stuck. Winners at 81 and 88 use
 
 ## What to do next
 
+This has been run. The [shared law](c6-law.md) failed its preset rule.
+
 Study the hammer law across the treble instead of tuning C6 alone.
 
 1. Fit keys 81, 84, 88 and 93 with one force law and launch curve that

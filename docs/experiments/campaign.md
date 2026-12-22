@@ -229,6 +229,13 @@ stays. The recordings of all five development keys from 84 up have
 their lowest first-window H2/H1 at medium. When loud is omitted, the
 model is too dull at loud on keys 81, 84 and 88.
 
+The [shared hammer law](c6-law.md) for keys 81, 84, 88 and 93 met the
+training limits in none of nine fits and failed the preset rule in all
+three streams. Separate hammers with much wider bounds did not predict an
+omitted loud strike better, but reproduce its brightness on 81, 84
+and 88 when it is in the training set. The two softer strikes do not
+determine it.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

@@ -3,9 +3,10 @@
 **22 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
-[constrained calibration](c6-contrast.md) has now been run. It did not
-replace the joint fit. The next experiment is proposed below and has
-not been run. Playback is unchanged.
+[constrained calibration](c6-contrast.md) and the
+[shared hammer law](c6-law.md) for four treble keys have now been run.
+Neither replaced the joint fit. The next experiment is proposed below and
+has not been run. Playback is unchanged.
 
 ## Move to another computer
 
@@ -41,13 +42,13 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in joint partial dual excitation contrast; do
+for study in joint partial dual excitation contrast law; do
   go run ../../../cmd/studies prediction "c6-$study-report" "c6-$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the five archives. A bundle made
-before the constrained calibration was committed has only the first four. These checks
+Expect a `Verified` line for each of the six archives. An older bundle may lack the
+last one or two. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
 
@@ -88,7 +89,8 @@ when used for a replay.
 | Two-partial | `dual-c6--1.json` and `dual-c6-00.json` through `dual-c6-15.json` | 17 |
 
 The first 28 files suffice to start a search from the joint winners.
-All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction).
+All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction)
+and the [shared hammer law](c6-law.md#reproduction).
 The [separate stereo channel check](c6-partial.md#verification-and-reproduction)
 requires FFmpeg and the three original Iowa C6 recordings in `IOWA_DIR`.
 Those recordings are excluded and unnecessary for the replay above.
@@ -149,20 +151,37 @@ both recordings were in its training set. Loud was also too dull on
 keys 81 and 88 when omitted. The [felt evidence](felt-evidence.md) gives
 no force scale or exponent for this piano, so it cannot narrow the search.
 
+## What the shared hammer law showed
+
+One force law and launch curve, smooth over keys 81, 84, 88 and 93,
+failed the preset rule in all three streams. A control with a separate
+hammer per key had the same search effort.
+
+- **The shared law met the training limits in none of nine fits.** Most of the
+  excess is level at C6. Part of that may come from the reference,
+  which is each key's earlier hammer and not a measurement.
+- **Wider bounds did not help with loud omitted.** Separate hammers
+  got 0.384–0.389 against 0.382 for the existing fits.
+- **The model can play loud but cannot infer it.** On 81, 84 and 88 the
+  late H2/H1 error of the loud strike is 4–24 dB when omitted and
+  0–3 dB when trained on. Two softer strikes do not determine it.
+- **The old search bounds were too narrow.** Exponents now cover 1.5–4.5.
+  2.0 is still preferred, in 21 of 36 separate winners.
+- **The velocity check had a gap.** Fits a hair outside another limit
+  skipped it. [Details](c6-law.md#a-gap-in-the-velocity-check).
+
 ## Proposed next experiment
 
-1. Fit keys 81, 84, 88 and 93 together with one hammer force law and launch
-   curve that vary smoothly with key. The sign of the soft-to-medium
-   change flips between 81 and 84.
-2. Start from hammers spread over the whole range of stiffness and
-   exponent as well as the existing fits. All C6 winners so far sit on
-   the lowest allowed exponent, where every search began. Widen
-   the bounds and report every winner on a bound.
-3. Judge the split with loud omitted first. Do not seed it from the other
-   splits, which have heard the loud recording.
-4. Keep the 0.2 dB H1 margin and the level, touch, spectral and energy
-   checks. Use at least three random streams and accept only gains larger
-   than their spread, which was 0.006–0.007 in distance here.
-5. Freeze each winner before scoring the omitted strike and check
-   it with the direct solver. Use new checkpoint names. The older
-   `Fit` tests overwrite their own checkpoints.
+1. Fit all three dynamics of each training key and omit whole keys,
+   88 first, then 84. Predict the hammer of the omitted key from its
+   neighbours. Fit its strings without its brightness.
+2. Give each key one free level offset for all dynamics and report it.
+3. Apply the velocity check to every fit within 0.01 of the limits. Rank
+   fits that pass it first.
+4. Check separately why 93 stays too bright at loud when trained on it.
+5. Keep the 0.2 dB H1 margin and the spectral, touch and energy checks,
+   spread starts and at least three random streams. Accept only
+   gains larger than the spread between streams.
+6. Freeze each winner before scoring the omitted key and check it with
+   the direct solver. Use new checkpoint names. The older `Fit` tests
+   overwrite their own checkpoints.

@@ -88,6 +88,8 @@ func (k *Kernel) InputWork(forces [][]float64) float64 {
 func (k *Kernel) Forces(key physical.CampaignKey, s Surface, speed, g, gap float64) [][]float64 {
 	check := key
 	check.Mass, check.Stiffness, check.HalfSteps, check.RateLoss, check.GapLeft, check.GapRight = k.key.Mass, k.key.Stiffness, k.key.HalfSteps, k.key.RateLoss, k.key.GapLeft, k.key.GapRight
+	// The launch reaches the solver only as an explicit speed.
+	check.Top, check.Exponent = k.key.Top, k.key.Exponent
 	if check != k.key || !(speed > 0 && g >= 0 && gap > 0) {
 		panic("changed panel")
 	}
