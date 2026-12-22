@@ -236,6 +236,12 @@ omitted loud strike better, but reproduce its brightness on 81, 84
 and 88 when it is in the training set. The two softer strikes do not
 determine it.
 
+The [omitted-key study](c6-omit.md) trained a smooth law on all dynamics
+of the neighbours and predicted 88 and 84. It did not beat
+interpolation on 88 and did so in two of three streams on 84.
+More than half of the loss comes from unknown wire heights and hammer
+face, not from the law. Key 93 has an error outside its hammer.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

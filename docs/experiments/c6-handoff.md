@@ -3,9 +3,10 @@
 **22 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
-[constrained calibration](c6-contrast.md) and the
-[shared hammer law](c6-law.md) for four treble keys have now been run.
-Neither replaced the joint fit. The next experiment is proposed below and
+[constrained calibration](c6-contrast.md), the
+[shared hammer law](c6-law.md) for four treble keys and the
+[prediction of omitted keys](c6-omit.md) have now been run.
+None replaced the joint fit. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
 ## Move to another computer
@@ -42,13 +43,13 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in joint partial dual excitation contrast law; do
+for study in joint partial dual excitation contrast law omit; do
   go run ../../../cmd/studies prediction "c6-$study-report" "c6-$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the six archives. An older bundle may lack the
-last one or two. These checks
+Expect a `Verified` line for each of the seven archives. An older bundle may lack the
+last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
 
@@ -89,8 +90,9 @@ when used for a replay.
 | Two-partial | `dual-c6--1.json` and `dual-c6-00.json` through `dual-c6-15.json` | 17 |
 
 The first 28 files suffice to start a search from the joint winners.
-All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction)
-and the [shared hammer law](c6-law.md#reproduction).
+All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction),
+the [shared hammer law](c6-law.md#reproduction) and the
+[omitted-key study](c6-omit.md#reproduction).
 The [separate stereo channel check](c6-partial.md#verification-and-reproduction)
 requires FFmpeg and the three original Iowa C6 recordings in `IOWA_DIR`.
 Those recordings are excluded and unnecessary for the replay above.
@@ -170,18 +172,41 @@ hammer per key had the same search effort.
 - **The velocity check had a gap.** Fits a hair outside another limit
   skipped it. [Details](c6-law.md#a-gap-in-the-velocity-check).
 
+## What the omitted keys showed
+
+One smooth law trained on all dynamics of the neighbours predicted keys
+88 and 84. Strings and acoustic field were the existing ones and have
+heard pp and ff of the omitted key.
+
+| Mean distance, three streams | 88 | 84 |
+|---|---:|---:|
+| Existing fit | 0.206 | 0.241 |
+| Fitted to the key, no wire heights or face | 0.265 | 0.335–0.337 |
+| Smooth law | 0.273–0.313 | 0.357–0.415 |
+| Interpolated neighbours | 0.278–0.280 | 0.459–0.461 |
+
+- **The preset rule failed.** The law beat interpolation in none of three
+  streams on 88 and in two of three on 84.
+- **Most of the loss is local regulation.** Unknown wire heights and hammer
+  face cost more than the law itself. They may be real or may
+  compensate for errors in the strings.
+- **Keys 76, 81 and 88 almost share a law.** It ends 0.010–0.034 above the
+  training limits but needs level steps of about 5–7 dB from 81 to 88.
+- **The error at 93 is not in its hammer.** Keys 98 and 101 are worse.
+
 ## Proposed next experiment
 
-1. Fit all three dynamics of each training key and omit whole keys,
-   88 first, then 84. Predict the hammer of the omitted key from its
-   neighbours. Fit its strings without its brightness.
-2. Give each key one free level offset for all dynamics and report it.
-3. Apply the velocity check to every fit within 0.01 of the limits. Rank
-   fits that pass it first.
-4. Check separately why 93 stays too bright at loud when trained on it.
-5. Keep the 0.2 dB H1 margin and the spectral, touch and energy checks,
-   spread starts and at least three random streams. Accept only
-   gains larger than the spread between streams.
-6. Freeze each winner before scoring the omitted key and check it with
-   the direct solver. Use new checkpoint names. The older `Fit` tests
-   overwrite their own checkpoints.
+1. Refit strings and hammer together on 76, 81, 84 and 88 with
+   equal wire heights and an even face, on all three dynamics. The control
+   has the same budget and free heights and face.
+2. If the distances agree within 0.01, drop those parameters. If not,
+   let an omitted key fit only them to one strike and score the other two.
+3. Judge usefulness relative to the best fit under the same handicap.
+4. Replace the limit on the rise from 1 to 32 by smoothness and
+   monotonic level. It refers to an earlier hammer. Keep the 0.2 dB H1
+   margin, the free level offset and the spectral and energy checks.
+5. Leave out 93 and above until their strings and acoustic field are
+   refitted.
+6. Use at least three random streams, freeze winners before scoring and
+   check them with the direct solver. Use new checkpoint names. The older
+   `Fit` tests overwrite their own checkpoints.

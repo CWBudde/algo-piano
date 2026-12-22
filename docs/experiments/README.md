@@ -45,6 +45,7 @@ recording scores and runtime measurements answer different questions.
 · [C6 hammer excitation across velocities and the dip near MIDI 65](c6-excitation.md)
 · [C6 calibration against the brightness of the strike](c6-contrast.md)
 · [One hammer law for keys 81, 84, 88 and 93](c6-law.md)
+· [Predicting the hammer of an omitted key](c6-omit.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

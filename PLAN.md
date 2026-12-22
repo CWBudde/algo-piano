@@ -208,9 +208,15 @@ below records an investigation, even when its hypothesis failed.
       It failed the preset rule in all three streams and met the training
       limits in none of nine fits. Separate hammers reproduce the loud
       brightness on 81, 84 and 88 only when loud is in the training set.
-- [ ] Fit all three dynamics of the treble keys with one hammer law, one free
-      level offset per key and whole keys omitted, 88 first. Check
-      why 93 stays too bright at loud even when trained on it.
+- [x] [Predict the hammer of omitted keys 88 and 84 from their neighbours](docs/experiments/c6-omit.md).
+      The law failed the preset rule. It beat interpolation in none of three
+      streams on 88 and two of three on 84. Unknown wire heights and hammer
+      face cause 53–87% of the loss. The error at 93 is outside its hammer.
+- [ ] Refit strings and hammer on 76, 81, 84 and 88 with equal wire heights
+      and an even face. Drop those parameters if distance stays within 0.01,
+      otherwise let an omitted key fit them to one strike.
+- [ ] Refit strings and acoustic field from key 93 up, where the attack
+      error is about twice that of 81 and 88 or more.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model

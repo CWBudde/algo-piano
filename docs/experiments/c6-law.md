@@ -145,6 +145,8 @@ to record the check instead of assuming it.
 
 ## What to do next
 
+This has been run. See the [omitted-key study](c6-omit.md).
+
 1. Fit all three dynamics of each training key together and **omit
    whole keys**. That tests what a full instrument needs: a
    hammer interpolated from its neighbours. Start with 88 omitted,
