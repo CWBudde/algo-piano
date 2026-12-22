@@ -43,6 +43,7 @@ recording scores and runtime measurements answer different questions.
 · [C6 second partial from contact to radiated sound](c6-partial.md)
 · [C6 calibration against H1 and H2 with adjustable damping](c6-dual.md)
 · [C6 hammer excitation across velocities and the dip near MIDI 65](c6-excitation.md)
+· [C6 calibration against the brightness of the strike](c6-contrast.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

@@ -33,7 +33,10 @@ func dualPath(dir string, round int) string {
 // explore slope together with the original eight string coordinates.
 // Slope is additive in the decay law, so a zero seed can move.
 func dualStrings(p jointPoint, round, j int) (jointPoint, *rand.Rand) {
-	rng := rand.New(rand.NewPCG(uint64(67132+round), uint64(586+j)))
+	return dualMove(p, round, j, rand.New(rand.NewPCG(uint64(67132+round), uint64(586+j))))
+}
+
+func dualMove(p jointPoint, round, j int, rng *rand.Rand) (jointPoint, *rand.Rand) {
 	step := .12 * math.Exp2(-float64(round)/4)
 	var delta float64
 	switch j / 3 {

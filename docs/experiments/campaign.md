@@ -38,6 +38,27 @@ to model selection. No listening judgement, unrecorded-key test or
 continuous velocity sweep is implied. The measured Iowa dynamics are
 nominal categories without physical hammer-speed labels.
 
+### Reserved keys
+
+| MIDI | Note | Reservation |
+|---:|---|---|
+| 30 | F♯1 | Additional |
+| 36 | C2 | Original |
+| 52 | E3 | Additional |
+| 59 | B3 | Original |
+| 69 | A4 | Original |
+| 78 | F♯5 | Additional |
+| 86 | D6 | Original |
+| 94 | B♭6 | Additional |
+
+The four additional keys contributed to earlier historical stiffness
+estimates. The [current campaign](../../internal/study/prediction/campaign.md)
+excluded them from the start, including from its stiffness calibration.
+They are therefore less independent of the older studies than the
+original four. The list is enforced by `campaignExclude` in
+[campaign_test.go](../../internal/study/prediction/campaign_test.go).
+The function `reserved` in the older studies covers the original four only.
+
 ## Where the reference struggles
 
 | Development keys by MIDI range | Keys | Whole note | Mono attack | Mono sustain | Median pitch error, cents | Median decay error, dB |
@@ -200,6 +221,13 @@ H2 near velocity 65 in that last fit. The early and late parts
 of each contact pulse almost cancel at H2. The difference between
 fits persists at matched impact speeds. Hammer stiffness and
 rate-dependent felt loss have the largest average effects.
+
+The [constrained C6 calibration](c6-contrast.md) limited the loss in
+the fundamental to 0.2 dB and fitted H2/H1 in the first window. One of
+two random streams improved on the joint fit, by 0.1%, so the joint fit
+stays. The recordings of all five development keys from 84 up have
+their lowest first-window H2/H1 at medium. When loud is omitted, the
+model is too dull at loud on keys 81, 84 and 88.
 
 ## First campaign
 

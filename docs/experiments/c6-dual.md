@@ -15,7 +15,8 @@ They allow some of the previous joint fit's gains to be lost.
 
 The [hammer excitation investigation](c6-excitation.md) checks
 the velocity curve between these recordings and isolates the
-effects of contact mechanics and impact speed.
+effects of contact mechanics and impact speed. A later run
+[limits the loss in the fundamental](c6-contrast.md).
 
 [Results](../../internal/study/prediction/c6-dual-study/result.csv) ·
 [Velocity contrast](../../internal/study/prediction/c6-dual-study/contrast.csv) ·

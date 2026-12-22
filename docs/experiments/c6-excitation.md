@@ -6,13 +6,16 @@ difference between the two [C6 fits](c6-dual.md). Changing the speed
 mapping alone leaves the flatter collision response almost unchanged.
 The fit that predicts the medium-to-loud brightness change most
 closely also predicts a deep dip around MIDI velocity 65. We have
-no recording there to establish whether that dip is real.
+no recording there to establish its depth. The [first window](#do-the-recordings-support-a-dip)
+does show a minimum at the medium strike.
 
 **Decision.** Keep the previous joint calibration as the reference.
 A good two-point brightness change is insufficient evidence of a
 realistic hammer response. Protect fundamental accuracy on the
 training strikes in future searches and test the intermediate
 velocity curve against independent observations where possible.
+Do not penalize the dip itself. The [follow-up](c6-contrast.md)
+calibrates against the first-window ratios.
 
 [Velocity sweep](../../internal/study/prediction/c6-excitation-study/levels.csv) ·
 [Contact measurements](../../internal/study/prediction/c6-excitation-study/sweep.csv) ·
@@ -45,11 +48,30 @@ stereo power, so constant recording gain cancels.
 The medium-omitted fit predicts a fall of 17.94 dB from 32 to
 64 followed by a rise of 23.35 dB to 127. Its prediction at 80
 is already on the way back up. The loud-omitted fit stays within
-a 1.17 dB range from 32 to 127. Neither behaviour is established
-by the three recordings. The recorded velocity labels denote pp,
+a 1.17 dB range from 32 to 127. The late averages alone establish
+neither behaviour. The recorded velocity labels denote pp,
 mf and ff, with unknown impact speeds. The step checks in the
 previous calibration measured H1 and broadband level. They allow
 a broad dip in a quieter partial.
+
+### Do the recordings support a dip?
+
+*Added on 22 December 2026.* The late average mixes the excitation with
+beating of both partials. The first window (0–85 ms) is closer to
+the strike. There the recorded ratio has a clear minimum at medium.
+
+| First-window H2/H1 in dB | 32 | 80 | 127 | 32 → 80 | 80 → 127 |
+|---|---:|---:|---:|---:|---:|
+| Recorded | −13.87 | −28.66 | −18.41 | **−14.78** | **+10.25** |
+| Soft omitted | −18.85 | −24.20 | −17.51 | −5.35 | +6.69 |
+| Medium omitted | −17.24 | −32.83 | −20.84 | **−15.59** | **+11.99** |
+| Loud omitted | −20.75 | −25.21 | −23.63 | −4.46 | +1.58 |
+
+Each microphone shows the minimum on its own. The fit with the deep dip
+matches both recorded changes most closely without having heard the
+medium strike. This supports a velocity region with strong
+cancellation. It does not support the predicted depth of −50 dB in this
+window at velocity 64, or its position between the recordings.
 
 ## What changes during contact?
 

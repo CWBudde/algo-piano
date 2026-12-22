@@ -1,9 +1,11 @@
 # Steinway B physical model · C6 handoff
 
 **22 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
-The latest [velocity sweep](c6-excitation.md) explains why the subsequent
-[two-partial fit](c6-dual.md) remains an experiment. The next constrained
-calibration is proposed below. It has not been run. Playback is unchanged.
+The [velocity sweep](c6-excitation.md) explains why the subsequent
+[two-partial fit](c6-dual.md) remains an experiment. The
+[constrained calibration](c6-contrast.md) has now been run. It did not
+replace the joint fit. The next experiment is proposed below and has
+not been run. Playback is unchanged.
 
 ## Move to another computer
 
@@ -39,16 +41,17 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in joint partial dual excitation; do
+for study in joint partial dual excitation contrast; do
   go run ../../../cmd/studies prediction "c6-$study-report" "c6-$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the four archives. These checks
+Expect a `Verified` line for each of the five archives. A bundle made
+before the constrained calibration was committed has only the first four. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
 
-## Replay the latest simulation
+## Replay the velocity sweep
 
 Stay in `internal/study/prediction`. Run this block in a subshell so
 subsequent general test runs cannot accidentally start offline fits.
@@ -85,6 +88,7 @@ when used for a replay.
 | Two-partial | `dual-c6--1.json` and `dual-c6-00.json` through `dual-c6-15.json` | 17 |
 
 The first 28 files suffice to start a search from the joint winners.
+All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction).
 The [separate stereo channel check](c6-partial.md#verification-and-reproduction)
 requires FFmpeg and the three original Iowa C6 recordings in `IOWA_DIR`.
 Those recordings are excluded and unnecessary for the replay above.
@@ -95,7 +99,12 @@ The aim is one physical piano with a continuous response to hammer speed.
 The Iowa Steinway B has three recorded dynamics on C6 (key 84). Commands
 32, 80 and 127 represent pp, mf and ff. Their physical speeds are unknown.
 Each split trains on two recordings and evaluates the third. The research
-has already used this key repeatedly. Keep the eight reserved keys untouched.
+has already used this key repeatedly.
+
+Work only on the 24 development keys: 25, 28, 31, 33, 39, 40, 43, 46, 50,
+53, 57, 60, 62, 64, 67, 70, 73, 76, 81, 84, 88, 93, 98 and 101. Never
+open the [eight reserved keys](campaign.md#reserved-keys), 30, 36, 52, 59,
+69, 78, 86 and 94.
 
 | Omitted velocity | Joint late H1 RMS | Two-partial late H1 RMS | Joint late H2 RMS | Two-partial late H2 RMS |
 |---|---:|---:|---:|---:|
@@ -113,25 +122,47 @@ Parts of the hammer force pulse cancel at H2 within each wire. There is
 no recording at 64. Matched-speed tests implicate interacting stiffness
 and felt loss. Changing the velocity mapping alone explained little.
 
+The recordings do support a minimum. In the first window H2/H1 falls
+14.8 dB from 32 to 80 and rises 10.3 dB to 127. The same fall and rise
+occurs on [all five development keys from 84 up](c6-contrast.md#is-the-dip-a-property-of-the-piano)
+and on none of the eight from 60 to 81. The depth between recordings
+is unknown.
+
+## What the constrained calibration showed
+
+The first proposal here required late H1 on the training strikes to be
+no worse than the joint fit. That fit is the best of 1,200 trials on exactly
+this measure, so the limit left no room. None of the 134 feasible
+two-partial trials met it. The run used a margin of 0.2 dB instead,
+did not penalize dips and added the first-window ratio to the target.
+
+| Over the omitted strikes | Distance | Late H1 RMS | Late H2 RMS |
+|---|---:|---:|---:|
+| Joint | 0.28698 | 1.95 | 8.26 |
+| Two-partial | 0.30876 | 2.43 | 7.55 |
+| Margin and ratio, stream 0 | 0.28665 | 1.93 | 7.75 |
+| Margin and ratio, stream 1 | 0.29274 | 2.08 | 8.09 |
+
+Both streams had to beat the joint fit. Only one did, by 0.1%. With
+loud omitted the fit reproduced 40% of the fall from 32 to 80 although
+both recordings were in its training set. Loud was also too dull on
+keys 81 and 88 when omitted. The [felt evidence](felt-evidence.md) gives
+no force scale or exponent for this piano, so it cannot narrow the search.
+
 ## Proposed next experiment
 
-1. Start from the three joint winners using `dualSeeds` in
-   [c6_dual_test.go](../../internal/study/prediction/c6_dual_test.go).
-   Preserve the baseline as a fallback. Use a fresh output directory and
-   distinct checkpoint names. `TestC6DualFit` repeats the old search and
-   overwrites its own checkpoints.
-2. Before ranking H2 gains, require pooled late H1 RMS on the **two
-   training strikes** to stay within the corresponding joint result.
-   The [exact limits](../../internal/study/prediction/c6-excitation-study/fundamental.csv)
-   are approximately 0.513, 0.773 and 0.643 dB for omitted 32, 80 and 127.
-   Compute them from the seeds. All three previous winners fail this check.
-3. Use the [felt evidence](felt-evidence.md) to constrain the force law.
-   Check H2/H1 across velocities 1–127 during selection. Document the
-   treatment of unsupported dips before looking at omitted results.
-   Avoid assuming the recording is monotonic or treating MIDI as measured speed.
-4. Retain the existing level, touch, spectral and energy checks. Freeze
-   each winner before scoring the omitted strike. Use the direct solver
-   to check the accelerated result. Report held H1, H2, whole-note
-   distance and the velocity curve against the joint baseline, even if
-   no change qualifies. A denser independent recording would help judge
-   the dip. The current three levels cannot settle it.
+1. Fit keys 81, 84, 88 and 93 together with one hammer force law and launch
+   curve that vary smoothly with key. The sign of the soft-to-medium
+   change flips between 81 and 84.
+2. Start from hammers spread over the whole range of stiffness and
+   exponent as well as the existing fits. All C6 winners so far sit on
+   the lowest allowed exponent, where every search began. Widen
+   the bounds and report every winner on a bound.
+3. Judge the split with loud omitted first. Do not seed it from the other
+   splits, which have heard the loud recording.
+4. Keep the 0.2 dB H1 margin and the level, touch, spectral and energy
+   checks. Use at least three random streams and accept only gains larger
+   than their spread, which was 0.006–0.007 in distance here.
+5. Freeze each winner before scoring the omitted strike and check
+   it with the direct solver. Use new checkpoint names. The older
+   `Fit` tests overwrite their own checkpoints.

@@ -20,6 +20,7 @@ import (
 
 // Steps exposes the calibration commands to cmd/studies.
 var Steps = map[string]func([]string){
+	"c6-contrast-report":   archive(contrast, ""),
 	"c6-dual-report":       archive(dual, ""),
 	"c6-excitation-report": archive(excitationStudy, ""),
 	"c6-forecast-report":   archive(forecast, ""),

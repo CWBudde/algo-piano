@@ -200,9 +200,16 @@ below records an investigation, even when its hypothesis failed.
       with a 12.21 dB brightness increase predicts strong cancellation
       near velocity 65, where there is no reference recording. Protecting
       training H1 accuracy would have rejected all three prior regressions.
+- [x] [Fit C6 with a limit on H1 loss and the first-window H2/H1](docs/experiments/c6-contrast.md).
+      Mean omitted distance was 0.28665 and 0.29274 in two random streams
+      against 0.28698 for the joint fit. Keep the joint fit. All five
+      development keys from 84 up are least bright at medium in the first window.
+- [ ] Fit one smooth hammer law across keys 81, 84, 88 and 93 from widely
+      spread starts, judged first with loud omitted. The model is too dull
+      at loud on all three keys tested.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
-- [ ] Verify on the eight reserved keys, without using them for model
+- [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model
       selection. Test monotonic launch and smooth timbre across MIDI 1–127,
       median level error ≤ 2 dB where gain is reliable, repeat stability,
       and listening quality. Keep a purely physical path with no stored

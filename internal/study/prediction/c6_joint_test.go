@@ -38,6 +38,8 @@ type jointRow struct {
 
 type jointTarget struct {
 	both            bool
+	contrast        bool    // add the first-window H2/H1 error of each training strike
+	tailLimit       float64 // largest pooled late H1 RMS in dB, unless zero
 	pairs           [2]trainingPair
 	baseline        [2]inverseScore
 	heldLevel, rise float64
@@ -72,6 +74,7 @@ func jointC6Reference(s fieldState, i int, base feltSetting, pairs []trainingPai
 // Violations can guide the local search back into the feasible region.
 // Only zero-violation points can enter the ranked population.
 func (t jointTarget) evaluate(b *feltBench, m *inverseMeter, x feltSetting) (cost, violation float64) {
+	var tail float64
 	for i, q := range t.pairs {
 		y := b.jointRender(x, q.velocity)
 		if y == nil {
@@ -79,7 +82,10 @@ func (t jointTarget) evaluate(b *feltBench, m *inverseMeter, x feltSetting) (cos
 		}
 		z := m.measure(y, q.ref)
 		ref := t.baseline[i]
-		if t.both {
+		tail += .5 * z.Tail * z.Tail
+		if t.contrast {
+			cost += .5 * z.contrastSquared()
+		} else if t.both {
 			cost += .5 * z.dualSquared()
 		} else {
 			cost += .5 * z.Tail * z.Tail
@@ -88,6 +94,9 @@ func (t jointTarget) evaluate(b *feltBench, m *inverseMeter, x feltSetting) (cos
 		for _, d := range []float64{z.Score - ref.Score, z.Upper - ref.Upper, z.Attack - ref.Attack} {
 			violation += 100 * max(0., d-.005)
 		}
+	}
+	if t.tailLimit > 0 {
+		violation += max(0., math.Sqrt(tail)-t.tailLimit)
 	}
 	y := b.jointRender(x, x.K.Held)
 	if y == nil {
