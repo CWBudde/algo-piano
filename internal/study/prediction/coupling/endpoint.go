@@ -78,6 +78,9 @@ func (s *System) predictEndpoints(force []float64) {
 		o := &s.body[j]
 		o.dv = o.rhs(h, 0) / o.diagonal
 	}
+	for j, x := range s.push {
+		s.body[j].dv += x / s.body[j].diagonal
+	}
 	for i := range s.ports {
 		p := &s.ports[i]
 		var x, v, d float64

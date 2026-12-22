@@ -130,6 +130,9 @@ that passes always ranks above one that does not.
 
 ## What to do next
 
+The first and fourth point have been run. See the [refit](c6-refit.md).
+Adapting the strings recovers about 85% of the cost on 88 and half on 84.
+
 1. Refit strings and hammer together on 76, 81, 84 and 88 with
    equal wire heights and an even face, all three dynamics. If distances
    return to within 0.01 of the fits with free heights, drop those

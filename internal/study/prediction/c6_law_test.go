@@ -277,6 +277,7 @@ type lawBench struct {
 	feltBench // full stays without kernels
 	blocks    [][][]complex128
 	sum       []float64
+	spec      [3][]complex128
 }
 
 func newLawBench(b *feltBench) *lawBench {
@@ -299,6 +300,9 @@ func newLawBench(b *feltBench) *lawBench {
 func (b *lawBench) clone() *lawBench {
 	c := &lawBench{feltBench: feltBench{mech: b.mech, attack: feltTransform(8192)}, blocks: b.blocks, sum: make([]float64, 48000+8192)}
 	c.attack.kernels = b.attack.kernels
+	for i := range c.spec {
+		c.spec[i] = make([]complex128, len(c.attack.spec))
+	}
 	return c
 }
 
@@ -312,18 +316,16 @@ func (b *lawBench) render(x feltSetting, v int) []float64 {
 		return nil
 	}
 	t := &b.attack
-	spec := make([][]complex128, len(f))
 	for i, y := range f {
 		clear(t.input)
 		copy(t.input, y)
-		spec[i] = make([]complex128, len(t.spec))
-		kit.Check(t.plan.Forward(spec[i], t.input))
+		kit.Check(t.plan.Forward(b.spec[i], t.input))
 	}
 	clear(b.sum)
 	for i, wires := range b.blocks {
 		clear(t.spec)
 		for w, h := range wires {
-			for j, a := range spec[w] {
+			for j, a := range b.spec[w] {
 				t.spec[j] += h[j] * a
 			}
 		}

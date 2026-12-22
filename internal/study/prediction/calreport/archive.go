@@ -29,6 +29,7 @@ var Steps = map[string]func([]string){
 	"c6-law-report":        archive(hammerLaw, ""),
 	"c6-omit-report":       archive(omit, ""),
 	"c6-partial-report":    archive(partial, ""),
+	"c6-refit-report":      archive(refit, ""),
 	"c6-response-report":   archive(response, ""),
 	"combined-report":      archive(combined, "Verified coupled calibration"),
 	"felt-evidence":        feltEvidence,

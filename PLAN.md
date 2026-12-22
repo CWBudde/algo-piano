@@ -212,9 +212,12 @@ below records an investigation, even when its hypothesis failed.
       The law failed the preset rule. It beat interpolation in none of three
       streams on 88 and two of three on 84. Unknown wire heights and hammer
       face cause 53–87% of the loss. The error at 93 is outside its hammer.
-- [ ] Refit strings and hammer on 76, 81, 84 and 88 with equal wire heights
-      and an even face. Drop those parameters if distance stays within 0.01,
-      otherwise let an omitted key fit them to one strike.
+- [x] [Refit strings and hammer with equal wire heights and an even face](docs/experiments/c6-refit.md).
+      Free heights and face fit 81 and 84 better by 0.027–0.067, mostly at
+      pp, but failed the preset test on omitted strikes in all three
+      streams. They are unproven and must not be used in a prediction.
+- [ ] Repeat that test on 64, 67, 70 and 73 with pp always in the training
+      set and one set of heights per key. Use equal heights if it fails.
 - [ ] Refit strings and acoustic field from key 93 up, where the attack
       error is about twice that of 81 and 88 or more.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental

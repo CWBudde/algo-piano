@@ -4,8 +4,9 @@
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
 [constrained calibration](c6-contrast.md), the
-[shared hammer law](c6-law.md) for four treble keys and the
-[prediction of omitted keys](c6-omit.md) have now been run.
+[shared hammer law](c6-law.md) for four treble keys, the
+[prediction of omitted keys](c6-omit.md) and the
+[refit without wire heights](c6-refit.md) have now been run.
 None replaced the joint fit. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
@@ -43,12 +44,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in joint partial dual excitation contrast law omit; do
+for study in joint partial dual excitation contrast law omit refit; do
   go run ../../../cmd/studies prediction "c6-$study-report" "c6-$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the seven archives. An older bundle may lack the
+Expect a `Verified` line for each of the eight archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -91,8 +92,9 @@ when used for a replay.
 
 The first 28 files suffice to start a search from the joint winners.
 All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction),
-the [shared hammer law](c6-law.md#reproduction) and the
-[omitted-key study](c6-omit.md#reproduction).
+the [shared hammer law](c6-law.md#reproduction), the
+[omitted-key study](c6-omit.md#reproduction) and the
+[refit](c6-refit.md#reproduction), which needs about 77 hours of processor time.
 The [separate stereo channel check](c6-partial.md#verification-and-reproduction)
 requires FFmpeg and the three original Iowa C6 recordings in `IOWA_DIR`.
 Those recordings are excluded and unnecessary for the replay above.
@@ -194,19 +196,44 @@ heard pp and ff of the omitted key.
   training limits but needs level steps of about 5–7 dB from 81 to 88.
 - **The error at 93 is not in its hammer.** Keys 98 and 101 are worse.
 
+## What the refit showed
+
+Strings and hammer of 76, 81, 84 and 88 were refitted together, with equal
+wire heights and an even face or with both free.
+
+| Mean distance, three streams | Even | Free |
+|---|---:|---:|
+| 84, trained on all dynamics | 0.289–0.291 | 0.240–0.245 |
+| 88, trained on all dynamics | 0.217–0.219 | 0.208–0.209 |
+| All four keys, omitted strikes | 0.276–0.277 | 0.273–0.345 |
+
+- **The parameters are unproven.** They improve the fit, mostly at pp. No stream
+  predicts omitted strikes better by more than the range between streams.
+  Do not use them in a prediction.
+- **Part of their benefit was compensation.** Refitting the strings recovers about 85%
+  of the loss on 88 and half on 84.
+- **Their values are not stable.** They move by 0.45 of the search range in the
+  median when another strike is omitted.
+- **Two louder strikes do not determine them.** Free fits without pp
+  miss it by up to 0.85.
+- **All four existing C6 fits fail the new velocity check.** Their level falls by
+  0.41–1.98 dB somewhere as the command rises.
+
 ## Proposed next experiment
 
-1. Refit strings and hammer together on 76, 81, 84 and 88 with
-   equal wire heights and an even face, on all three dynamics. The control
-   has the same budget and free heights and face.
-2. If the distances agree within 0.01, drop those parameters. If not,
-   let an omitted key fit only them to one strike and score the other two.
-3. Judge usefulness relative to the best fit under the same handicap.
-4. Replace the limit on the rise from 1 to 32 by smoothness and
-   monotonic level. It refers to an earlier hammer. Keep the 0.2 dB H1
-   margin, the free level offset and the spectral and energy checks.
-5. Leave out 93 and above until their strings and acoustic field are
-   refitted.
-6. Use at least three random streams, freeze winners before scoring and
+1. Repeat the comparison on development keys 64, 67, 70 and 73, which this
+   series has not fitted. Always train on pp and omit mf or ff.
+2. Use the mean distance as the goal. The older limits come from fits with free
+   heights and favour them. Keep the level offset and the new velocity check.
+3. Free must win on the omitted strikes in every stream by more than the
+   range between streams. In the refit it was ahead in five of six such comparisons,
+   but we noticed that after scoring.
+4. Add an arm with one set of heights and one face per key for both splits. Real
+   regulation does not depend on the omitted strike.
+5. If the test fails, use equal heights and an even face in every prediction.
+   If it passes, let an omitted key fit only them to its pp strike and
+   score the other two.
+6. Leave out 93 and above until their strings and acoustic field are refitted.
+7. Use at least three random streams, freeze winners before scoring and
    check them with the direct solver. Use new checkpoint names. The older
    `Fit` tests overwrite their own checkpoints.

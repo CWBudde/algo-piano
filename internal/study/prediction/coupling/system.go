@@ -89,6 +89,7 @@ type System struct {
 	loads    []load
 	ports    []endpoint
 	gram     []float64
+	push     []float64 // external generalized force on the body times h, or nil
 }
 
 // New assembles and factors the constant midpoint matrix. No modes gives

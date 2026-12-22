@@ -47,8 +47,12 @@ func (p speedPanel) prepare(n int) feltBench {
 }
 
 func (p speedPanel) prepareLoss(n int, loss coupling.WireLoss) feltBench {
+	return p.prepareKernel(n, loss.NewKernel(p.keys, n, p.b.Modes, p.shape, 120, p.mass))
+}
+
+func (p speedPanel) prepareKernel(n int, mech *coupling.Kernel) feltBench {
 	k, bank := p.keys[n], p.banks[n]
-	b := feltBench{loss.NewKernel(p.keys, n, p.b.Modes, p.shape, 120, p.mass), feltTransform(8192), feltTransform(65536)}
+	b := feltBench{mech, feltTransform(8192), feltTransform(65536)}
 	for _, r := range b.mech.Reaction {
 		h := make([]float64, 48000)
 		h[0] = 1

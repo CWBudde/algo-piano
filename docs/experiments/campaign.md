@@ -242,6 +242,11 @@ interpolation on 88 and did so in two of three streams on 84.
 More than half of the loss comes from unknown wire heights and hammer
 face, not from the law. Key 93 has an error outside its hammer.
 
+The [refit](c6-refit.md) let the strings of 76, 81, 84 and 88 adapt to equal wire
+heights and an even face. Free heights and face still fit better on
+81, 84 and 88, mostly at pp, but do not predict omitted strikes better.
+They remain unproven and must not be used in a prediction.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·
