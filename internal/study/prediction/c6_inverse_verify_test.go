@@ -88,6 +88,21 @@ func TestC6InverseVerify(t *testing.T) {
 		}
 	}
 	feltWrite(dir, "search", "Case,Held,Start,Tried,Passed,Improved,Objective,Peak,Rise", []string{search.String()})
+	verifyC6Contacts(t, dir, s, d.Data, trials, inverseHindsight)
+}
+
+type c6Objective int
+
+const (
+	inverseHindsight c6Objective = iota
+	jointFundamental
+	dualPartials
+)
+
+// The inverse study uses case 2 for a hindsight fit. The joint study
+// evaluates both fitted cases on exactly the two training strikes.
+func verifyC6Contacts(t *testing.T, dir string, s fieldState, data multiInput, trials []c6Trial, objective c6Objective) {
+	t.Helper()
 	verifyC6(t, dir, s, trials)
 	physical, metrics, curves := make([]string, 9), make([]string, 9), make([]string, 9)
 	kit.Parallel(9, runtime.GOMAXPROCS(0), func(j int) {
@@ -98,7 +113,7 @@ func TestC6InverseVerify(t *testing.T) {
 		if len(p.keys) != 24 || len(p.b.Modes) != 104 {
 			panic("panel")
 		}
-		b := p.prepare(n)
+		b := p.prepareLoss(n, tr.loss)
 		defer b.close()
 		m := newInverseMeter(k)
 		defer m.fft.plan.Close()
@@ -108,12 +123,12 @@ func TestC6InverseVerify(t *testing.T) {
 			key := fmt.Sprintf("%d,%d,%d", mode, k.Held, v)
 			speed := oldSpeed(k, v)
 			f := b.mech.Forces(k, z.S, speed, launchG, letOff)
-			h, r, a := z.S.Impact(p.keys, n, speed, launchG, letOff, p.b.Modes, p.shape, 120, p.mass, false)
+			h, r, a := tr.loss.Impact(z.S, p.keys, n, speed, launchG, letOff, p.b.Modes, p.shape, 120, p.mass, false)
 			inverseAudit(&audit, key, &b, k, speed, f, h, a)
 			bank := s.Bodies[i]
 			bank.Impact.apply(k, v, h, r)
 			y := bank.mix(k, r, h)
-			ref := d.Data.Targets[84][l]
+			ref := data.Targets[84][l]
 			score := m.measure(y, view{ref.Mono, ref.Power})
 			specs := decaySpectra(y)
 			for frame, values := range specs {
@@ -123,8 +138,13 @@ func TestC6InverseVerify(t *testing.T) {
 				}
 				fmt.Fprintf(&curve, "%s,%d,%g\n", key, frame, err)
 			}
-			if mode == 1 && v != k.Held || mode == 2 && v == k.Held {
-				fit = append(fit, score.Tail)
+			if (v == k.Held) == (objective == inverseHindsight && mode == 2) {
+				if objective == dualPartials {
+					fit = append(fit, score.Curve[:]...)
+					fit = append(fit, score.Second[:]...)
+				} else {
+					fit = append(fit, score.Tail)
+				}
 			}
 			fmt.Fprintf(&measure, "%s,%g,%g,%g,%g,%g\n", key, score.Level, score.Score, score.Attack, score.Upper, score.Tail)
 		}
@@ -178,6 +198,10 @@ func TestC6InverseMetrics(t *testing.T) {
 	score, attack, _ := distance(ref, spec)
 	var upper float64
 	for i, r := range ref {
+		second := kit.DB10(partialBand(k, 1, spec[i]) / partialBand(k, 1, r))
+		if !(math.Abs(a.Second[i]-second) < 1e-8) {
+			t.Fatal("second partial", i, a.Second[i], second)
+		}
 		var e float64
 		for j, u := range r {
 			if c6Bin(k, float64(j)*48000/4096) >= 2 {

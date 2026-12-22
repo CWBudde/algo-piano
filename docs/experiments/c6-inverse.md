@@ -11,6 +11,8 @@ between the three wire contributions. The soft attack actually fell
 for comparison. The prediction improved substantially on one strike,
 with small whole-note regressions on the other two. This single-key
 study leaves playback unchanged. The effect on other keys is unknown.
+The [joint follow-up](c6-joint.md) allows the contact and string
+mechanics to change together.
 
 [Selected results](../../internal/study/prediction/c6-inverse-study/summary.csv) ·
 [All velocities](../../internal/study/prediction/c6-inverse-study/measure.csv) ·

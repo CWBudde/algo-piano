@@ -198,6 +198,7 @@ type renderOptions struct {
 	loaded, omitBody, port bool
 	direct                 bool // retain the original factorization for numerical comparisons
 	observe                func(*System, int, int, int)
+	partials               *PartialTrace
 }
 
 func runStrike(keys []physical.CampaignKey, source, velocity int, modes []Mode, shape [][]float64, receiverLoss float64, options renderOptions) (body [][]float64, force, reaction []float64, audit Audit) {
@@ -245,6 +246,9 @@ func runStrike(keys []physical.CampaignKey, source, velocity int, modes []Mode, 
 			clear(f[start : start+count])
 		}
 		s.advance(v)
+		if options.partials != nil {
+			options.partials.record(s, i, start, count, loads)
+		}
 		if options.observe != nil {
 			options.observe(s, i, start, count)
 		}

@@ -177,6 +177,29 @@ below records an investigation, even when its hypothesis failed.
       5.20 dB gain came from less cancellation. Mean held spectral
       distance fell 2.39% to 0.30686, with small regressions at medium
       and loud. The soft-only fit failed to transfer. Keep the checkpoint.
+- [x] [Calibrate C6 hammer contact and string mechanics together](docs/experiments/c6-joint.md).
+      Mean omitted spectral distance fell from 0.30686 to 0.28698.
+      Soft and medium fundamental error fell to 3.11 and 0.46 dB RMS.
+      The soft deficit at 427 ms fell to 4.03 dB, but the model was
+      4.81 dB high at 853 ms. The second partial accounted for 65%
+      of the loud regression. Keep this as a research result on C6.
+- [x] [Trace the loud C6 second partial through contact, string loss, interference and radiation](docs/experiments/c6-partial.md).
+      Stronger intrinsic damping explains the extra 1.03 dB mean
+      deficit after joint fitting. With loud omitted, the simulated
+      H2/H1 energy ratio barely changed at hammer release. The late
+      acoustic ratio rose 1.78 dB from medium to loud against 12.86 dB
+      recorded. Phase alignment alone fell short in all 17 windows.
+- [x] [Fit C6 against H1 and H2 with adjustable frequency-dependent loss](docs/experiments/c6-dual.md).
+      Pooled held two-partial RMS fell from 5.49 to 5.20 dB. All
+      three omitted H2 decays improved, but all three fundamentals
+      worsened. Mean spectral distance rose 7.59% to 0.30876.
+      Keep the previous joint fit as the research baseline.
+- [x] [Trace C6 hammer excitation across velocities 1–127](docs/experiments/c6-excitation.md).
+      Matched-speed tests isolate a large difference in contact response.
+      Stiffness and rate loss have the largest average effects. The fit
+      with a 12.21 dB brightness increase predicts strong cancellation
+      near velocity 65, where there is no reference recording. Protecting
+      training H1 accuracy would have rejected all three prior regressions.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the eight reserved keys, without using them for model

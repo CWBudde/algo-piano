@@ -39,6 +39,11 @@ recording scores and runtime measurements answer different questions.
 · [C6 attack, phase and prediction of the later decay](c6-forecast.md)
 · [C6 independent wire excitation and hammer work limits](c6-response.md)
 · [C6 decay fitted through passive hammer contact](c6-inverse.md)
+· [C6 hammer and string mechanics calibrated together](c6-joint.md)
+· [C6 second partial from contact to radiated sound](c6-partial.md)
+· [C6 calibration against H1 and H2 with adjustable damping](c6-dual.md)
+· [C6 hammer excitation across velocities and the dip near MIDI 65](c6-excitation.md)
+· [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 
 ## Find a result

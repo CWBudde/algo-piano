@@ -23,7 +23,7 @@ const (
 
 type inverseScore struct {
 	Level, Score, Attack, Upper, Tail float64
-	Curve                             [22]float64
+	Curve, Second                     [22]float64
 }
 
 func (a inverseScore) allowed(base inverseScore) bool {
@@ -55,7 +55,7 @@ func (m *inverseMeter) measure(y []float64, target view) inverseScore {
 			m.fft.input[j] = w * y[2048*i+j] / scale
 		}
 		kit.Check(m.fft.plan.Forward(m.fft.tmp, m.fft.input))
-		var signal, ref float64
+		var signal, ref, second, refSecond float64
 		var total, upper, norm [2]float64
 		for j, band := range m.bands {
 			z := m.fft.tmp[j]
@@ -65,6 +65,9 @@ func (m *inverseMeter) measure(y []float64, target view) inverseScore {
 			if band == 1 {
 				signal += p
 				ref += power * power
+			} else if band == 2 {
+				second += p
+				refSecond += power * power
 			}
 			for h, r := range [2]float64{target.mono[i][j], power} {
 				d := (mag - r) * (mag - r)
@@ -76,6 +79,7 @@ func (m *inverseMeter) measure(y []float64, target view) inverseScore {
 			}
 		}
 		a.Curve[i] = kit.DB10(signal / ref)
+		a.Second[i] = kit.DB10(second / refSecond)
 		for h := range 2 {
 			den := max(1, math.Sqrt(norm[h]))
 			e := math.Sqrt(total[h]) / den

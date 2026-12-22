@@ -20,8 +20,12 @@ import (
 
 // Steps exposes the calibration commands to cmd/studies.
 var Steps = map[string]func([]string){
+	"c6-dual-report":       archive(dual, ""),
+	"c6-excitation-report": archive(excitationStudy, ""),
 	"c6-forecast-report":   archive(forecast, ""),
 	"c6-inverse-report":    archive(inverse, ""),
+	"c6-joint-report":      archive(joint, ""),
+	"c6-partial-report":    archive(partial, ""),
 	"c6-response-report":   archive(response, ""),
 	"combined-report":      archive(combined, "Verified coupled calibration"),
 	"felt-evidence":        feltEvidence,

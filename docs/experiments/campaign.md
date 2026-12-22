@@ -175,6 +175,32 @@ Mean held spectral distance improved by 2.39%, driven by the soft
 strike. A hammer fitted directly to the soft recording reached
 3.55 dB RMS but substantially worsened the other velocities.
 
+The [joint C6 calibration](c6-joint.md) then varied the three strings'
+spacing, decay rates and common load alongside the hammer. Mean held
+spectral distance fell another 6.48% to 0.28698. The soft fundamental
+improved to 3.11 dB RMS and medium to 0.46 dB. Loud whole-note
+distance rose 2.48%, mostly from the second partial during decay.
+This result covers one development key.
+
+The [C6 second-partial diagnosis](c6-partial.md) traced the added
+loud error mainly to stronger string damping. The larger discrepancy
+was already present in the hammer-only fit. With loud omitted, the
+joint model's late second partial rose by just 1.78 dB relative to
+the fundamental between medium and loud. Both recording channels
+showed a rise of at least 12 dB.
+
+The [two-partial C6 calibration](c6-dual.md) let the frequency-dependent
+loss coefficient vary. Later second-partial RMS improved at every
+omitted velocity, but the fundamentals worsened. Mean held distance
+rose 7.59%. When loud was omitted, the fitted late brightness change
+was just 0.99 dB. When medium was omitted it reached 12.21 dB.
+
+The [full C6 velocity sweep](c6-excitation.md) found a deep dip in
+H2 near velocity 65 in that last fit. The early and late parts
+of each contact pulse almost cancel at H2. The difference between
+fits persists at matched impact speeds. Hammer stiffness and
+rate-dependent felt loss have the largest average effects.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

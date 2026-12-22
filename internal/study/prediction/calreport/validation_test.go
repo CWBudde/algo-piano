@@ -40,6 +40,32 @@ func TestDamagedMeasurements(t *testing.T) {
 		{"c6-inverse", "measure", "1,80,80", "Level", "20", "level guard"},
 		{"c6-inverse", "time", "1,9", "Interference", "0", "wire decomposition"},
 		{"c6-inverse", "curve", "0,32,32,9", "ErrorDB", "0", "control drift"},
+		{"c6-joint", "search", "33,32,0", "Parent", "0", "joint parent"},
+		{"c6-joint", "search", "34,80,0", "Tried", "129", "joint counts"},
+		{"c6-joint", "path", "#1", "Id", "0", "joint path selection"},
+		{"c6-joint", "path", "#1", "At427DB", "0", "path frame"},
+		{"c6-joint", "measure", "2,80,80", "Level", "100", "level guard"},
+		{"c6-joint", "measure", "2,32,80", "AttackBoth", "1", "spectral guard"},
+		{"c6-joint", "mechanics", "2,127,127", "Coast", "1", "momentum"},
+		{"c6-partial", "launch", "2,127,127,2", "Id", "0", "partial selection"},
+		{"c6-partial", "launch", "2,127,127,2", "Ideal", "1", "partial release"},
+		{"c6-partial", "bands", "2,127,127,2,11", "Intrinsic", "0", "partial work"},
+		{"c6-partial", "bands", "2,127,127,2,11", "AlignedBound", "0", "wire power bound"},
+		{"c6-partial", "bands", "2,127,127,1,11", "CommonError", "2", "partial masks"},
+		{"c6-partial", "channels", "127,11,2", "Left", "0", "stereo power"},
+		{"c6-dual", "search", "3,32,-1", "SlopeChange", "0.01", "dual seed"},
+		{"c6-dual", "search", "6,32,0", "Parent", "0", "dual parent"},
+		{"c6-dual", "search", "8,127,0", "Tried", "97", "dual counts"},
+		{"c6-dual", "search", "5,127,-1", "Objective", "3.656391", "dual objective"},
+		{"c6-dual", "measure", "2,127,80", "AttackBoth", "1", "spectral guard"},
+		{"c6-dual", "bands", "2,127,127,2,11", "Load", "0.1", "partial work"},
+		{"c6-dual", "launch", "2,80,80,2", "Ideal", "1", "fixed strike geometry"},
+		{"c6-excitation", "sweep", "80,283,80", "LateDB", "0", "frozen sound"},
+		{"c6-excitation", "sweep", "127,287,65", "Speed", "0.001", "launch order"},
+		{"c6-excitation", "sweep", "80,283,65", "H2", "0", "force spectrum"},
+		{"c6-excitation", "pulse", "80,65,2,50", "Cross", "0", "pulse closure"},
+		{"c6-excitation", "probes", "128,80", "Speed", "1", "changed Speed"},
+		{"c6-excitation", "probes", "20,127", "IdealDB", "-100", "patch projection"},
 		{"spacing", "source", "32,80,1", "Source", "32", "pole set"},
 		{"spacing", "selection", "#2", "Cents", "3.7", "wrong measured spacing"},
 		{"spacing", "selection", "#7", "Cents", "3.7", "grid mismatch"},
@@ -124,6 +150,23 @@ func TestSelectionUsesTrainingOnly(t *testing.T) {
 	}
 	s.chosen[pair{2, 32}] = s.chosen[pair{1, 32}]
 	reject(t, "selection mismatch", func() { s.scores(root("spacing-study")) })
+}
+
+func TestJointSelectionIgnoresOmittedStrike(t *testing.T) {
+	dir := root("c6-joint-study")
+	data := ledger(dir, "measure", contactFields)
+	a, path := jointSelection(dir, data)
+	for _, h := range dynamics {
+		for _, name := range fields(contactFields) {
+			data[strike{2, h, h}][name] = "99"
+		}
+	}
+	b, replay := jointSelection(dir, data)
+	for p, id := range path {
+		if replay[p] != id || a.chosen[pair{2, p.h}] != b.chosen[pair{2, p.h}] {
+			t.Fatal("omitted strike influenced joint calibration", p)
+		}
+	}
 }
 
 func TestMobilitySelection(t *testing.T) {

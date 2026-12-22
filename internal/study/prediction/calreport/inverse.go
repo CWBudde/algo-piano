@@ -23,8 +23,10 @@ func ledger(src, name, cols string) scores {
 	return data
 }
 
+const mechanicalFields = "Samples Return Mass Speed Impulse Departure Coast Input Rebound Potential Felt Work Kernel Residual Momentum ForceError Peak FirstL FirstM FirstR ShareL ShareM ShareR"
+
 func mechanics(src string) {
-	data := ledger(src, "mechanics", "Samples Return Mass Speed Impulse Departure Coast Input Rebound Potential Felt Work Kernel Residual Momentum ForceError Peak FirstL FirstM FirstR ShareL ShareM ShareR")
+	data := ledger(src, "mechanics", mechanicalFields)
 	for x, r := range data {
 		base := data[strike{0, x.h, x.v}]
 		n, end, m, v, i := r.f("Samples"), r.f("Return"), r.f("Mass"), r.f("Speed"), r.f("Impulse")
@@ -160,10 +162,13 @@ func inverseSelection(src string, data scores) selection {
 }
 
 func inverse(src string) files {
+	data := ledger(src, "measure", contactFields)
+	return contactReport(src, data, inverseSelection(src, data), true)
+}
+
+func contactReport(src string, data scores, s selection, hindsight bool) files {
 	mechanics(src)
-	data := ledger(src, "measure", "Level Score AttackBoth Upper Tail")
 	frames := inverseCurves(src, data)
-	s := inverseSelection(src, data)
 	scores := s.scores(src)
 	f := raw(src, "mechanics measure scores curve time search touch")
 	s.touch(src, f)
@@ -179,10 +184,10 @@ func inverse(src string) files {
 					abs(r.f("Tail")-curve.rms()) < 1e-8 &&
 					min(r.f("AttackBoth"), r.f("Upper")) >= 0 &&
 					r.f("Upper") <= r.f("Score")+1e-8, "score or tail")
-				if c == 1 || h == v {
+				if !hindsight || c == 1 || h == v {
 					kit.Assert(abs(d) <= 1+1e-8, "level guard")
 				}
-				if c > 0 && (h == v) == (c == 2) {
+				if c > 0 && (h == v) == (hindsight && c == 2) {
 					for _, k := range fields("Score AttackBoth Upper") {
 						kit.Assert(r.f(k) <= b.f(k)+.00500001, "spectral guard")
 					}

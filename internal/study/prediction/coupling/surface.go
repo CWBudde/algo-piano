@@ -130,10 +130,14 @@ func (s Surface) Impact(keys []physical.CampaignKey, source int, impact, gravity
 
 // Impact includes the individual wire losses in the direct energy audit.
 func (wire WireLoss) Impact(s Surface, keys []physical.CampaignKey, source int, impact, gravity, gap float64, modes []Mode, shape [][]float64, loss float64, mass []float64, attack bool) (hammer, reaction []float64, audit Audit) {
+	return wire.impact(s, keys, source, impact, gravity, gap, modes, shape, loss, mass, attack, nil)
+}
+
+func (wire WireLoss) impact(s Surface, keys []physical.CampaignKey, source int, impact, gravity, gap float64, modes []Mode, shape [][]float64, loss float64, mass []float64, attack bool, trace *PartialTrace) (hammer, reaction []float64, audit Audit) {
 	if !(impact > 0 && gravity >= 0 && gap >= 0) || math.IsInf(impact+gravity+gap, 1) {
 		panic("invalid hammer trajectory")
 	}
-	_, hammer, reaction, audit = runStrike(keys, source, 127, modes, shape, loss, renderOptions{loaded: true, omitBody: true, groupMass: mass, attack: attack, impact: impact, gravity: gravity, gap: gap, surface: s, wireLoss: wire})
+	_, hammer, reaction, audit = runStrike(keys, source, 127, modes, shape, loss, renderOptions{loaded: true, omitBody: true, groupMass: mass, attack: attack, impact: impact, gravity: gravity, gap: gap, surface: s, wireLoss: wire, partials: trace})
 	return
 }
 
