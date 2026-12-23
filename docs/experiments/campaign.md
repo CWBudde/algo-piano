@@ -257,6 +257,15 @@ slightly better and the top three keys worse, so the present field stays. The
 [search for what limits those keys](treble-limits.md) ruled out the soundboard and the
 string search as the main cause. The decay of the fundamental stays wrong.
 
+[Free decaying tones](treble-tones.md) then showed that D7 and F7 need more than the three
+tones that three wires can give. On 93 the recording fades faster the louder it is struck,
+so one set of levels cannot fit it. A [field fitted without the top keys](middle-field.md) was better on seven
+of the ten keys from 60 to 88. The rule asked for eight, so the present field stays.
+
+With that field, [one smooth hammer law](middle-law.md) predicted eight omitted keys no better than
+interpolation between their neighbours, 0.266 against 0.268. Hammers fitted to the key itself reach
+0.237. On strikes that nothing has heard their lead is only about 0.014.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

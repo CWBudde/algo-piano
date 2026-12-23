@@ -229,11 +229,23 @@ below records an investigation, even when its hypothesis failed.
       preset rule. The later fundamental stays wrong, which points to the
       string model. D7 needs its wires about 17 cents apart, but the search
       allowed 8.
-- [ ] Test whether six decaying tones describe the fundamental of 93, 98 and
-      101 better than three. If so, add the second direction of vibration to
-      the string model. See the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
-- [ ] Refit the acoustic field on 60 to 88 without the top keys, then repeat
-      the prediction of omitted keys there with one smooth hammer law.
+- [x] [Test whether the treble fundamental needs six decaying tones](docs/experiments/treble-tones.md).
+      It failed the preset rule because of 93, where the decay depends on
+      loudness. On 98 and 101 six tones clearly beat three, and on 98 the string
+      model already does as well as three free tones.
+- [x] [Refit the acoustic field on 60 to 88 without the top keys](docs/experiments/middle-field.md).
+      It failed the preset rule with seven of ten keys closer instead of
+      eight. Leaving out the top keys does not help. Keep the present field.
+- [x] [Predict omitted keys from 62 to 84 with one smooth hammer law](docs/experiments/middle-law.md).
+      It failed the preset rule. The law was no better than interpolating
+      between the neighbours, 0.266 against 0.268. Own hammers reach 0.237,
+      but lead by only 0.014 on strikes that nothing has heard.
+- [ ] Fit the hammer of every key from 60 to 88 with a weak pull towards the
+      smooth law, and test whether it predicts omitted strikes better. See the
+      [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [ ] Add the second direction of vibration to 98 and 101 with wide tuning
+      and a rule of its own. Build on the [earlier test on D7](docs/experiments/d7-polar.md).
+- [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model

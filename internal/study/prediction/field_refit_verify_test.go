@@ -14,13 +14,13 @@ import (
 
 // check confirms that only strings and hammer law differ from the seed and
 // that only the last supports of the field moved.
-func (b *boardFit) check() {
+func (b *boardFit) check(arms ...string) {
 	kit.Assert(len(b.Nodes) == boardRounds, "board rounds")
 	for _, w := range b.Nodes {
 		n := boardFirst * len(w) / 12
 		kit.Assert(len(w) == len(b.old) && kit.Finite(w) && kit.Peak(w) <= 3 && slices.Equal(w[:n], b.old[:n]), "board nodes")
 	}
-	for _, arm := range boardArms {
+	for _, arm := range arms {
 		kit.Assert(len(b.Chains[arm]) == boardRounds, "board rounds")
 		for round := range boardRounds + 1 {
 			for i, r := range b.runs {
@@ -76,6 +76,10 @@ type boardCase struct {
 	cost, violation float64 // as recorded, negative for the existing fits
 }
 
+func (r *refitRun) ledger(arm string, round, chain int, c *lawChain) string {
+	return fmt.Sprintf("%s,%d,%d,%d,%d,%d,%d,%g,%d,%d,%.12g,%.12g,%d,%s\n", arm, r.Key, r.Held, r.Stream, round, chain, c.Start, 2.5+.5*float64(c.Law.HalfSteps), c.Tried, c.Accepted, c.objective(), c.excess(), b2i(omitPasses(c)), c.Law.limits())
+}
+
 // The only step that reads an omitted strike. Fields, strings and hammers
 // are frozen. Every strike is solved directly.
 func TestFieldRefitVerify(t *testing.T) {
@@ -85,7 +89,7 @@ func TestFieldRefitVerify(t *testing.T) {
 	for stream := range lawStreams {
 		for _, held := range heightsSplits {
 			b := boardLoad(in, d, held, stream)
-			b.check()
+			b.check(boardArms...)
 			ledger := func(arm string, round int) {
 				for i, r := range b.runs {
 					for j, c := range b.chains(arm, round, i) {
@@ -93,7 +97,7 @@ func TestFieldRefitVerify(t *testing.T) {
 						if round == 0 {
 							name = "base"
 						}
-						search = append(search, fmt.Sprintf("%s,%d,%d,%d,%d,%d,%d,%g,%d,%d,%.12g,%.12g,%d,%s\n", name, r.Key, held, stream, round, j, c.Start, 2.5+.5*float64(c.Law.HalfSteps), c.Tried, c.Accepted, c.objective(), c.excess(), b2i(omitPasses(&c)), c.Law.limits()))
+						search = append(search, r.ledger(name, round, j, &c))
 					}
 				}
 			}
@@ -135,7 +139,16 @@ func TestFieldRefitVerify(t *testing.T) {
 			}
 		}
 	}
-	scores, sets := make([]string, len(cases)), make([]string, len(cases))
+	scores, sets := boardMeasure(in, d, cases)
+	feltWrite(in.dir, "search", "Arm,Key,Held,Stream,Round,Chain,Start,Exponent,Tried,Accepted,Objective,Violation,Passes,Bounds", search)
+	feltWrite(in.dir, "fields", "Held,Stream,Round,Before,After,Moved", fields)
+	feltWrite(in.dir, "settings", "Arm,Key,Held,Stream,Exponent,Objective,Violation,Level32,Level80,Level127,Peak,Drop,Strings", sets)
+	feltWrite(in.dir, "scores", "Arm,Key,Held,Stream,Velocity,Score,Attack,Upper,Tail,Below,Around,Above,SourceBelow,SourceLateDB,ModelLateDB,Speed,Samples,Residual,Error", scores)
+}
+
+// boardMeasure solves every strike directly, also the omitted one.
+func boardMeasure(in lawInput, d multiInput, cases []boardCase) (scores, sets []string) {
+	scores, sets = make([]string, len(cases)), make([]string, len(cases))
 	kit.Parallel(len(cases), runtime.GOMAXPROCS(0), func(j int) {
 		c := cases[j]
 		r, x := c.fit.with(c.nodes, c.key), c.point.X
@@ -177,8 +190,5 @@ func TestFieldRefitVerify(t *testing.T) {
 		sets[j] = fmt.Sprintf("%s,%g,%.12g,%.12g,%.12g,%.12g,%.12g,%.9g,%.9g,%s\n", tag, 2.5+.5*float64(k.HalfSteps), math.Sqrt(cost), violation, level[0], level[1], level[2], peak, drop, refitBounds(c.point))
 		scores[j] = score.String()
 	})
-	feltWrite(in.dir, "search", "Arm,Key,Held,Stream,Round,Chain,Start,Exponent,Tried,Accepted,Objective,Violation,Passes,Bounds", search)
-	feltWrite(in.dir, "fields", "Held,Stream,Round,Before,After,Moved", fields)
-	feltWrite(in.dir, "settings", "Arm,Key,Held,Stream,Exponent,Objective,Violation,Level32,Level80,Level127,Peak,Drop,Strings", sets)
-	feltWrite(in.dir, "scores", "Arm,Key,Held,Stream,Velocity,Score,Attack,Upper,Tail,Below,Around,Above,SourceBelow,SourceLateDB,ModelLateDB,Speed,Samples,Residual,Error", scores)
+	return
 }

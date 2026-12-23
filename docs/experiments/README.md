@@ -50,6 +50,9 @@ recording scores and runtime measurements answer different questions.
 · [Do fitted wire heights predict a strike they never heard?](wire-heights.md)
 · [Does the acoustic field improve with equal wire heights?](field-refit.md)
 · [What limits the keys from 93 up?](treble-limits.md)
+· [How many tones does the treble fundamental need?](treble-tones.md)
+· [Does the acoustic field improve without the top keys?](middle-field.md)
+· [Can one smooth hammer law predict keys it never saw?](middle-law.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

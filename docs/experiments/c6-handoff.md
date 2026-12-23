@@ -8,8 +8,11 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [prediction of omitted keys](c6-omit.md), the
 [refit without wire heights](c6-refit.md), the
 [test of the wire heights](wire-heights.md), the
-[refit of the acoustic field](field-refit.md) and the
-[search for the limits of the treble](treble-limits.md) have now been run.
+[refit of the acoustic field](field-refit.md), the
+[search for the limits of the treble](treble-limits.md), the
+[count of tones in the treble](treble-tones.md), the
+[field without the top keys](middle-field.md) and the
+[hammer law from 60 to 88](middle-law.md) have now been run.
 None replaced the joint fit. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
@@ -47,12 +50,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-limits; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law}; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the eleven archives. An older bundle may lack the
+Expect a `Verified` line for each of the fourteen archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -276,23 +279,58 @@ Two changes were tested on 93, 98 and 101 with a preset rule. Neither passed.
   0.40–0.58, the model with 0.59–0.72.
 - **At pp on 98 and 101 much of the error may be background noise.**
 
+## What the tones of the treble showed
+
+Free decaying tones without any mechanics were fitted to the fundamental and scored on an omitted
+strike. The [rule](treble-tones.md) asked for 93, 98 and 101 to pass. Only 98 and 101 did.
+
+| Distance on omitted strikes, mf / ff | 93 | 98 | 101 |
+|---|---:|---:|---:|
+| String model | 0.44 / 0.90 | 0.41 / 0.44 | 0.48 / 0.53 |
+| Three tones | 0.48 / 0.64 | 0.41 / 0.40 | 0.41 / 0.50 |
+| Six tones | 0.41 / 0.72 | 0.27 / 0.29 | 0.40 / 0.38 |
+
+- **D7 and F7 need more than three tones,** so three wires in one direction are not enough.
+- **93 is a different problem.** The louder it is struck, the faster its fundamental fades, by 14
+  dB at pp and 29 dB at ff.
+
+## What the field without the top keys showed
+
+A field fitted to 60 to 88 alone was closer in every stream, but on only 7 of 10 keys. The
+[rule](middle-field.md) asked for eight. The present field stays. The top keys did not spoil it for
+the others, and more refits of the field are not worth it for now.
+
+## What the hammer law from 60 to 88 showed
+
+One smooth law was fitted to eight keys and predicted the hammers of the other two, four times over.
+It [failed the rule](middle-law.md).
+
+| Mean distance on eight omitted keys | Law | Neighbours | Own hammer |
+|---|---:|---:|---:|
+| All three dynamics | 0.266 | 0.268 | 0.237 |
+| The strike that nothing has heard | 0.277 | 0.278 | 0.263 |
+
+- **The law is level with interpolation.** It was closer on 4 of 8 keys.
+- **Half of the lead of the own hammers comes from strikes they have heard.**
+
 ## Proposed next experiment
 
-Find out whether six resonances describe the top keys better than three, one per wire. Do
-this before changing the string model.
+Test whether a weak pull towards a smooth law helps the separate hammers. Every key has recordings,
+so no hammer must be predicted from nothing. But the separate hammers learn peculiarities of single
+strikes. At mf and ff they reach 0.212 on strikes they heard and 0.263 on omitted ones.
 
-1. Use 93, 98 and 101, with 88 as a control. Look only at the band around the fundamental, from
-   the end of the hammer contact on.
-2. Fit three and six decaying tones per key to the two heard strikes. Frequencies and decay times
-   belong to the key and are shared by the strikes. Only levels and phases differ. This needs
-   the waveforms, so prepare them from the original recordings first.
-3. A tone model has free levels for each strike. For the omitted strike take the levels
-   from the nearest heard one and score the shape of the decay alone.
-4. Fix the rule first. Six must beat three on each top key and in both splits. Three
-   must include a span of up to 28 cents, or the comparison repeats the mistake above.
-5. If six passes, add the second direction of vibration to the string model. If not, keep
-   three wires, raise the limit on their detuning and look at the damping.
-6. Separately, refit the field on 60 to 88 alone, with the top keys left out. Then repeat the
-   [prediction of omitted keys](c6-omit.md) there with one smooth hammer law.
-7. Never fit against an omitted strike, and use new checkpoint names. The older `Fit` tests
+1. Use the ten keys from 60 to 88, equal wire heights, an even face and the present field.
+2. Add a penalty for the distance of each hammer from the smooth law. Fit law and hammers in turn.
+   Try a few strengths, with zero as the control.
+3. Choose the strength on heard strikes alone. For this leave out one of the two heard
+   strikes in turn.
+4. Fix the rule first. With the penalty the omitted strikes must be closer in every stream and
+   on at least eight of ten keys.
+5. Refit the strings with the hammer. Otherwise they stay adapted to the old one.
+6. Never fit against an omitted strike, and use new checkpoint names. The older `Fit` tests
    overwrite their own checkpoints.
+
+For the top keys, give 98 and 101 a second direction of vibration and wires up to 28 cents
+apart, with a rule of its own. An older model [tried this on D7](d7-polar.md) with narrow tuning and
+gained 6% at mf and ff without explaining the six tones. On 93 first find out what
+makes the loud fundamental fade faster.

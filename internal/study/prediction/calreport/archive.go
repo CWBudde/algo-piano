@@ -46,6 +46,9 @@ var Steps = map[string]func([]string){
 	"wire-heights-report":  archive(heights, ""),
 	"field-refit-report":   archive(board, ""),
 	"treble-limits-report": archive(limits, ""),
+	"treble-tones-report":  archive(tones, ""),
+	"middle-field-report":  archive(middle, ""),
+	"middle-law-report":    archive(middleLaw, ""),
 }
 
 var keys = []int{25, 28, 31, 33, 39, 40, 43, 46, 50, 53, 57, 60, 62, 64, 67, 70, 73, 76, 81, 84, 88, 93, 98, 101}
