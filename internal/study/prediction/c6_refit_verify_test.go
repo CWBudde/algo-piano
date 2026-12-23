@@ -14,25 +14,38 @@ import (
 	"github.com/cwbudde/algo-piano/internal/study/kit"
 )
 
-func loadRefit(dir string, r *refitRun) {
+// load reads the finished stages of a fit.
+func (r *refitRun) load(dir string) *refitRun {
 	q := new(refitRun)
 	kit.Check(json.Unmarshal(kit.Must(os.ReadFile(r.path(dir))), q))
-	kit.Assert(q.Arm == r.Arm && q.Goal == r.Goal && q.Key == r.Key && q.Held == r.Held && q.Stream == r.Stream && math.Abs(q.Limit-r.Limit) < 1e-9, "refit identity")
+	kit.Assert(q.Arm == r.Arm && q.Goal == r.Goal && q.Key == r.Key && q.Held == r.Held && q.Stream == r.Stream, "refit identity")
 	for s, n := range []int{lawSteps * (1 + lawSpread), lawSteps, refitFinal} {
 		kit.Assert(len(q.Stages[s]) == n, "refit coverage")
-		for j, c := range q.Stages[s] {
+	}
+	r.Stages = q.Stages
+	return q
+}
+
+// loadRefit also checks that only strings, hammer law and regulation differ
+// from the seed.
+func loadRefit(dir string, r *refitRun) {
+	q := r.load(dir)
+	kit.Assert(math.Abs(q.Limit-r.Limit) < 1e-9, "refit identity")
+	for s, chains := range r.Stages {
+		for j, c := range chains {
 			kit.Assert(len(c.Keys) == 1 && (s == 2 || c.Law.HalfSteps == j%lawSteps-2), "refit chain")
-			// Only strings, hammer law and regulation may differ from the seed.
 			p := c.Keys[0]
 			y := r.seed.X
 			y.K.Cents, y.K.Skew, y.K.Strength, y.K.Corner, y.K.CouplingTilt, y.K.Slope = p.X.K.Cents, p.X.K.Skew, p.X.K.Strength, p.X.K.Corner, p.X.K.CouplingTilt, p.X.K.Slope
-			y = omitApply(c.Law, y)
-			y.K.GapLeft, y.K.GapRight, y.S.Face = p.X.K.GapLeft, p.X.K.GapRight, p.X.S.Face
-			kit.Assert(y == p.X, "refit setting")
+			y = r.apply(c.Law, y)
+			if r.copied() {
+				kit.Assert(y == p.X || heightsMirror(y) == p.X, "refit setting")
+				continue
+			}
+			kit.Assert(heightsCopy(y, p.X) == p.X, "refit setting")
 			kit.Assert(r.Arm == "free" || p.X == omitPlain(p.X), "refit regulation")
 		}
 	}
-	r.Stages = q.Stages
 }
 
 func (r *refitRun) winner() *lawChain { return &r.Stages[2][omitBest(r.Stages[2])[0]] }

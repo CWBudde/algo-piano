@@ -106,6 +106,10 @@ between splits by 0.11–0.95 of its search range, 0.45 in the median.
 Between streams of one split it moves by 0.04–0.52, 0.2 in the
 median. On 84 the height of the right wire moves by 0.79–0.95 between splits.
 Part of this may come from the starting point, which differs per split.
+The fit also hardly tells the two outer wires apart. In a later check on the
+private fits, allowing them to swap
+removes about a quarter of the movement on 84 for the limits goal and less elsewhere. On 76 and 84 the
+values then differ between splits about as much as between keys.
 
 ## The limits favour the free fit
 
@@ -131,19 +135,12 @@ now asks for steps of at most 2.85 dB and a level that never falls by more than
 in the sweep. The existing fits of 76, 81 and 88 pass. The new free fits pass on
 all keys.
 
-## What to do next
+## What came next
 
-1. **Test the remaining question on fresh keys.** Use development keys
-   64, 67, 70 and 73, which this series has not fitted. Always train on pp and
-   omit mf or ff. Use the distance goal, since it has no limits taken from
-   free fits. Fix the rule first: free must win in every stream by
-   more than the range between streams.
-2. **Require stable values.** A real wire height does not depend on which strike was
-   omitted. Fit one set of heights per key for both splits as a third arm.
-3. Do not judge these parameters on a split that omits pp.
-4. If the test fails, use equal heights and an even face in every
-   prediction and accept the loss at pp.
-5. Leave 93 and above until their strings and acoustic field are refitted.
+The remaining question was whether free heights predict mf or ff when pp is in the
+training set. It has been [tested on keys 64, 67, 70 and 73](wire-heights.md)
+with the distance goal. The advantage did not repeat. Predictions now use equal
+heights and an even face and accept the loss at pp.
 
 ## Method and limits
 
@@ -210,6 +207,8 @@ go run ../../../cmd/studies prediction c6-refit-report "$FIELD_RUN/report" --exp
 diff -qr c6-refit-study "$FIELD_RUN/report"
 ```
 
-Finished stages are kept, so an interrupted search can be repeated. A second
-verification on another processor differed in one value of
+Finished stages are kept, so an interrupted search can be repeated. The search
+only repeats exactly on the same type of processor. Different rounding sends the random
+search down another path, so expect other winners elsewhere. A second
+verification of the same winners on another processor differed in one value of
 `settings.csv` by 6 × 10⁻¹⁵ and in nothing else.

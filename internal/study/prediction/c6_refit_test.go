@@ -214,10 +214,30 @@ type refitRun struct {
 	target            *refitTarget
 	panel             speedPanel
 	support           *coupling.Support
+	heights           bool                                                         // a run of TestWireHeights, see there
+	move              func(p jointPoint, width float64, rng *rand.Rand) jointPoint // refitStrings if nil
 }
 
 func (r *refitRun) path(dir string) string {
-	return filepath.Join(dir, fmt.Sprintf("refit-%s-%s-%d-%d-%d.json", r.Arm, r.Goal, r.Key, r.Held, r.Stream))
+	name := "refit-%s-%s-%d-%d-%d.json"
+	if r.heights {
+		name = "heights-%s-%s-%d-%d-%d.json"
+	}
+	return filepath.Join(dir, fmt.Sprintf(name, r.Arm, r.Goal, r.Key, r.Held, r.Stream))
+}
+
+func (r *refitRun) apply(w hammerLaw, x feltSetting) feltSetting {
+	if r.heights {
+		return heightsApply(w, x)
+	}
+	return omitApply(w, x)
+}
+
+func (r *refitRun) rounds(stage int) int {
+	if r.heights {
+		return heightsBudget[stage]
+	}
+	return refitBudget[stage]
 }
 
 func (r *refitRun) save(dir string) {
@@ -289,7 +309,7 @@ func (w *refitWorker) hammer(c *lawChain, draws int, rng *rand.Rand) {
 			next.Keys[0].X = lawLocal(next.Keys[0].X, rng)
 		} else {
 			next.Law.move(false, rng)
-			next.Keys[0].X = omitApply(next.Law, next.Keys[0].X)
+			next.Keys[0].X = w.run.apply(next.Law, next.Keys[0].X)
 		}
 		if w.accept(&next, c) {
 			next.Accepted++
@@ -299,7 +319,7 @@ func (w *refitWorker) hammer(c *lawChain, draws int, rng *rand.Rand) {
 }
 
 func (r *refitRun) blank(start int, law hammerLaw, p jointPoint) lawChain {
-	p.X = omitApply(law, p.X)
+	p.X = r.apply(law, p.X)
 	return lawChain{Start: start, Law: law, Keys: []jointPoint{p}, Cost: []float64{1e4}, Violation: []float64{100}, Touch: []bool{false}}
 }
 
@@ -323,6 +343,9 @@ func (r *refitRun) begin(chain int) lawChain {
 			}
 		}
 	}
+	if start%2 == 1 && r.copied() {
+		p.X = heightsMirror(p.X)
+	}
 	w := r.worker(p)
 	defer w.close()
 	var c lawChain
@@ -336,20 +359,27 @@ func (r *refitRun) begin(chain int) lawChain {
 		c.Cost[0], c.Violation[0] = r.target.score(w.bench, &w.meter, x, nil)
 		c.Touch[0] = c.Violation[0] <= omitTol && refitSmooth(w.bench.refitSweep(x, false))
 	}
-	w.hammer(&c, refitBudget[0], rng)
+	w.hammer(&c, r.rounds(0), rng)
 	return c
 }
 
 // advance changes the strings, retunes the hammer to them and keeps the
 // pair if it is better.
 func (r *refitRun) advance(stage, chain int, c lawChain) lawChain {
-	rng := r.rng(stage, chain)
+	return r.resume(r.rng(stage, chain), r.rounds(stage), c)
+}
+
+func (r *refitRun) resume(rng *rand.Rand, rounds int, c lawChain) lawChain {
 	c = c.clone()
 	c.Tried, c.Accepted = 0, 0
 	w := r.worker(c.Keys[0])
 	defer func() { w.close() }()
-	for range refitBudget[stage] {
-		p := refitStrings(c.Keys[0], math.Exp2(-float64(rng.IntN(9))), rng)
+	move := r.move
+	if move == nil {
+		move = refitStrings
+	}
+	for range rounds {
+		p := move(c.Keys[0], math.Exp2(-float64(rng.IntN(9))), rng)
 		q := r.worker(p)
 		next := c.clone()
 		next.Keys[0] = p
@@ -408,7 +438,14 @@ func refitRuns(in lawInput, d multiInput) []*refitRun {
 			}
 		}
 	}
-	// Everything but the strings of the key is common to its fits.
+	refitPrepare(in, d, runs)
+	return runs
+}
+
+// refitPrepare adds the seed, the targets and the instrument. Everything
+// but the strings of the key is common to all fits of one split.
+func refitPrepare(in lawInput, d multiInput, runs []*refitRun) {
+	type split struct{ key, held int }
 	type common struct {
 		seed    jointPoint
 		targets [2]*refitTarget
@@ -416,18 +453,23 @@ func refitRuns(in lawInput, d multiInput) []*refitRun {
 		n       int
 		support *coupling.Support
 	}
-	table := make([]common, 4*len(refitKeys))
-	at := func(key, held int) int {
-		return 4*slices.Index(refitKeys, key) + slices.Index(refitSplits, held)
+	table := map[split]*common{}
+	var order []split
+	for _, r := range runs {
+		k := split{r.Key, r.Held}
+		if table[k] == nil {
+			table[k] = new(common)
+			order = append(order, k)
+		}
 	}
-	kit.Parallel(len(table), runtime.GOMAXPROCS(0), func(j int) {
-		key, held := refitKeys[j/4], refitSplits[j%4]
+	kit.Parallel(len(order), runtime.GOMAXPROCS(0), func(j int) {
+		key, held := order[j].key, order[j].held
 		panel := held
 		if held == 0 {
 			panel = omitPanel
 		}
 		i := keyIndices(in.s, key)[slices.Index(grandGrid, panel)]
-		c := &table[j]
+		c := table[order[j]]
 		c.seed = in.seed(i)
 		c.panel, c.n = feltPanel(in.s, in.s.Keys[i], c.seed.X)
 		c.support = coupling.NewSupport(c.panel.keys, c.n, c.panel.b.Modes, c.panel.shape, 120, c.panel.mass)
@@ -436,14 +478,13 @@ func refitRuns(in lawInput, d multiInput) []*refitRun {
 		}
 	})
 	for _, r := range runs {
-		c := table[at(r.Key, r.Held)]
+		c := table[split{r.Key, r.Held}]
 		r.seed, r.target, r.panel, r.index, r.support = c.seed, c.targets[slices.Index(refitGoals, r.Goal)], c.panel, c.n, c.support
 		r.Limit = r.target.limit
 		if r.Arm == "even" {
 			r.seed.X = omitPlain(r.seed.X)
 		}
 	}
-	return runs
 }
 
 // The run can be repeated after an interruption. Complete stages are kept.
@@ -451,7 +492,10 @@ func refitRuns(in lawInput, d multiInput) []*refitRun {
 // That avoids contention for the heap on a large machine.
 func TestC6RefitFit(t *testing.T) {
 	in, d := lawData(t)
-	runs := refitRuns(in, d)
+	refitSearch(t, in.dir, refitRuns(in, d))
+}
+
+func refitSearch(t *testing.T, dir string, runs []*refitRun) {
 	if v := os.Getenv("REFIT_SHARD"); v != "" {
 		var shard, shards int
 		kit.Must(fmt.Sscanf(v, "%d/%d", &shard, &shards))
@@ -463,7 +507,7 @@ func TestC6RefitFit(t *testing.T) {
 		runs = own
 	}
 	for _, r := range runs {
-		if raw, err := os.ReadFile(r.path(in.dir)); err == nil {
+		if raw, err := os.ReadFile(r.path(dir)); err == nil {
 			q := new(refitRun)
 			kit.Check(json.Unmarshal(raw, q))
 			kit.Assert(q.Limit == r.Limit, "refit checkpoint")
@@ -492,7 +536,7 @@ func TestC6RefitFit(t *testing.T) {
 			q := jobs[j]
 			q.r.Stages[s][q.chain] = f(q.r, q.chain)
 			if q.left.Add(-1) == 0 {
-				q.r.save(in.dir)
+				q.r.save(dir)
 			}
 			if d := done.Add(1); d%64 == 0 {
 				t.Log("stage", s+1, "chains", d, "of", len(jobs))

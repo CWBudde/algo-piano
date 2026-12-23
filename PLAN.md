@@ -216,10 +216,24 @@ below records an investigation, even when its hypothesis failed.
       Free heights and face fit 81 and 84 better by 0.027–0.067, mostly at
       pp, but failed the preset test on omitted strikes in all three
       streams. They are unproven and must not be used in a prediction.
-- [ ] Repeat that test on 64, 67, 70 and 73 with pp always in the training
-      set and one set of heights per key. Use equal heights if it fails.
-- [ ] Refit strings and acoustic field from key 93 up, where the attack
-      error is about twice that of 81 and 88 or more.
+- [x] [Repeat that test on 64, 67, 70 and 73 with pp always in the training set](docs/experiments/wire-heights.md).
+      Free heights and face fit the training strikes better in all 24 cases
+      but were behind on omitted strikes in two of three streams and level
+      in the third. Use equal heights and an even face in every prediction.
+- [x] [Refit the acoustic field with equal wire heights and an even face](docs/experiments/field-refit.md).
+      It failed the preset rule. The new field predicted keys 60 to 88
+      0.005–0.007 better in every stream and 93, 98 and 101 worse. Keep the
+      present field.
+- [x] [Find out what limits the keys from 93 up](docs/experiments/treble-limits.md).
+      Neither a far richer soundboard nor a wider string search passed the
+      preset rule. The later fundamental stays wrong, which points to the
+      string model. D7 needs its wires about 17 cents apart, but the search
+      allowed 8.
+- [ ] Test whether six decaying tones describe the fundamental of 93, 98 and
+      101 better than three. If so, add the second direction of vibration to
+      the string model. See the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [ ] Refit the acoustic field on 60 to 88 without the top keys, then repeat
+      the prediction of omitted keys there with one smooth hammer law.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model

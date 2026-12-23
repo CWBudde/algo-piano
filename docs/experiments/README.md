@@ -47,6 +47,9 @@ recording scores and runtime measurements answer different questions.
 · [One hammer law for keys 81, 84, 88 and 93](c6-law.md)
 · [Predicting the hammer of an omitted key](c6-omit.md)
 · [Are wire heights and the hammer face real?](c6-refit.md)
+· [Do fitted wire heights predict a strike they never heard?](wire-heights.md)
+· [Does the acoustic field improve with equal wire heights?](field-refit.md)
+· [What limits the keys from 93 up?](treble-limits.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

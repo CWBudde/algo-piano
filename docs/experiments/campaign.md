@@ -247,6 +247,16 @@ heights and an even face. Free heights and face still fit better on
 81, 84 and 88, mostly at pp, but do not predict omitted strikes better.
 They remain unproven and must not be used in a prediction.
 
+The [test of the wire heights](wire-heights.md) repeated that comparison on 64, 67,
+70 and 73 with pp always in the training set. Free heights and face were
+behind on omitted strikes in two of three streams and level in the third.
+By the preset rule, predictions use equal heights and an even face.
+
+The [refit of the acoustic field](field-refit.md) with those settings predicted 60 to 88
+slightly better and the top three keys worse, so the present field stays. The
+[search for what limits those keys](treble-limits.md) ruled out the soundboard and the
+string search as the main cause. The decay of the fundamental stays wrong.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

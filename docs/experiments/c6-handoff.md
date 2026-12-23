@@ -1,12 +1,15 @@
 # Steinway B physical model · C6 handoff
 
-**22 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
+**23 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
 [constrained calibration](c6-contrast.md), the
 [shared hammer law](c6-law.md) for four treble keys, the
-[prediction of omitted keys](c6-omit.md) and the
-[refit without wire heights](c6-refit.md) have now been run.
+[prediction of omitted keys](c6-omit.md), the
+[refit without wire heights](c6-refit.md), the
+[test of the wire heights](wire-heights.md), the
+[refit of the acoustic field](field-refit.md) and the
+[search for the limits of the treble](treble-limits.md) have now been run.
 None replaced the joint fit. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
@@ -44,12 +47,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in joint partial dual excitation contrast law omit refit; do
-  go run ../../../cmd/studies prediction "c6-$study-report" "c6-$study-study"
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-limits; do
+  go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the eight archives. An older bundle may lack the
+Expect a `Verified` line for each of the eleven archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -93,8 +96,12 @@ when used for a replay.
 The first 28 files suffice to start a search from the joint winners.
 All 45 suffice to rerun the [constrained calibration](c6-contrast.md#reproduction),
 the [shared hammer law](c6-law.md#reproduction), the
-[omitted-key study](c6-omit.md#reproduction) and the
-[refit](c6-refit.md#reproduction), which needs about 77 hours of processor time.
+[omitted-key study](c6-omit.md#reproduction), the
+[refit](c6-refit.md#reproduction), the
+[test of the wire heights](wire-heights.md#reproduction), the
+[field refit](field-refit.md#reproduction) and the
+[limits of the treble](treble-limits.md#reproduction). Each of the last four builds on the
+results of the one before. The first two need about 77 and 84 hours of processor time.
 The [separate stereo channel check](c6-partial.md#verification-and-reproduction)
 requires FFmpeg and the three original Iowa C6 recordings in `IOWA_DIR`.
 Those recordings are excluded and unnecessary for the replay above.
@@ -219,21 +226,73 @@ wire heights and an even face or with both free.
 - **All four existing C6 fits fail the new velocity check.** Their level falls by
   0.41–1.98 dB somewhere as the command rises.
 
+## What the test of the wire heights showed
+
+The same comparison on 64, 67, 70 and 73, always trained on pp and one
+louder strike.
+
+| Mean distance, three streams | Even | Free | Heights of another key |
+|---|---:|---:|---:|
+| Strikes in the training set | 0.221–0.223 | 0.203–0.207 | 0.218–0.219 |
+| Omitted strikes | 0.266–0.272 | 0.272–0.280 | 0.271–0.282 |
+
+- **Use equal heights and an even face in every prediction.** Free failed the
+  preset rule. It was behind in two streams and level in the third.
+- **This is no proof of equal heights.** On the four older keys free was ahead in the
+  same comparison. Over all eight it is level in two of three streams.
+- **The values are not shown to belong to the key.** Those of the own key are
+  ahead of another key's by only 0.001–0.004 on training strikes.
+
+## What the refit of the acoustic field showed
+
+The field was refitted on the 13 keys from 60 up, with equal heights and an even face.
+
+| Mean distance on omitted strikes, streams 0–2 | Present field | New field |
+|---|---:|---:|
+| All 13 keys | 0.350, 0.354, 0.347 | 0.346, 0.352, 0.353 |
+| Keys 60 to 88 | 0.261, 0.265, 0.259 | 0.254, 0.260, 0.252 |
+| Keys 93, 98 and 101 | 0.646, 0.652, 0.643 | 0.652, 0.660, 0.689 |
+
+- **The preset rule failed. Keep the present field.** The new one loses on the top keys.
+- **From 60 to 88 it is ahead in every stream.** We noticed that split after scoring.
+- **No field of this kind fixes the top keys.** Gains for a single key remove less than 0.01 of
+  0.58 in training.
+
+## What limits the keys from 93 up
+
+Two changes were tested on 93, 98 and 101 with a preset rule. Neither passed.
+
+| Change of the omitted distance | 93 | 98 | 101 |
+|---|---:|---:|---:|
+| Soundboard with 393 free gains per key | −0.053 | −0.005 | −0.010 |
+| Strings searched from anywhere | +0.018 | −0.020 | +0.013 |
+| The same with a wider detuning, added later | +0.060 | −0.031 | −0.003 |
+
+- **The later fundamental is the largest error at mf and ff.** It points to the string
+  model.
+- **D7 needs its wires about 17 cents apart.** Five of six fits agree, and so does an [older
+  analysis](d7-modes.md). The search allowed 8.
+- **A lower error is possible.** A recording at another loudness predicts mf and ff with
+  0.40–0.58, the model with 0.59–0.72.
+- **At pp on 98 and 101 much of the error may be background noise.**
+
 ## Proposed next experiment
 
-1. Repeat the comparison on development keys 64, 67, 70 and 73, which this
-   series has not fitted. Always train on pp and omit mf or ff.
-2. Use the mean distance as the goal. The older limits come from fits with free
-   heights and favour them. Keep the level offset and the new velocity check.
-3. Free must win on the omitted strikes in every stream by more than the
-   range between streams. In the refit it was ahead in five of six such comparisons,
-   but we noticed that after scoring.
-4. Add an arm with one set of heights and one face per key for both splits. Real
-   regulation does not depend on the omitted strike.
-5. If the test fails, use equal heights and an even face in every prediction.
-   If it passes, let an omitted key fit only them to its pp strike and
-   score the other two.
-6. Leave out 93 and above until their strings and acoustic field are refitted.
-7. Use at least three random streams, freeze winners before scoring and
-   check them with the direct solver. Use new checkpoint names. The older
-   `Fit` tests overwrite their own checkpoints.
+Find out whether six resonances describe the top keys better than three, one per wire. Do
+this before changing the string model.
+
+1. Use 93, 98 and 101, with 88 as a control. Look only at the band around the fundamental, from
+   the end of the hammer contact on.
+2. Fit three and six decaying tones per key to the two heard strikes. Frequencies and decay times
+   belong to the key and are shared by the strikes. Only levels and phases differ. This needs
+   the waveforms, so prepare them from the original recordings first.
+3. A tone model has free levels for each strike. For the omitted strike take the levels
+   from the nearest heard one and score the shape of the decay alone.
+4. Fix the rule first. Six must beat three on each top key and in both splits. Three
+   must include a span of up to 28 cents, or the comparison repeats the mistake above.
+5. If six passes, add the second direction of vibration to the string model. If not, keep
+   three wires, raise the limit on their detuning and look at the damping.
+6. Separately, refit the field on 60 to 88 alone, with the top keys left out. Then repeat the
+   [prediction of omitted keys](c6-omit.md) there with one smooth hammer law.
+7. Never fit against an omitted strike, and use new checkpoint names. The older `Fit` tests
+   overwrite their own checkpoints.
