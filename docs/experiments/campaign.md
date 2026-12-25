@@ -266,6 +266,16 @@ With that field, [one smooth hammer law](middle-law.md) predicted eight omitted 
 interpolation between their neighbours, 0.266 against 0.268. Hammers fitted to the key itself reach
 0.237. On strikes that nothing has heard their lead is only about 0.014.
 
+A [weak pull towards such a law](hammer-pull.md) did not help the separate hammers either. On omitted
+strikes they reach 0.262 with it and 0.260 without. Hammers that follow the law almost exactly lose
+little once the strings are refitted, so the hammer of a single key is poorly determined.
+
+Back in the treble, the earlier searches turned out to have hardly searched the strings. A
+[search that changes them far more often](string-search.md) lowers the omitted distance of 93, 98 and
+101 from 0.647 to 0.601 with the same kind of model. A second direction of vibration lowers it to
+0.558 and also helps on 88. Uneven hammer contact does not predict why the fundamental of 93 fades
+faster the louder it is struck.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

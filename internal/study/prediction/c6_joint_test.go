@@ -25,8 +25,9 @@ const (
 )
 
 type jointPoint struct {
-	X    feltSetting
-	Loss coupling.WireLoss
+	X      feltSetting
+	Loss   coupling.WireLoss
+	Second coupling.Second `json:",omitzero"` // see TestSecondDirection
 }
 
 type jointRow struct {

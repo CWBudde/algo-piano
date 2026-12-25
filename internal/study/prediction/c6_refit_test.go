@@ -216,12 +216,17 @@ type refitRun struct {
 	support           *coupling.Support
 	heights           bool                                                         // a run of TestWireHeights, see there
 	move              func(p jointPoint, width float64, rng *rand.Rand) jointPoint // refitStrings if nil
+	skip              int                                                          // a second omitted strike, see TestHammerPull
+	pull              func(x feltSetting) float64                                  // a penalty on the hammer, none if nil
 }
 
 func (r *refitRun) path(dir string) string {
 	name := "refit-%s-%s-%d-%d-%d.json"
 	if r.heights {
 		name = "heights-%s-%s-%d-%d-%d.json"
+	}
+	if r.skip != 0 {
+		return filepath.Join(dir, fmt.Sprintf("pullbase-%d-%d-%d-%d.json", r.Key, r.Held, r.skip, r.Stream))
 	}
 	return filepath.Join(dir, fmt.Sprintf(name, r.Arm, r.Goal, r.Key, r.Held, r.Stream))
 }
@@ -231,6 +236,13 @@ func (r *refitRun) apply(w hammerLaw, x feltSetting) feltSetting {
 		return heightsApply(w, x)
 	}
 	return omitApply(w, x)
+}
+
+func (r *refitRun) pulled(x feltSetting) float64 {
+	if r.pull == nil {
+		return 0
+	}
+	return r.pull(x)
 }
 
 func (r *refitRun) rounds(stage int) int {
@@ -262,7 +274,7 @@ func (r *refitRun) worker(p jointPoint) *refitWorker {
 	q := r.panel
 	q.keys = slices.Clone(q.keys)
 	q.keys[r.index], q.surface = p.X.K, p.X.S
-	b := q.prepareKernel(r.index, r.support.NewKernel(p.X.K, p.Loss))
+	b := q.prepareKernel(r.index, r.support.NewSecondKernel(p.X.K, p.Loss, p.Second))
 	defer b.close()
 	return &refitWorker{r, newLawBench(&b).clone(), newInverseMeter(p.X.K)}
 }
@@ -311,6 +323,7 @@ func (w *refitWorker) hammer(c *lawChain, draws int, rng *rand.Rand) {
 			next.Law.move(false, rng)
 			next.Keys[0].X = w.run.apply(next.Law, next.Keys[0].X)
 		}
+		next.Pull = w.run.pulled(next.Keys[0].X)
 		if w.accept(&next, c) {
 			next.Accepted++
 			*c = next
@@ -326,14 +339,15 @@ func (r *refitRun) blank(start int, law hammerLaw, p jointPoint) lawChain {
 // Start 0 is the existing fit with another exponent and start 1 its strings
 // with a random hammer. Starts 2 and 3 also draw the strings and, in the
 // free arm, the regulation, because the existing strings were fitted along
-// with wire heights and could favour them.
+// with wire heights and could favour them. If a second strike is omitted, the
+// existing fit has heard it, so every start draws both.
 func (r *refitRun) begin(chain int) lawChain {
 	rng := r.rng(0, chain)
 	steps, start := chain%lawSteps-2, chain/lawSteps
 	law := lawFrom([]feltSetting{r.seed.X})
 	law.HalfSteps = steps
 	p := r.seed
-	if start > 1 {
+	if start > 1 || r.skip != 0 {
 		for range 4 {
 			p = refitStrings(p, 1, rng)
 		}
@@ -350,8 +364,9 @@ func (r *refitRun) begin(chain int) lawChain {
 	defer w.close()
 	var c lawChain
 	// A hammer that never leaves the string gives no direction to follow.
-	for try := 0; try == 0 || start > 0 && c.Violation[0] == 100 && try < 100; try++ {
-		if start > 0 {
+	random := start > 0 || r.skip != 0
+	for try := 0; try == 0 || random && c.Violation[0] == 100 && try < 100; try++ {
+		if random {
 			law = lawRandom(steps, rng)
 		}
 		c = r.blank(start, law, p)

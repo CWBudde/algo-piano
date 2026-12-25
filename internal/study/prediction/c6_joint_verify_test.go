@@ -21,7 +21,7 @@ func (p jointPoint) stringsOn(x feltSetting) jointPoint {
 	k := p.X.K
 	x.K.Cents, x.K.Skew = k.Cents, k.Skew
 	x.K.Strength, x.K.Corner, x.K.CouplingTilt = k.Strength, k.Corner, k.CouplingTilt
-	return jointPoint{x, p.Loss}
+	return jointPoint{X: x, Loss: p.Loss}
 }
 
 func jointHistory(dir string, x []feltSetting, idx []int) []jointRow {
@@ -104,7 +104,7 @@ func TestC6JointVerify(t *testing.T) {
 			}
 		}
 		old, newFit := trials[3+l], trials[6+l]
-		stringsFit := jointPoint{newFit.setting, newFit.loss}
+		stringsFit := jointPoint{X: newFit.setting, Loss: newFit.loss}
 		jobs = append(jobs,
 			jointProbe{-2, newFit.id, i, stringsFit.stringsOn(old.setting)},
 			jointProbe{-3, newFit.id, i, jointPoint{X: old.setting}.stringsOn(newFit.setting)})

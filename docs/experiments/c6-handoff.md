@@ -1,6 +1,6 @@
 # Steinway B physical model · C6 handoff
 
-**23 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
+**24 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
 [constrained calibration](c6-contrast.md), the
@@ -11,9 +11,11 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [refit of the acoustic field](field-refit.md), the
 [search for the limits of the treble](treble-limits.md), the
 [count of tones in the treble](treble-tones.md), the
-[field without the top keys](middle-field.md) and the
-[hammer law from 60 to 88](middle-law.md) have now been run.
-None replaced the joint fit. The next experiment is proposed below and
+[field without the top keys](middle-field.md), the
+[hammer law from 60 to 88](middle-law.md), the
+[weak pull towards that law](hammer-pull.md) and the
+[new search with a second direction](string-search.md) have now been run.
+Only the last one improved the prediction, so far on 88 to 101. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
 ## Move to another computer
@@ -50,12 +52,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law}; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the fourteen archives. An older bundle may lack the
+Expect a `Verified` line for each of the sixteen archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -313,24 +315,60 @@ It [failed the rule](middle-law.md).
 - **The law is level with interpolation.** It was closer on 4 of 8 keys.
 - **Half of the lead of the own hammers comes from strikes they have heard.**
 
+## What the weak pull towards the law showed
+
+The hammers of all ten keys were fitted again with a penalty on their distance from a smooth law, and
+the strings with them. The [rule](hammer-pull.md) failed.
+
+| Mean distance, both splits | No pull | Pull |
+|---|---:|---:|
+| Heard strikes | 0.231 | 0.233 |
+| Omitted strikes | 0.260 | 0.262 |
+
+- **No strength helped.** The pull was worse in every stream and closer on only 2 of 10 keys.
+- **Free hammers do not cause the gap between heard and omitted strikes.** It stays the same even with
+  hammers that follow the law almost exactly.
+- **The hammer of a single key is poorly determined.** Other hammers with refitted strings do almost
+  as well. Do not read the scatter from key to key as a property of the real hammers.
+
+More work on the hammers of 60 to 88 is not worth it for now.
+
+## What the new search and the second direction showed
+
+The earlier searches tried about 120 hammers for each change of the strings. A
+[new search](string-search.md) changes the strings about 100 times as often. Each question had its own rule.
+
+| Mean distance on omitted strikes | 88 | 93 | 98 | 101 |
+|---|---:|---:|---:|---:|
+| Existing fit | 0.212 | 0.719 | 0.592 | 0.630 |
+| New search | 0.212 | 0.685 | 0.526 | 0.592 |
+| And a second direction | 0.178 | 0.634 | 0.514 | 0.528 |
+| New search and uneven contact | 0.200 | 0.752 | 0.524 | 0.593 |
+
+- **The new search passed on 93, 98 and 101.** The statement that the string search had converged was
+  wrong.
+- **The second direction passed on 98 and 101.** It is also ahead on 88 and 93, which did not count.
+- **Uneven contact failed on 93.** It can fade faster at ff but does not predict it.
+- **The settings of the second direction are poorly determined.** Do not read them as properties of the
+  piano.
+
 ## Proposed next experiment
 
-Test whether a weak pull towards a smooth law helps the separate hammers. Every key has recordings,
-so no hammer must be predicted from nothing. But the separate hammers learn peculiarities of single
-strikes. At mf and ff they reach 0.212 on strikes they heard and 0.263 on omitted ones.
+Test the second direction on the nine keys from 60 to 84. It helped on 88, where nothing seemed to be
+missing. If it helps everywhere, it belongs in the model.
 
-1. Use the ten keys from 60 to 88, equal wire heights, an even face and the present field.
-2. Add a penalty for the distance of each hammer from the smooth law. Fit law and hammers in turn.
-   Try a few strengths, with zero as the control.
-3. Choose the strength on heard strikes alone. For this leave out one of the two heard
-   strikes in turn.
-4. Fix the rule first. With the penalty the omitted strikes must be closer in every stream and
-   on at least eight of ten keys.
-5. Refit the strings with the hammer. Otherwise they stay adapted to the old one.
+1. Compare the arms one and two of the [last study](string-search.md) on 60, 62, 64, 67, 70, 73, 76, 81
+   and 84. Use the same search, the present field, equal wire heights and an even face. Keep the
+   earlier range of the strings, as on 88.
+2. Hear pp and one of mf and ff. Score the omitted strike once, in three streams.
+3. Fix the rule first. Two must be closer than one on the omitted strikes in every stream and on at
+   least seven of nine keys, with no more failures of the level and velocity checks.
+4. Report one against the existing fits as well. It shows whether the old search also held back these
+   keys.
+5. These are 108 fits. Lower keys take up to twice as long as the treble, so plan for 10 to 14 hours
+   on 80 shared threads.
 6. Never fit against an omitted strike, and use new checkpoint names. The older `Fit` tests
    overwrite their own checkpoints.
 
-For the top keys, give 98 and 101 a second direction of vibration and wires up to 28 cents
-apart, with a rule of its own. An older model [tried this on D7](d7-polar.md) with narrow tuning and
-gained 6% at mf and ff without explaining the six tones. On 93 first find out what
-makes the loud fundamental fade faster.
+If the rule holds, fit the acoustic field again with the new strings. The present one belongs to
+strings that had hardly been searched.

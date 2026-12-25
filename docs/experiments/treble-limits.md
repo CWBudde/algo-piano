@@ -5,6 +5,10 @@ by about 0.65 on strikes it has not heard, against 0.26 from 60 to 88. A
 [refitted acoustic field](field-refit.md) did not help. We tested whether the
 soundboard or the string search is to blame. Neither explains more than a small part.
 
+> **Corrected on 24 December 2026.** The string search in this study was too weak. A
+> [better one](string-search.md) lowers the omitted distance of the same strings from 0.647 to 0.601.
+> The measurements below stand, but not the conclusion that more fitting is no use.
+
 **Decision.** By the preset rule, *more fitting of this model is no use on these keys*.
 Leave them out when the field is fitted again. Most of what stays wrong at mf and ff
 is how the fundamental rises and falls after the attack. That points to the string
@@ -70,8 +74,10 @@ Change of the mean distance on omitted strikes. Negative is better.
   key, but it removes only 4% of the error. Most of that is on 93, where own
   gains alone already bring 0.040 of the 0.053. There the shared field is part of the
   problem.
-- **The present string search has converged.** Another 93 rounds per chain lower
-  the training error by 0.0004 on average.
+- **More rounds of the present string search do not help.** Another 93 rounds per chain lower
+  the training error by 0.0004 on average. We first read this as convergence. That was wrong. A
+  [search that changes the strings far more often](string-search.md) finds better ones on all
+  three keys.
 - **Very different strings do almost equally well.** Global starts end within 0.034 of near
   in training in all 18 cases, and nine of them behind it. On 93 and 101 the recordings
   hardly determine the strings in this model.

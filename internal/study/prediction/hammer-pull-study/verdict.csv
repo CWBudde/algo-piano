@@ -1,0 +1,6 @@
+Test,Value0,Value1,Value2,Limit,Passes
+strength,0.01,0.3,,,
+streams,0.0018675954253500326,0.0011527207529500316,0.004206749736599957,0,0
+keys,2,,,8,0
+checks,0,,,0,1
+all,,,,,0

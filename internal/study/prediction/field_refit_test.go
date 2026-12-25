@@ -219,6 +219,7 @@ func (r *refitRun) rescore(c lawChain) lawChain {
 	w := r.worker(c.Keys[0])
 	defer w.close()
 	x := c.Keys[0].X
+	c.Pull = r.pulled(x)
 	c.Cost[0], c.Violation[0] = r.target.score(w.bench, &w.meter, x, nil)
 	c.Touch[0] = c.Violation[0] <= omitTol && refitSmooth(w.bench.refitSweep(x, false))
 	return c

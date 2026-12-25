@@ -60,7 +60,7 @@ func TestC6DualVerify(t *testing.T) {
 	starts, frames := make([]string, 18), make([]string, 18)
 	kit.Parallel(18, runtime.GOMAXPROCS(0), func(j int) {
 		trial := trials[3+j/3]
-		starts[j], frames[j] = partialProbe(s, d.Data, trial.key, trial.id, 1+j/9, j%3, jointPoint{trial.setting, trial.loss})
+		starts[j], frames[j] = partialProbe(s, d.Data, trial.key, trial.id, 1+j/9, j%3, jointPoint{X: trial.setting, Loss: trial.loss})
 	})
 	writePartialProbes(dir, starts, frames)
 }

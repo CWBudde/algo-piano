@@ -240,12 +240,17 @@ below records an investigation, even when its hypothesis failed.
       It failed the preset rule. The law was no better than interpolating
       between the neighbours, 0.266 against 0.268. Own hammers reach 0.237,
       but lead by only 0.014 on strikes that nothing has heard.
-- [ ] Fit the hammer of every key from 60 to 88 with a weak pull towards the
-      smooth law, and test whether it predicts omitted strikes better. See the
-      [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
-- [ ] Add the second direction of vibration to 98 and 101 with wide tuning
-      and a rule of its own. Build on the [earlier test on D7](docs/experiments/d7-polar.md).
+- [x] [Fit the hammers from 60 to 88 with a weak pull towards the smooth law](docs/experiments/hammer-pull.md).
+      It failed the preset rule. Omitted strikes were slightly worse at every
+      strength, 0.262 against 0.260. Keep the separate hammers.
+- [x] [Search the treble strings properly and add a second direction of vibration](docs/experiments/string-search.md).
+      Both passed their preset rules. Omitted strikes of 93, 98 and 101 improve
+      from 0.647 to 0.601 with the new search and to 0.558 with the second
+      direction, which also helps on 88.
+- [ ] Test the second direction on the nine keys from 60 to 84 with the new
+      search. See the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
+      Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model

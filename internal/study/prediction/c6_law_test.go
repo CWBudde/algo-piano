@@ -109,6 +109,21 @@ func (w hammerLaw) apply(x feltSetting) feltSetting {
 	return x
 }
 
+// lawValues returns the coordinates of one hammer, in log units where marked.
+func lawValues(x feltSetting) [len(lawAxes)]float64 {
+	rate := x.S.RateSpeed
+	if rate == 0 {
+		rate = 1 // the solver's default
+	}
+	v := [...]float64{x.K.Stiffness, x.K.RateLoss, rate, x.S.Gradient, x.S.Depth, oldSpeed(x.K, 32), oldSpeed(x.K, 127)}
+	for i, a := range lawAxes {
+		if a.log {
+			v[i] = math.Log(v[i])
+		}
+	}
+	return v
+}
+
 // Regress the existing settings of one split on key. A single key keeps its
 // own values. No setting of another split enters.
 func lawFrom(x []feltSetting) hammerLaw {
@@ -120,18 +135,10 @@ func lawFrom(x []feltSetting) hammerLaw {
 	}
 	w.HalfSteps = int(math.Round(float64(steps) / float64(len(x))))
 	w.Rounded = 2*round > len(x)
-	for i, a := range lawAxes {
+	for i := range lawAxes {
 		var t, y []float64
 		for _, q := range x {
-			rate := q.S.RateSpeed
-			if rate == 0 {
-				rate = 1 // the solver's default
-			}
-			v := [7]float64{q.K.Stiffness, q.K.RateLoss, rate, q.S.Gradient, q.S.Depth, oldSpeed(q.K, 32), oldSpeed(q.K, 127)}[i]
-			if a.log {
-				v = math.Log(v)
-			}
-			t, y = append(t, float64(q.K.Key-81)/12), append(y, v)
+			t, y = append(t, float64(q.K.Key-81)/12), append(y, lawValues(q)[i])
 		}
 		mt, my := kit.Mean(t), kit.Mean(y)
 		var slope, norm float64
@@ -235,7 +242,8 @@ type lawChain struct {
 	Law             hammerLaw
 	Keys            []jointPoint
 	Cost, Violation []float64
-	Touch           []bool // passed the velocity sweep since the last change
+	Touch           []bool  // passed the velocity sweep since the last change
+	Pull            float64 `json:",omitempty"` // penalty of TestHammerPull
 	Tried, Accepted int
 }
 
@@ -247,7 +255,7 @@ func (c *lawChain) clone() lawChain {
 
 func (c *lawChain) objective() float64 { return math.Sqrt(kit.Mean(c.Cost)) }
 func (c *lawChain) excess() float64    { return kit.Sum(c.Violation) }
-func (c *lawChain) value() float64     { return c.objective() + 20*c.excess() }
+func (c *lawChain) value() float64     { return c.objective() + c.Pull + 20*c.excess() }
 
 // lawRun is one split of one population. Key is 0 for the shared law.
 type lawRun struct {

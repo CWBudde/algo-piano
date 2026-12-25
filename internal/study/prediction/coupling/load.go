@@ -17,7 +17,7 @@ func StrikeLoaded(keys []physical.CampaignKey, source, velocity int, modes []Mod
 type load struct {
 	start, count           int
 	a, b, mix, scale, step float64
-	weights, endpoint      [3]float64
+	weights, endpoint      [6]float64 // up to three wires in two directions
 	memory, lost           float64
 }
 
