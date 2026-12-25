@@ -46,11 +46,14 @@ func (f *secondFit) check(c *lawChain) {
 	}
 }
 
-// The only step that reads an omitted strike. All fits are frozen.
-func TestSecondDirectionVerify(t *testing.T) {
+func TestSecondDirectionVerify(t *testing.T) { secondVerify(t, secondKeys, secondArms) }
+
+// secondVerify is the only step that reads an omitted strike. All fits are
+// frozen.
+func secondVerify(t *testing.T, keys []int, arms []string) {
 	in, d := lawData(t)
 	var fits []*secondFit
-	for _, f := range secondLoad(in, d, func(int) bool { return true }) {
+	for _, f := range secondLoad(in, d, keys, arms, func(int) bool { return true }) {
 		if f.arm == "one" { // the existing fit of the same key
 			old := *f
 			old.arm = "old"

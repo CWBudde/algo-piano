@@ -162,15 +162,15 @@ func (f *secondFit) worker(p jointPoint) *refitWorker {
 }
 
 // secondLoad prepares the fits that keep selects by their number.
-func secondLoad(in lawInput, d multiInput, keep func(n int) bool) []*secondFit {
+func secondLoad(in lawInput, d multiInput, keys []int, arms []string, keep func(n int) bool) []*secondFit {
 	var fits []*secondFit
 	n := 0
 	for stream := range lawStreams {
 		for _, held := range heightsSplits {
 			var b *boardFit
-			for _, key := range secondKeys {
+			for _, key := range keys {
 				var body *secondBody
-				for _, arm := range secondArms {
+				for _, arm := range arms {
 					n++
 					if !keep(n - 1) {
 						continue
@@ -331,15 +331,17 @@ type secondState struct {
 	Chains []lawChain
 }
 
-// REFIT_SHARD=i/n assigns every nth fit to one process. Finished stages are
-// kept.
-func TestSecondDirectionFit(t *testing.T) {
+func TestSecondDirectionFit(t *testing.T) { secondSearch(t, secondKeys, secondArms) }
+
+// secondSearch runs all fits of a study. REFIT_SHARD=i/n assigns every nth
+// fit to one process. Finished stages are kept.
+func secondSearch(t *testing.T, keys []int, arms []string) {
 	in, d := lawData(t)
 	shard, shards := 0, 1
 	if v := os.Getenv("REFIT_SHARD"); v != "" {
 		kit.Must(fmt.Sscanf(v, "%d/%d", &shard, &shards))
 	}
-	for _, f := range secondLoad(in, d, func(n int) bool { return n%shards == shard }) {
+	for _, f := range secondLoad(in, d, keys, arms, func(n int) bool { return n%shards == shard }) {
 		var s secondState
 		path := f.path(in.dir)
 		if kit.Exists(path) {

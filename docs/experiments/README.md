@@ -55,6 +55,7 @@ recording scores and runtime measurements answer different questions.
 · [Can one smooth hammer law predict keys it never saw?](middle-law.md)
 · [Does a weak pull towards a smooth law improve the hammers?](hammer-pull.md)
 · [Does a second direction of vibration explain the treble?](string-search.md)
+· [Does the second direction of vibration also help below 88?](middle-direction.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

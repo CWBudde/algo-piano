@@ -247,8 +247,13 @@ below records an investigation, even when its hypothesis failed.
       Both passed their preset rules. Omitted strikes of 93, 98 and 101 improve
       from 0.647 to 0.601 with the new search and to 0.558 with the second
       direction, which also helps on 88.
-- [ ] Test the second direction on the nine keys from 60 to 84 with the new
-      search. See the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Test the second direction on the nine keys from 60 to 84](docs/experiments/middle-direction.md).
+      It passed the preset rule, but omitted strikes improve only from 0.267
+      to 0.263 and C6 gets worse. Use it from 88 up only.
+- [ ] Fit the acoustic field again with the new strings of the top keys. See
+      the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [ ] Find out why omitted ff strikes from 60 to 84 are much further away than
+      heard ones, mostly above the fundamental after the attack.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental

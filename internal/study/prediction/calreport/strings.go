@@ -13,12 +13,51 @@ const (
 	searchCount    = 8 // chains per fit in the last stage
 )
 
-var searchKeys = []int{88, 93, 98, 101}
-var searchArms = []string{"one", "two", "uneven"}
+// searchTest is a preset rule. An arm passes if it is closer than the base in
+// every stream and part and fails no more checks. The parts are the keys, or
+// the omitted dynamics of a single key. If need is set, that many closer keys
+// are enough.
+type searchTest struct {
+	name, arm, base string
+	keys            []int
+	need            int
+}
+
+type searchStudy struct {
+	keys  []int
+	arms  []string
+	group string // name of the keys whose mean is shown for some arms
+	mean  []int
+	shown []string
+	tests []searchTest
+}
 
 // stringSearch compares the string-first search with the existing fits, and two
 // extensions of the strings with the same search without them.
 func stringSearch(src string) files {
+	return searchStudy{
+		keys: []int{88, 93, 98, 101}, arms: []string{"one", "two", "uneven"},
+		group: "93-101", mean: []int{93, 98, 101}, shown: []string{"old", "one"},
+		tests: []searchTest{
+			{"search", "one", "old", []int{93, 98, 101}, 0},
+			{"second direction", "two", "one", []int{98, 101}, 0},
+			{"uneven contact", "uneven", "one", []int{93}, 0},
+		},
+	}.report(src)
+}
+
+// middleDirection tests the second direction on the keys below 88.
+func middleDirection(src string) files {
+	keys := []int{60, 62, 64, 67, 70, 73, 76, 81, 84}
+	return searchStudy{
+		keys: keys, arms: []string{"one", "two"},
+		group: "60-84", mean: keys, shown: []string{"old", "one", "two"},
+		tests: []searchTest{{"second direction", "two", "one", keys, 7}},
+	}.report(src)
+}
+
+func (study searchStudy) report(src string) files {
+	searchKeys, searchArms := study.keys, study.arms
 	f := raw(src, "chains settings scores")
 	win := map[heightsPoint]row{}
 	chains := decode(f["chains"], searchChains)
@@ -27,11 +66,15 @@ func stringSearch(src string) files {
 	for i := 0; i < len(chains); i += searchCount {
 		p := chains[i].heights()
 		kit.Assert(win[p] == nil && slices.Contains(searchKeys, p.key) && slices.Contains(searchArms, p.arm), "search order")
+		span := 28.
+		if p.key <= 88 {
+			span = 8
+		}
 		for j, r := range chains[i : i+searchCount] {
 			kit.Assert(r.heights() == p && r.i("Chain") == j && r.i("Tried") > 0 && r.f("Violation") >= 0 && (r["Passes"] == "0" || r.f("Violation") <= omitTol), "search order")
 			second := abs(r.f("Cents")) + abs(r.f("Tilt")) + r.f("Decay") + abs(r.f("Bridge")) + abs(r.f("Strike"))
 			contact := abs(r.f("GapLeft")) + abs(r.f("GapRight")) + r.f("FaceLeft") + r.f("FaceMiddle")
-			kit.Assert((second > 0) == (p.arm == "two") && (contact > 0) == (p.arm == "uneven") && r.f("Span") <= 28, "search arm")
+			kit.Assert((second > 0) == (p.arm == "two") && (contact > 0) == (p.arm == "uneven") && r.f("Span") <= span, "search arm")
 			tried[p] += r.i("Tried")
 			if win[p] == nil || boardLess(r, win[p]) {
 				win[p] = r
@@ -123,8 +166,9 @@ func stringSearch(src string) files {
 			mean(arm, keys, -1, -1, func(s score) float64 { return s.heardAround }), mean(arm, keys, -1, -1, func(s score) float64 { return s.omittedAround }),
 			mean(arm, keys, -1, -1, func(s score) float64 { return s.attack }), n)
 	}
-	line("93-101", "old", searchKeys[1:])
-	line("93-101", "one", searchKeys[1:])
+	for _, arm := range study.shown {
+		line(study.group, arm, study.mean)
+	}
 	fall := newTable("Key Arm Heard32 Heard80 Omitted80 Recorded80 Heard127 Omitted127 Recorded127 Recorded32")
 	for _, k := range searchKeys {
 		for _, arm := range append([]string{"old"}, searchArms...) {
@@ -139,10 +183,7 @@ func stringSearch(src string) files {
 	change := func(arm, base string, keys []int, held, stream int) float64 {
 		return mean(arm, keys, held, stream, omitted) - mean(base, keys, held, stream, omitted)
 	}
-	for _, c := range []struct {
-		name, arm, base string
-		keys            []int
-	}{{"search", "one", "old", searchKeys[1:]}, {"second direction", "two", "one", searchKeys[2:]}, {"uneven contact", "uneven", "one", searchKeys[1:2]}} {
+	for _, c := range study.tests {
 		var streams, parts samples
 		var a, b int
 		for s := range 3 {
@@ -156,13 +197,23 @@ func stringSearch(src string) files {
 			parts = samples{change(c.arm, c.base, c.keys, 80, -1), change(c.arm, c.base, c.keys, 127, -1)}
 		}
 		verdict.add(c.name+" streams", streams, 0, flag(streams.max() < 0))
-		rest := []any{c.name + " parts", parts}
-		for range 3 - len(parts) {
-			rest = append(rest, "")
+		closer := parts.max() < 0
+		if c.need > 0 {
+			n := 0
+			for _, v := range parts {
+				n += flag(v < 0)
+			}
+			closer = n >= c.need
+			verdict.add(c.name+" keys", n, "", "", c.need, flag(closer))
+		} else {
+			rest := []any{c.name + " parts", parts}
+			for range 3 - len(parts) {
+				rest = append(rest, "")
+			}
+			verdict.add(append(rest, 0, flag(closer))...)
 		}
-		verdict.add(append(rest, 0, flag(parts.max() < 0))...)
 		verdict.add(c.name+" checks", a, "", "", b, flag(a <= b))
-		verdict.add(c.name, "", "", "", "", flag(streams.max() < 0 && parts.max() < 0 && a <= b))
+		verdict.add(c.name, "", "", "", "", flag(streams.max() < 0 && closer && a <= b))
 	}
 	f["verdict"] = verdict.bytes()
 	return f

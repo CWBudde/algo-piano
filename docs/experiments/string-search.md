@@ -8,8 +8,8 @@ searches had hardly searched the strings. So this study asks three questions.
 **Decision.** Two of three preset rules hold. *A better search of the same strings and a second
 direction of vibration both predict strikes better that no fit has heard.* Together they lower the
 error on the three top keys from 0.647 to 0.558. Uneven hammer contact fails on 93. Use the new
-search from now on, and test the second direction on the keys below 88 before it becomes part of the
-model. Playback is unchanged.
+search and the second direction from 88 up. A [later test](middle-direction.md) found little gain
+below 88. Playback is unchanged.
 
 [Verdict](../../internal/study/prediction/string-search-study/verdict.csv) ·
 [Result per key](../../internal/study/prediction/string-search-study/result.csv) ·
@@ -119,9 +119,8 @@ What makes 93 fade faster is still open.
 
 ## Next
 
-Test the second direction on the nine keys from 60 to 84 with the new search. If it predicts
-better there too, it belongs in the model, and the field can be fitted again with it. The
-[handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+The second direction was then tested on the nine keys from 60 to 84. It
+[helps very little there](middle-direction.md), so it is used from 88 up only.
 
 ## Method and limits
 

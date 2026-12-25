@@ -276,6 +276,9 @@ Back in the treble, the earlier searches turned out to have hardly searched the 
 0.558 and also helps on 88. Uneven hammer contact does not predict why the fundamental of 93 fades
 faster the louder it is struck.
 
+From 60 to 84 the [second direction](middle-direction.md) passes its rule as well, but omitted strikes improve
+only from 0.267 to 0.263. It is worth its five extra numbers from 88 up, not below.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

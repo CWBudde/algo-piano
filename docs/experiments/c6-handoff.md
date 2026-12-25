@@ -1,6 +1,6 @@
 # Steinway B physical model · C6 handoff
 
-**24 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
+**25 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
 [constrained calibration](c6-contrast.md), the
@@ -13,9 +13,10 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [count of tones in the treble](treble-tones.md), the
 [field without the top keys](middle-field.md), the
 [hammer law from 60 to 88](middle-law.md), the
-[weak pull towards that law](hammer-pull.md) and the
-[new search with a second direction](string-search.md) have now been run.
-Only the last one improved the prediction, so far on 88 to 101. The next experiment is proposed below and
+[weak pull towards that law](hammer-pull.md), the
+[new search with a second direction](string-search.md) and the
+[same comparison from 60 to 84](middle-direction.md) have now been run.
+Only the new search and the second direction clearly improved the prediction, on 88 to 101. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
 ## Move to another computer
@@ -52,12 +53,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the sixteen archives. An older bundle may lack the
+Expect a `Verified` line for each of the seventeen archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -352,23 +353,40 @@ The earlier searches tried about 120 hammers for each change of the strings. A
 - **The settings of the second direction are poorly determined.** Do not read them as properties of the
   piano.
 
+## What the second direction does below 88
+
+The [same comparison](middle-direction.md) on the nine keys from 60 to 84 had one rule.
+
+| Mean distance, 60 to 84 | Existing | New search | And a second direction |
+|---|---:|---:|---:|
+| Heard strikes | 0.231 | 0.225 | 0.204 |
+| Omitted strikes | 0.267 | 0.267 | 0.263 |
+
+- **The rule holds, but the gain is too small to matter.** Two is closer in every stream and on eight of
+  nine keys. The rule asked for no minimum gain, which was a mistake.
+- **Most of the gain on heard strikes is lost on omitted ones.** At ff it is gone, and C6 gets worse.
+- **The new search changes nothing here.** It only held back the top keys.
+
+Use the second direction from 88 up and keep the existing fits below.
+
 ## Proposed next experiment
 
-Test the second direction on the nine keys from 60 to 84. It helped on 88, where nothing seemed to be
-missing. If it helps everywhere, it belongs in the model.
+Fit the acoustic field again with the new strings of the top keys. The present one was fitted with
+strings that had hardly been searched there.
 
-1. Compare the arms one and two of the [last study](string-search.md) on 60, 62, 64, 67, 70, 73, 76, 81
-   and 84. Use the same search, the present field, equal wire heights and an even face. Keep the
-   earlier range of the strings, as on 88.
-2. Hear pp and one of mf and ff. Score the omitted strike once, in three streams.
-3. Fix the rule first. Two must be closer than one on the omitted strikes in every stream and on at
-   least seven of nine keys, with no more failures of the level and velocity checks.
-4. Report one against the existing fits as well. It shows whether the old search also held back these
-   keys.
-5. These are 108 fits. Lower keys take up to twice as long as the treble, so plan for 10 to 14 hours
-   on 80 shared threads.
+1. Take the arm two of the [treble study](string-search.md) on 88, 93, 98 and 101 and the existing fits from
+   60 to 84.
+2. First test cheaply what a field can gain at all. Keep strings and hammers fixed and give each top key
+   gains of its own for the same resonances, using heard strikes only. Stop if the mean
+   distance on 93, 98 and 101 falls by less than 0.03.
+3. Otherwise refit the shared field as in the [last field study](field-refit.md), in turn with strings and
+   hammers. The control gets the same rounds with the present field.
+4. Hear pp and one of mf and ff. Score the omitted strike once, in three streams.
+5. Fix the rule first, this time with a minimum gain. On omitted strikes of 93, 98 and 101 the new field
+   must be closer in every stream and by at least 0.02 on average. The mean over 60 to 88 must not
+   get worse by more than 0.005, and no more fits may fail the level and velocity checks.
 6. Never fit against an omitted strike, and use new checkpoint names. The older `Fit` tests
    overwrite their own checkpoints.
 
-If the rule holds, fit the acoustic field again with the new strings. The present one belongs to
-strings that had hardly been searched.
+Another open question is why omitted ff strikes from 60 to 84 are so much further away than heard ones.
+Most of that lies above the fundamental, after the attack.

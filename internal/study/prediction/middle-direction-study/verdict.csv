@@ -1,0 +1,5 @@
+Test,Value0,Value1,Value2,Limit,Passes
+second direction streams,-0.005096527041444421,-0.0022419330898333367,-0.004633246571444427,0,1
+second direction keys,8,,,7,1
+second direction checks,0,,,0,1
+second direction,,,,,1
