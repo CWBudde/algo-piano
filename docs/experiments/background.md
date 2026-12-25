@@ -97,8 +97,7 @@ common gain, from 0 to 1. Two random sounds with the same envelope reach about 0
 
 ## Next
 
-Test whether one low knock shared by the top keys predicts a key it has not heard. The
-[handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+Test whether one low knock shared by the top keys predicts a key it has not heard. [It does](shared-knock.md).
 
 ## Method and limits
 

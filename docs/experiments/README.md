@@ -58,6 +58,7 @@ recording scores and runtime measurements answer different questions.
 · [Does the second direction of vibration also help below 88?](middle-direction.md)
 · [Can a new acoustic field still help the top keys?](top-field.md)
 · [Is the low sound of the top keys background noise?](background.md)
+· [Do the top keys share one low knock?](shared-knock.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

@@ -287,6 +287,10 @@ That is [not mainly background noise](background.md). The noise explains 37% and
 grows by about 20 dB from pp to ff, and at ff D7 and F7 share nearly the same pattern. The model has a
 knock, but it is too weak and has the wrong pattern.
 
+The top keys [share one low knock](shared-knock.md). Learned from three keys, it removes 59 to 86% of the late low
+error of the fourth on D7 and F7 at mf and ff. The model is nearly silent between 800 Hz and these notes, because its
+knock ends at 720 Hz.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

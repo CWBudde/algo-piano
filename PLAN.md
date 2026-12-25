@@ -257,8 +257,12 @@ below records an investigation, even when its hypothesis failed.
       It failed the preset rule. Most of the low sound at pp on 98 and 101
       belongs to the strike. Neighbouring keys share it, and the model
       misses its level and pattern.
-- [ ] Test whether one low knock shared by the top keys predicts a key it has
-      not heard. See the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Test whether one low knock shared by the top keys predicts a key it has not heard](docs/experiments/shared-knock.md).
+      It passed the preset rules and removes 59 to 86% of the late low error
+      on 98 and 101 at mf and ff. The knock of the model ends at 720 Hz and
+      lacks most of it.
+- [ ] Extend the knock of the model up to the top notes. See the
+      [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find out why omitted ff strikes from 60 to 84 are much further away than
       heard ones, mostly above the fundamental after the attack.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.

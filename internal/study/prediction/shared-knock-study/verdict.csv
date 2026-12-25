@@ -1,0 +1,10 @@
+Test,Worst,Needed,Passes
+closer than the model with a level,0.42250156270931327,0,1
+fall of the low part,0.5883091456939771,0.3333333333333333,1
+closer than its smoothed version,0.260341279098546,0,1
+shared knock,,,1
+one pattern closer than the model,0.4047472706619647,0,1
+fall with one pattern,0.6012981606561851,0.3333333333333333,1
+growth like momentum,2.7840278990555176,3,1
+growth like energy,14.968293540924632,3,0
+one source,,,1

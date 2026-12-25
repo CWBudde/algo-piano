@@ -16,8 +16,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [weak pull towards that law](hammer-pull.md), the
 [new search with a second direction](string-search.md), the
 [same comparison from 60 to 84](middle-direction.md), the
-[bound for a new field at the top](top-field.md) and the
-[measurement of the background](background.md) have now been run.
+[bound for a new field at the top](top-field.md), the
+[measurement of the background](background.md) and the
+[test of a shared knock](shared-knock.md) have now been run.
 Only the new search and the second direction clearly improved the prediction, on 88 to 101. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
@@ -55,12 +56,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background shared-knock; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the nineteen archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -399,23 +400,36 @@ The noise was measured [before and long after](background.md) every strike of th
 - **Neighbouring keys share it.** At ff D7 and F7 have nearly the same low sound. The model has it 4 to 9 dB
   too weak and with the wrong pattern.
 
+## What the shared knock showed
+
+A pattern of the late low sound was fitted to three of 88, 93, 98 and 101 and scored [on the fourth](shared-knock.md).
+
+| Late low part of the distance | 98 mf | 98 ff | 101 mf | 101 ff |
+|---|---:|---:|---:|---:|
+| Model | 0.211 | 0.117 | 0.174 | 0.093 |
+| Shared knock | 0.069 | 0.017 | 0.072 | 0.031 |
+
+- **Both rules passed.** One pattern serves mf and ff, and the sound grows roughly with the momentum of
+  the hammer. The growth passed only narrowly, with uncertain speeds.
+- **The model is nearly silent between 800 Hz and the note.** Its knock has 16 frequencies up to 720 Hz. The
+  recordings are 15 to 40 dB louder above them.
+- **The gain is worth more than a new soundboard.** The whole distance falls by 0.04 to 0.09 instead of 0.009.
+
 ## Proposed next experiment
 
-Test whether the top keys share one low knock. If so, it can be learned from some keys and predict others,
-and the model needs it instead of its present one.
+Extend the knock of the model up to the top notes and test whether it predicts keys it has not heard.
 
-1. Start without mechanics, as with the [free tones](treble-tones.md). Take only the late sound below the
-   fundamental of 88, 93, 98 and 101.
-2. Fit one knock per dynamic to three of the keys and predict the fourth, in all four combinations. Allow one
-   level per key. Compare it with the low sound of the model and with the mean of the three recordings.
-3. Fix the rule first. The shared knock must be closer than the model on each omitted key, and lower
-   the late low part of the distance by at least a third on 98 and 101 at mf and ff. At pp the
-   background limits what can be seen.
-4. Then ask what drives it. Compare how it grows from pp to ff with the momentum and the energy of the
-   hammer. A knock with a level of its own per dynamic would be a stored correction and not physics.
-5. Only if both hold, replace the present 16 frequencies in the model and refit. Use keys that
-   the knock has not heard for the verdict.
+1. Keep strings, hammers and soundboard as they are. Replace only the 16 frequencies driven by the hammer
+   with a denser set from 160 Hz to about 2 kHz, each with a short and a long decay. Choose their number on
+   heard strikes.
+2. Learn the strengths from the heard strikes of three of 88, 93, 98 and 101. Predict the omitted strike of
+   the fourth, in all four combinations. No level may be set per key or dynamic this time.
+3. Fix the rule first. The whole distance on omitted strikes has to fall by at least 0.03 on 98 and on 101, and
+   no other key may get worse by more than 0.005. Include 60 to 84, which use the same knock.
+4. As a control, use as many frequencies but only up to 720 Hz. It shows whether the new range helps or
+   just the number.
+5. Only if it holds, refit hammers and strings together with the new knock.
 
-The first four steps need no long fits. Two other questions are open: why the fundamental of 93 fades faster
-the louder it is struck, and why omitted ff strikes from 60 to 84 are so much further away than heard ones.
-Most of that lies above the fundamental, after the attack.
+Only strengths are fitted at first, so no long fits are needed before the last step. Two other questions are
+open: why the fundamental of 93 fades faster the louder it is struck, and why omitted ff strikes from 60 to 84
+are so much further away than heard ones. Most of that lies above the fundamental, after the attack.
