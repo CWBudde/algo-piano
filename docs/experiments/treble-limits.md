@@ -126,7 +126,8 @@ fundamental.
   this band falls by only 4 and 7 dB between 0.4 and 0.9 seconds, while the fundamental
   falls by 11 and 15 dB. [Earlier measurements](soft-treble.md#why-the-first-few-milliseconds-matter)
   found it within 2 dB of a later background window. Much of this error may be background
-  noise and says little about the piano.
+  noise and says little about the piano. A [later measurement](background.md) found that it explains 37% and
+  21% of this sound. The rest comes with the strike.
 
 ## Is a lower error possible?
 

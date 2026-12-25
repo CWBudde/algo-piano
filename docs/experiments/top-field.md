@@ -71,8 +71,8 @@ The split was made after the verdict and decides nothing.
 
 ## Next
 
-Measure the background of the original recordings before fitting anything else in the treble. The
-[handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+The [background of the original recordings](background.md) was then measured. It explains only a smaller part of
+the low sound. Most of it belongs to the strike.
 
 ## Method and limits
 

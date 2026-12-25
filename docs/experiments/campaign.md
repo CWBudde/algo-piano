@@ -281,7 +281,11 @@ only from 0.267 to 0.263. It is worth its five extra numbers from 88 up, not bel
 
 The better strings of the top keys leave [nothing for a new acoustic field](top-field.md) to gain. Even gains
 that serve a single key lower the heard distance by only 0.009. On 98 and 101 much of the remaining
-error lies far below the note and shrinks with the strike, which may be background noise.
+error lies far below the note and shrinks with the strike.
+
+That is [not mainly background noise](background.md). The noise explains 37% and 21% of the low sound at pp. The rest
+grows by about 20 dB from pp to ff, and at ff D7 and F7 share nearly the same pattern. The model has a
+knock, but it is too weak and has the wrong pattern.
 
 ## First campaign
 

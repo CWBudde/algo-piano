@@ -15,8 +15,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [hammer law from 60 to 88](middle-law.md), the
 [weak pull towards that law](hammer-pull.md), the
 [new search with a second direction](string-search.md), the
-[same comparison from 60 to 84](middle-direction.md) and the
-[bound for a new field at the top](top-field.md) have now been run.
+[same comparison from 60 to 84](middle-direction.md), the
+[bound for a new field at the top](top-field.md) and the
+[measurement of the background](background.md) have now been run.
 Only the new search and the second direction clearly improved the prediction, on 88 to 101. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
@@ -54,12 +55,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the eighteen archives. An older bundle may lack the
+Expect a `Verified` line for each of the nineteen archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -281,7 +282,7 @@ Two changes were tested on 93, 98 and 101 with a preset rule. Neither passed.
   analysis](d7-modes.md). The search allowed 8.
 - **A lower error is possible.** A recording at another loudness predicts mf and ff with
   0.40–0.58, the model with 0.59–0.72.
-- **At pp on 98 and 101 much of the error may be background noise.**
+- **At pp on 98 and 101 part of the error is background noise,** but [less than half](background.md) of the low sound.
 
 ## What the tones of the treble showed
 
@@ -381,24 +382,40 @@ The present field was fitted with poor strings in the treble. With the better on
 
 - **The preset limit asked for a gain of 0.03, so the refit was not run.** Keep the present field.
 - **On 98 and 101 much of the error lies far below the note.** At pp it is more than half. It shrinks the louder
-  the strike, as background noise would.
+  the strike.
+
+## What the background of the recordings showed
+
+The noise was measured [before and long after](background.md) every strike of the development keys.
+
+| Late low sound at pp | 98 | 101 | Needed |
+|---|---:|---:|---:|
+| Share of the background | 0.37 | 0.21 | 0.50 |
+| Fall of its error with the background added | 24% | 23% | 25% |
+
+- **The rule failed. Keep the distance.** The background still causes 0.21 and 0.16 of the whole distance at
+  pp on 98 and 101. Elsewhere it hardly matters.
+- **The low sound comes with the strike.** It grows by about 20 dB from pp to ff.
+- **Neighbouring keys share it.** At ff D7 and F7 have nearly the same low sound. The model has it 4 to 9 dB
+  too weak and with the wrong pattern.
 
 ## Proposed next experiment
 
-Measure the background of the original recordings. If it causes much of the treble error, no change to
-the model can remove it, and the distance rewards the wrong things.
+Test whether the top keys share one low knock. If so, it can be learned from some keys and predict others,
+and the model needs it instead of its present one.
 
-1. Use the original recordings of the 24 development keys only. Never open those of the reserved keys.
-2. Measure the spectrum of the background before the strike and long after the note has faded, with the
-   windows of the distance and on the same scale. Check that both agree.
-3. Compare its level in the low band with the recorded strikes at pp, mf and ff. Noise has the same
-   absolute level at every dynamic. The knock of the action would fade and grow with the strike.
-4. Add this background to the model's strikes and compute the distance again, without fitting
-   anything. Fix the rule first: the background matters if the later low part on 98 and 101 at pp falls by at least half.
-5. If it passes, fix a distance that allows for the background before any new fit, and always report the old one
-   next to it. A different measure must never replace an earlier verdict.
-6. If it fails, the low sound belongs to the strike. Then test a knock of the action.
+1. Start without mechanics, as with the [free tones](treble-tones.md). Take only the late sound below the
+   fundamental of 88, 93, 98 and 101.
+2. Fit one knock per dynamic to three of the keys and predict the fourth, in all four combinations. Allow one
+   level per key. Compare it with the low sound of the model and with the mean of the three recordings.
+3. Fix the rule first. The shared knock must be closer than the model on each omitted key, and lower
+   the late low part of the distance by at least a third on 98 and 101 at mf and ff. At pp the
+   background limits what can be seen.
+4. Then ask what drives it. Compare how it grows from pp to ff with the momentum and the energy of the
+   hammer. A knock with a level of its own per dynamic would be a stored correction and not physics.
+5. Only if both hold, replace the present 16 frequencies in the model and refit. Use keys that
+   the knock has not heard for the verdict.
 
-This needs no long fits. Two other questions are open: why the fundamental of 93 fades faster the
-louder it is struck, and why omitted ff strikes from 60 to 84 are so much further away than heard ones.
+The first four steps need no long fits. Two other questions are open: why the fundamental of 93 fades faster
+the louder it is struck, and why omitted ff strikes from 60 to 84 are so much further away than heard ones.
 Most of that lies above the fundamental, after the attack.
