@@ -14,8 +14,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [field without the top keys](middle-field.md), the
 [hammer law from 60 to 88](middle-law.md), the
 [weak pull towards that law](hammer-pull.md), the
-[new search with a second direction](string-search.md) and the
-[same comparison from 60 to 84](middle-direction.md) have now been run.
+[new search with a second direction](string-search.md), the
+[same comparison from 60 to 84](middle-direction.md) and the
+[bound for a new field at the top](top-field.md) have now been run.
 Only the new search and the second direction clearly improved the prediction, on 88 to 101. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
@@ -53,12 +54,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the seventeen archives. An older bundle may lack the
+Expect a `Verified` line for each of the eighteen archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -369,24 +370,35 @@ The [same comparison](middle-direction.md) on the nine keys from 60 to 84 had on
 
 Use the second direction from 88 up and keep the existing fits below.
 
+## What a new field could still gain at the top
+
+The present field was fitted with poor strings in the treble. With the better ones, each key got
+[gains of its own](top-field.md) as an upper bound for any shared field.
+
+| Mean distance on heard strikes | Present field | Own gains |
+|---|---:|---:|
+| 93, 98 and 101 | 0.530 | 0.521 |
+
+- **The preset limit asked for a gain of 0.03, so the refit was not run.** Keep the present field.
+- **On 98 and 101 much of the error lies far below the note.** At pp it is more than half. It shrinks the louder
+  the strike, as background noise would.
+
 ## Proposed next experiment
 
-Fit the acoustic field again with the new strings of the top keys. The present one was fitted with
-strings that had hardly been searched there.
+Measure the background of the original recordings. If it causes much of the treble error, no change to
+the model can remove it, and the distance rewards the wrong things.
 
-1. Take the arm two of the [treble study](string-search.md) on 88, 93, 98 and 101 and the existing fits from
-   60 to 84.
-2. First test cheaply what a field can gain at all. Keep strings and hammers fixed and give each top key
-   gains of its own for the same resonances, using heard strikes only. Stop if the mean
-   distance on 93, 98 and 101 falls by less than 0.03.
-3. Otherwise refit the shared field as in the [last field study](field-refit.md), in turn with strings and
-   hammers. The control gets the same rounds with the present field.
-4. Hear pp and one of mf and ff. Score the omitted strike once, in three streams.
-5. Fix the rule first, this time with a minimum gain. On omitted strikes of 93, 98 and 101 the new field
-   must be closer in every stream and by at least 0.02 on average. The mean over 60 to 88 must not
-   get worse by more than 0.005, and no more fits may fail the level and velocity checks.
-6. Never fit against an omitted strike, and use new checkpoint names. The older `Fit` tests
-   overwrite their own checkpoints.
+1. Use the original recordings of the 24 development keys only. Never open those of the reserved keys.
+2. Measure the spectrum of the background before the strike and long after the note has faded, with the
+   windows of the distance and on the same scale. Check that both agree.
+3. Compare its level in the low band with the recorded strikes at pp, mf and ff. Noise has the same
+   absolute level at every dynamic. The knock of the action would fade and grow with the strike.
+4. Add this background to the model's strikes and compute the distance again, without fitting
+   anything. Fix the rule first: the background matters if the later low part on 98 and 101 at pp falls by at least half.
+5. If it passes, fix a distance that allows for the background before any new fit, and always report the old one
+   next to it. A different measure must never replace an earlier verdict.
+6. If it fails, the low sound belongs to the strike. Then test a knock of the action.
 
-Another open question is why omitted ff strikes from 60 to 84 are so much further away than heard ones.
+This needs no long fits. Two other questions are open: why the fundamental of 93 fades faster the
+louder it is struck, and why omitted ff strikes from 60 to 84 are so much further away than heard ones.
 Most of that lies above the fundamental, after the attack.

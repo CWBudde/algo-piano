@@ -279,6 +279,10 @@ faster the louder it is struck.
 From 60 to 84 the [second direction](middle-direction.md) passes its rule as well, but omitted strikes improve
 only from 0.267 to 0.263. It is worth its five extra numbers from 88 up, not below.
 
+The better strings of the top keys leave [nothing for a new acoustic field](top-field.md) to gain. Even gains
+that serve a single key lower the heard distance by only 0.009. On 98 and 101 much of the remaining
+error lies far below the note and shrinks with the strike, which may be background noise.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

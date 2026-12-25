@@ -250,8 +250,12 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Test the second direction on the nine keys from 60 to 84](docs/experiments/middle-direction.md).
       It passed the preset rule, but omitted strikes improve only from 0.267
       to 0.263 and C6 gets worse. Use it from 88 up only.
-- [ ] Fit the acoustic field again with the new strings of the top keys. See
-      the [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Bound what a new acoustic field could gain with the new strings of the top keys](docs/experiments/top-field.md).
+      Own gains per key lower the heard distance by only 0.009, and the
+      preset limit asked for 0.03. Do not refit the field.
+- [ ] Measure the background of the original recordings and how much of the
+      treble error it explains. See the
+      [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find out why omitted ff strikes from 60 to 84 are much further away than
       heard ones, mostly above the fundamental after the attack.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.

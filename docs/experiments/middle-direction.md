@@ -68,8 +68,8 @@ choice was made after the result. Playback is unchanged.
 
 ## Next
 
-Fit the acoustic field again with the new strings of the top keys. The
-[handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+The next step was to fit the acoustic field again with the new strings of the top keys. A
+[quick bound](top-field.md) showed that it has almost nothing to gain.
 
 ## Method and limits
 
