@@ -298,6 +298,9 @@ worse from 60 up. As many frequencies below 720 Hz do not help.
 [Refitting strings and hammers](knock-refit.md) of the top keys with this knock does not help further. Heard strikes improve from
 0.412 to 0.404, but omitted ones rise from 0.442 to 0.449.
 
+From 60 to 84 the model sounds too dull at ff if a fit has heard only pp and mf. That is [no limit of the model](three-dynamics.md). One setting per
+key that hears all three dynamics closes the whole gap, at a cost of 0.005. Two strikes are not enough to find it.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

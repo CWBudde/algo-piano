@@ -19,8 +19,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [bound for a new field at the top](top-field.md), the
 [measurement of the background](background.md), the
 [test of a shared knock](shared-knock.md), the
-[knock up to 2 kHz](wide-knock.md) and the
-[refit with this knock](knock-refit.md) have now been run.
+[knock up to 2 kHz](wide-knock.md), the
+[refit with this knock](knock-refit.md) and the
+[fits to three dynamics](three-dynamics.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below and
 is running. Playback is unchanged.
 
@@ -58,12 +59,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-two archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-three archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -447,28 +448,34 @@ strings.
 - **The rule failed. Keep the old strings and hammers with the new knock.** They had not made up for the missing sound.
 - **More search does not help** at the top. Refits gain on what they hear and lose on what they do not.
 
+## What the fits to three dynamics showed
+
+From 60 to 84 each key was fitted to [two or all three dynamics](three-dynamics.md), and to all three with a hammer or strings of its own at ff. All
+fits also searched the strike point, hammer mass, stretch of the partials and pitch.
+
+| Mean distance | pp | mf | ff | All three |
+|---|---:|---:|---:|---:|
+| Fits to two strikes, on the ones they heard | 0.232 | 0.206 | 0.219 | 0.219 |
+| Fits to two strikes, on the omitted one | – | 0.249 | 0.287 | – |
+| Fit to all three | 0.248 | 0.203 | 0.220 | 0.223 |
+| Own hammer at ff | 0.248 | 0.200 | 0.216 | 0.221 |
+| Own strings at ff | 0.233 | 0.203 | 0.201 | 0.212 |
+
+- **The model can play all three dynamics.** Two strikes leave strings and hammer open. The dull sound at ff comes from that.
+- **The hammer law holds.** Own strings passed their rule, but they also bring nine more numbers per key.
+- **The four early numbers were not to blame.** Searching them does not bring omitted strikes closer.
+
 ## Proposed next experiment
 
-From 60 to 84 the present fits reach 0.224 on ff strikes they have heard and 0.290 on omitted ones. Most of the gap lies
-above the fundamental after the attack, where the model stays too dull. Either two strikes leave strings and hammer open,
-or no strings and hammer of the model can play all three dynamics.
+Find out whether loudness changes the strings or a second set only adds freedom. This control is running on the same nine keys. Its rule was
+fixed after the result above and before its first fit.
 
-The fits also show another possible cause. The strike point, hammer mass, stretch of the partials and pitch come from a
-first calibration that treated each pair of dynamics on its own. No later search changed them. On A5 (81) the
-hammer strikes at 0.090 of the string in one fit and at 0.139 in the other. A key has only one of each.
+1. Give mf its own strings, while pp and ff share one set. Everything else stays as in the fits with own strings at ff, including starts and
+   random numbers.
+2. Loudness changes the strings if own strings at mf gain at most half of what they gain at ff. They also have to gain less in every independent
+   fit and on at least six of nine keys. In that case pp and ff would differ the most.
+3. Only the freedom helps if own strings at mf gain at least 80% as much. Everything between leaves the question open.
+4. Own strings at pp follow in a second run and decide nothing.
 
-This test is running on 60, 62, 64, 67, 70, 73, 76, 81 and 84. Its rules were fixed before the first fit.
-
-1. Fit each key five times with the same number of trials. The fits hear pp and mf, pp and ff, all three, all three with a hammer of its own at ff, and
-   all three with strings of their own at ff. All of them also search the four early numbers and keep one value
-   for all dynamics.
-2. Two strikes left the model open if the fit to all three closes at least 70% of the gap at ff. Its mean may lie at most 0.015
-   above the strikes that the first two fits have heard.
-3. The hammer law is wrong if a hammer of its own at ff lowers the mean of the three dynamics by at least 0.0067. It has to do so in each of three
-   independent fits, on six of nine keys, and by more than strings of their own at ff. Real strings cannot change between two strikes, so they are the
-   control.
-4. The four early numbers held the prediction back if the first two fits come at least 0.01 closer to omitted strikes than the existing fits, and closer in
-   each independent fit.
-
-Only the fourth point is a prediction. One other question is open: why the fundamental of 93 fades faster the louder it is
+All of this uses strikes that were heard, so it is no prediction. One other question is open: why the fundamental of 93 fades faster the louder it is
 struck.

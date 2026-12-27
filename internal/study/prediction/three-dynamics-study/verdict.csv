@@ -1,0 +1,17 @@
+Question,Test,Value,Needed,Passes
+open,gap closed at ff,0.9958419592826834,0.7,1
+open,cost of all three,0.004682279100222231,0.015,1
+open,,,,1
+hammer,gain,0.0020602432745876476,0.006666666666666667,0
+hammer,least gain of a stream,0.0018449392488407712,0.006666666666666667,0
+hammer,keys that gain,0,6,0
+hammer,ahead of strings,-0.009141244659155556,0,0
+hammer,,,,0
+strings,gain,0.011201487933743204,0.006666666666666667,1
+strings,least gain of a stream,0.011043570015953713,0.006666666666666667,1
+strings,keys that gain,6,6,1
+strings,ahead of hammer,0.009141244659155556,0,1
+strings,,,,1
+held back,closer on omitted strikes,-0.0006032735779351595,0.01,0
+held back,least gain of a stream,-0.003361799413977795,0,0
+held back,,,,0

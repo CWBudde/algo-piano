@@ -68,7 +68,7 @@ Distance on omitted strikes. Lower is better.
 
 Strings and hammers of the top keys learn more about the strikes they hear without predicting the others better. More
 search does not help here. The same gap between heard and omitted strikes is large at ff from 60 to 84, where the model is
-more accurate and the cause easier to isolate. The [handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+more accurate and the cause easier to isolate. This [has now been tested](three-dynamics.md).
 
 ## Method and limits
 
