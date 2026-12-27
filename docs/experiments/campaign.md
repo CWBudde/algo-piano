@@ -291,6 +291,10 @@ The top keys [share one low knock](shared-knock.md). Learned from three keys, it
 error of the fourth on D7 and F7 at mf and ff. The model is nearly silent between 800 Hz and these notes, because its
 knock ends at 720 Hz.
 
+An [added knock up to 2 kHz](wide-knock.md), equally strong on every key and driven by the hammer, predicts keys and dynamics it
+has not heard. Omitted strikes improve from 0.514 to 0.481 on D7 and from 0.528 to 0.483 on F7. Nothing gets
+worse from 60 up. As many frequencies below 720 Hz do not help.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

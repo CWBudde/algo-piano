@@ -17,9 +17,10 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [new search with a second direction](string-search.md), the
 [same comparison from 60 to 84](middle-direction.md), the
 [bound for a new field at the top](top-field.md), the
-[measurement of the background](background.md) and the
-[test of a shared knock](shared-knock.md) have now been run.
-Only the new search and the second direction clearly improved the prediction, on 88 to 101. The next experiment is proposed below and
+[measurement of the background](background.md), the
+[test of a shared knock](shared-knock.md) and the
+[knock up to 2 kHz](wide-knock.md) have now been run.
+Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is proposed below and
 has not been run. Playback is unchanged.
 
 ## Move to another computer
@@ -56,12 +57,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background shared-knock; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-one archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -415,21 +416,36 @@ A pattern of the late low sound was fitted to three of 88, 93, 98 and 101 and sc
   recordings are 15 to 40 dB louder above them.
 - **The gain is worth more than a new soundboard.** The whole distance falls by 0.04 to 0.09 instead of 0.009.
 
+## What the wider knock showed
+
+One [added knock up to 2 kHz](wide-knock.md), driven by the hammer and equally strong on every key, was learned without the key it
+predicts.
+
+| Distance on omitted strikes | 88 | 93 | 98 | 101 |
+|---|---:|---:|---:|---:|
+| Present model | 0.178 | 0.634 | 0.514 | 0.528 |
+| Same number of frequencies up to 720 Hz | 0.179 | 0.636 | 0.517 | 0.526 |
+| Up to 2 kHz | 0.178 | 0.625 | 0.481 | 0.483 |
+
+- **The rule passed,** on 98 only narrowly. From 60 to 84 nothing changes.
+- **The level is about right now, the pattern only partly.** 98 at ff gains little, and the new knock is 4 to 11 dB
+  too loud there.
+- **Most of the remaining error lies around the note after the attack.** On omitted strikes that is 0.27 on 98,
+  0.35 on 101 and 0.56 on 93.
+
 ## Proposed next experiment
 
-Extend the knock of the model up to the top notes and test whether it predicts keys it has not heard.
+Refit strings and hammers of 88, 93, 98 and 101 with the new knock in place. They were fitted without it and may
+have made up for the missing sound.
 
-1. Keep strings, hammers and soundboard as they are. Replace only the 16 frequencies driven by the hammer
-   with a denser set from 160 Hz to about 2 kHz, each with a short and a long decay. Choose their number on
-   heard strikes.
-2. Learn the strengths from the heard strikes of three of 88, 93, 98 and 101. Predict the omitted strike of
-   the fourth, in all four combinations. No level may be set per key or dynamic this time.
-3. Fix the rule first. The whole distance on omitted strikes has to fall by at least 0.03 on 98 and on 101, and
-   no other key may get worse by more than 0.005. Include 60 to 84, which use the same knock.
-4. As a control, use as many frequencies but only up to 720 Hz. It shows whether the new range helps or
-   just the number.
-5. Only if it holds, refit hammers and strings together with the new knock.
+1. Keep the soundboard. For each key use the knock that has not heard this key, and leave it unchanged.
+2. Continue the [string search](string-search.md) from its stored chains, once with the new knock and once without it, with
+   the same number of steps. The second is the control, because a longer search alone may help.
+3. Fix the rule first. On omitted strikes the refit with the new knock has to be at least 0.02 closer, as a mean of the four
+   keys, than the new knock with the old strings. It also has to gain more than the control gains from its longer search.
+4. No key may get worse by more than 0.005 against the new knock with the old strings.
+5. Only if it holds, consider the new knock for playback.
 
-Only strengths are fitted at first, so no long fits are needed before the last step. Two other questions are
+This needs long fits. The original search took just under six hours on 80 threads. Two other questions are
 open: why the fundamental of 93 fades faster the louder it is struck, and why omitted ff strikes from 60 to 84
 are so much further away than heard ones. Most of that lies above the fundamental, after the attack.

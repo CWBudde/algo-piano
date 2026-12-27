@@ -99,7 +99,7 @@ Added after both verdicts. Level in thirds of an octave from 128 to 300 ms, mode
 ## Next
 
 Give the knock of the model frequencies up to the note and learn their strengths from some of the top
-keys. The [handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+keys. This [has now been done](wide-knock.md) and passed its rule.
 
 ## Method and limits
 

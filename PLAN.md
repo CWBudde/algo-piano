@@ -261,7 +261,11 @@ below records an investigation, even when its hypothesis failed.
       It passed the preset rules and removes 59 to 86% of the late low error
       on 98 and 101 at mf and ff. The knock of the model ends at 720 Hz and
       lacks most of it.
-- [ ] Extend the knock of the model up to the top notes. See the
+- [x] [Extend the knock of the model up to the top notes](docs/experiments/wide-knock.md).
+      It passed the preset rule. Omitted strikes of 98 and 101 fall from 0.514
+      and 0.528 to 0.481 and 0.483, and no other key gets worse. 98 passes only
+      narrowly.
+- [ ] Refit strings and hammers of the top keys with the new knock. See the
       [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find out why omitted ff strikes from 60 to 84 are much further away than
       heard ones, mostly above the fundamental after the attack.
