@@ -90,8 +90,8 @@ Added after the verdict.
 
 ## Next
 
-Refit strings and hammers of the top keys with the new knock in place. They were fitted without it and may have made up for the missing sound. The
-[handoff](c6-handoff.md#proposed-next-experiment) has the plan.
+Refit strings and hammers of the top keys with the new knock in place. They were fitted without it and may have made up for the missing sound.
+This [has now been done](knock-refit.md) and did not help.
 
 ## Method and limits
 

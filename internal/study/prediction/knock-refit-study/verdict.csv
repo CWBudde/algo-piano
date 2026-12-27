@@ -1,0 +1,6 @@
+Test,Value,Needed,Passes
+refit with the knock,-0.007353851862019145,0.02,0
+ahead of the longer search,-0.00679299699850705,0,0
+largest rise on a key,0.014419304675226674,0.005,0
+failed fits,0,0,1
+refit,,,0

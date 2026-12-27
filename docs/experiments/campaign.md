@@ -295,6 +295,9 @@ An [added knock up to 2 kHz](wide-knock.md), equally strong on every key and dri
 has not heard. Omitted strikes improve from 0.514 to 0.481 on D7 and from 0.528 to 0.483 on F7. Nothing gets
 worse from 60 up. As many frequencies below 720 Hz do not help.
 
+[Refitting strings and hammers](knock-refit.md) of the top keys with this knock does not help further. Heard strikes improve from
+0.412 to 0.404, but omitted ones rise from 0.442 to 0.449.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

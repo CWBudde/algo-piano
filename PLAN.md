@@ -265,10 +265,12 @@ below records an investigation, even when its hypothesis failed.
       It passed the preset rule. Omitted strikes of 98 and 101 fall from 0.514
       and 0.528 to 0.481 and 0.483, and no other key gets worse. 98 passes only
       narrowly.
-- [ ] Refit strings and hammers of the top keys with the new knock. See the
-      [proposal](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Refit strings and hammers of the top keys with the new knock](docs/experiments/knock-refit.md).
+      It failed the preset rule. Heard strikes improve from 0.412 to 0.404, but
+      omitted ones rise from 0.442 to 0.449. Keep the old strings and hammers.
 - [ ] Find out why omitted ff strikes from 60 to 84 are much further away than
-      heard ones, mostly above the fundamental after the attack.
+      heard ones, mostly above the fundamental after the attack. The
+      [test of three dynamics](docs/experiments/c6-handoff.md#proposed-next-experiment) is running.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental

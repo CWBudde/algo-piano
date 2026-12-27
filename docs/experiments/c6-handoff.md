@@ -1,6 +1,6 @@
 # Steinway B physical model · C6 handoff
 
-**25 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
+**27 December 2026.** Start from the [joint hammer and string fit](c6-joint.md).
 The [velocity sweep](c6-excitation.md) explains why the subsequent
 [two-partial fit](c6-dual.md) remains an experiment. The
 [constrained calibration](c6-contrast.md), the
@@ -18,10 +18,11 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [same comparison from 60 to 84](middle-direction.md), the
 [bound for a new field at the top](top-field.md), the
 [measurement of the background](background.md), the
-[test of a shared knock](shared-knock.md) and the
-[knock up to 2 kHz](wide-knock.md) have now been run.
-Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is proposed below and
-has not been run. Playback is unchanged.
+[test of a shared knock](shared-knock.md), the
+[knock up to 2 kHz](wide-knock.md) and the
+[refit with this knock](knock-refit.md) have now been run.
+Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below and
+is running. Playback is unchanged.
 
 ## Move to another computer
 
@@ -57,12 +58,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-one archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-two archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -433,19 +434,41 @@ predicts.
 - **Most of the remaining error lies around the note after the attack.** On omitted strikes that is 0.27 on 98,
   0.35 on 101 and 0.56 on 93.
 
+## What the refit with the wider knock showed
+
+Strings and hammers of 88 to 101 were [searched on with the new knock in place](knock-refit.md), and once more from random
+strings.
+
+| Mean distance | Old strings, no knock | Old strings, new knock | Refit, new knock |
+|---|---:|---:|---:|
+| Omitted strikes | 0.463 | 0.442 | 0.449 |
+| Heard strikes | 0.444 | 0.412 | 0.404 |
+
+- **The rule failed. Keep the old strings and hammers with the new knock.** They had not made up for the missing sound.
+- **More search does not help** at the top. Refits gain on what they hear and lose on what they do not.
+
 ## Proposed next experiment
 
-Refit strings and hammers of 88, 93, 98 and 101 with the new knock in place. They were fitted without it and may
-have made up for the missing sound.
+From 60 to 84 the present fits reach 0.224 on ff strikes they have heard and 0.290 on omitted ones. Most of the gap lies
+above the fundamental after the attack, where the model stays too dull. Either two strikes leave strings and hammer open,
+or no strings and hammer of the model can play all three dynamics.
 
-1. Keep the soundboard. For each key use the knock that has not heard this key, and leave it unchanged.
-2. Continue the [string search](string-search.md) from its stored chains, once with the new knock and once without it, with
-   the same number of steps. The second is the control, because a longer search alone may help.
-3. Fix the rule first. On omitted strikes the refit with the new knock has to be at least 0.02 closer, as a mean of the four
-   keys, than the new knock with the old strings. It also has to gain more than the control gains from its longer search.
-4. No key may get worse by more than 0.005 against the new knock with the old strings.
-5. Only if it holds, consider the new knock for playback.
+The fits also show another possible cause. The strike point, hammer mass, stretch of the partials and pitch come from a
+first calibration that treated each pair of dynamics on its own. No later search changed them. On A5 (81) the
+hammer strikes at 0.090 of the string in one fit and at 0.139 in the other. A key has only one of each.
 
-This needs long fits. The original search took just under six hours on 80 threads. Two other questions are
-open: why the fundamental of 93 fades faster the louder it is struck, and why omitted ff strikes from 60 to 84
-are so much further away than heard ones. Most of that lies above the fundamental, after the attack.
+This test is running on 60, 62, 64, 67, 70, 73, 76, 81 and 84. Its rules were fixed before the first fit.
+
+1. Fit each key five times with the same number of trials. The fits hear pp and mf, pp and ff, all three, all three with a hammer of its own at ff, and
+   all three with strings of their own at ff. All of them also search the four early numbers and keep one value
+   for all dynamics.
+2. Two strikes left the model open if the fit to all three closes at least 70% of the gap at ff. Its mean may lie at most 0.015
+   above the strikes that the first two fits have heard.
+3. The hammer law is wrong if a hammer of its own at ff lowers the mean of the three dynamics by at least 0.0067. It has to do so in each of three
+   independent fits, on six of nine keys, and by more than strings of their own at ff. Real strings cannot change between two strikes, so they are the
+   control.
+4. The four early numbers held the prediction back if the first two fits come at least 0.01 closer to omitted strikes than the existing fits, and closer in
+   each independent fit.
+
+Only the fourth point is a prediction. One other question is open: why the fundamental of 93 fades faster the louder it is
+struck.

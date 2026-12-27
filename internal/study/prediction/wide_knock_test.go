@@ -139,33 +139,43 @@ func wideStrikes(in lawInput, d multiInput, held, stream int, omitted bool) []wi
 			c = &state.Chains[omitBest(state.Chains)[0]]
 			f.check(c)
 		}
-		p := c.Keys[0]
-		k := p.X.K
-		i := keyIndices(in.s, k.Key)[slices.Index(grandGrid, held)]
-		bank := in.s.Bodies[i]
+		strikes := f.strikes(in, d, c, omitted)
+		copy(out[3*n:], strikes)
 		var heard float64
-		for l, v := range grandGrid {
-			if v == held && !omitted {
-				continue
-			}
-			panel, m := feltPanel(in.s, in.s.Keys[i], p.X)
-			h, z, a := p.Loss.Impact(p.X.S, panel.keys, m, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass, false)
-			if f.arm == "two" {
-				h, z, a = p.Second.Impact(p.Loss, p.X.S, panel.keys, m, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass)
-			}
-			kit.Assert(a.MaxResidual < 1e-10 && a.Work > 0 && a.FeltLoss >= 0 && a.FeltStored == 0 && slices.Min(h) >= 0, "wide energy")
-			bank.Impact.apply(k, v, h, z)
-			b := bridgeBody{Poles: bank.Poles, Gains: f.board.gains(f.board.old, k.Key)}
-			t := d.Targets[k.Key][l]
-			s := wideStrike{k, v, b.mix(k, z, h), h, view{t.Mono, t.Power}}
-			if v != held {
+		for _, s := range strikes {
+			if s.base != nil && s.v != held {
 				part := s.parts(s.base)
 				heard += kit.Sum(part[:]) / 2
 			}
-			out[3*n+l] = s
 		}
 		kit.Assert(math.Abs(heard-c.objective()) < 1e-6, "wide objective")
 	})
+	return out
+}
+
+// strikes solves the three commands of a chain directly, without an added
+// knock. An omitted one is left empty unless asked for.
+func (f *secondFit) strikes(in lawInput, d multiInput, c *lawChain, omitted bool) []wideStrike {
+	p, held := c.Keys[0], f.run.Held
+	k := p.X.K
+	i := keyIndices(in.s, k.Key)[slices.Index(grandGrid, held)]
+	bank := in.s.Bodies[i]
+	out := make([]wideStrike, len(grandGrid))
+	for l, v := range grandGrid {
+		if v == held && !omitted {
+			continue
+		}
+		panel, m := feltPanel(in.s, in.s.Keys[i], p.X)
+		h, z, a := p.Loss.Impact(p.X.S, panel.keys, m, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass, false)
+		if f.arm == "two" {
+			h, z, a = p.Second.Impact(p.Loss, p.X.S, panel.keys, m, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass)
+		}
+		kit.Assert(a.MaxResidual < 1e-10 && a.Work > 0 && a.FeltLoss >= 0 && a.FeltStored == 0 && slices.Min(h) >= 0, "wide energy")
+		bank.Impact.apply(k, v, h, z)
+		b := bridgeBody{Poles: bank.Poles, Gains: f.board.gains(f.board.old, k.Key)}
+		t := d.Targets[k.Key][l]
+		out[l] = wideStrike{k, v, b.mix(k, z, h), h, view{t.Mono, t.Power}}
+	}
 	return out
 }
 
