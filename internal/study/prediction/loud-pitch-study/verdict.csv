@@ -1,0 +1,8 @@
+Test,Value,Needed,Passes
+keys that start sharp at ff,10,13,0
+median glide at mf,0.054374200000000004,,1
+median glide at ff,0.127795,,
+glide left over the predicted one,0.4305097115829227,0.25,1
+median glide left on nine keys,0.6543663666666667,,
+median predicted glide,1.5199805,,
+loudness raises the tension,,,0

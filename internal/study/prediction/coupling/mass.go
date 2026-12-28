@@ -19,10 +19,28 @@ func ScaleMass(key int) float64 {
 		hz := 440 * math.Exp2(float64(key-69)/12)
 		return .012 * math.Pow(260/hz, .65)
 	}
+	diameter, length := scaleWire(key)
+	return 3 * 7850 * math.Pi * diameter * diameter * length / 4
+}
+
+// ScaleStretch is the relative rise in pitch of one plain wire per joule of
+// its vibration. The vibration lengthens the wire and so raises the tension.
+// With the energy E, wire mass m, length L and pitch f, and with Young's
+// modulus Y and density r of steel, the mean rise is Y E / (64 r m L^4 f^4).
+// It ignores that the wire goes on behind the bridge, so it is rather high.
+func ScaleStretch(key int, hz float64) float64 {
+	if key < 41 {
+		panic("wound string")
+	}
+	_, length := scaleWire(key)
+	return 2.05e11 / (64 * 7850 * ScaleMass(key) / 3 * math.Pow(length*hz, 4))
+}
+
+// scaleWire returns the diameter and speaking length of a plain wire in m.
+func scaleWire(key int) (diameter, length float64) {
 	// Last MIDI number and American music wire diameter in thousandths
 	// of an inch. All plain keys are trichords in this scale.
 	scale := [...][2]int{{42, 45}, {47, 43}, {55, 41}, {67, 39}, {72, 38}, {78, 37}, {84, 36}, {90, 35}, {94, 34}, {98, 33}, {102, 32}, {108, 31}}
-	var diameter float64
 	for _, g := range scale {
 		if key <= g[0] {
 			diameter = .0000254 * float64(g[1])
@@ -36,8 +54,7 @@ func ScaleMass(key int) float64 {
 		p := points[i]
 		if key <= q[0] {
 			row := float64(p[1]) + float64((key-p[0])*(q[1]-p[1]))/float64(q[0]-p[0])
-			length := (412 - row) * .00524
-			return 3 * 7850 * math.Pi * diameter * diameter * length / 4
+			return diameter, (412 - row) * .00524
 		}
 	}
 	panic("missing scale point")

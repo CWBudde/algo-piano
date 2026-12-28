@@ -303,6 +303,8 @@ key that hears all three dynamics closes the whole gap, at a cost of 0.005. Two 
 
 Strings [seem to act differently with loudness](own-strings.md), but the rule holds only narrowly. A second set of strings helps more at pp and ff than
 at mf, and most at pp. A tighter string at ff cannot be the whole reason.
+[Loud notes do not start sharp together](loud-pitch.md) as higher tension predicts. Some start flat, and the partials of a note
+disagree. The mixture of the three wires seems to change with loudness.
 
 ## First campaign
 

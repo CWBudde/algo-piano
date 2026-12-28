@@ -63,6 +63,7 @@ recording scores and runtime measurements answer different questions.
 · [Do refitted strings and hammers improve with the new knock?](knock-refit.md)
 · [Can one key setting play soft, medium and loud?](three-dynamics.md)
 · [Does loudness change the strings?](own-strings.md)
+· [Do loud notes start sharp?](loud-pitch.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

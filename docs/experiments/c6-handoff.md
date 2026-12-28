@@ -21,8 +21,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [test of a shared knock](shared-knock.md), the
 [knock up to 2 kHz](wide-knock.md), the
 [refit with this knock](knock-refit.md), the
-[fits to three dynamics](three-dynamics.md) and the
-[control with own strings at other dynamics](own-strings.md) have now been run.
+[fits to three dynamics](three-dynamics.md), the
+[control with own strings at other dynamics](own-strings.md) and the
+[measurement of the pitch of loud notes](loud-pitch.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -59,12 +60,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-four archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-five archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -479,19 +480,26 @@ As a control [mf got its own strings](own-strings.md) instead of ff, then pp.
 - **At pp the strings differ the most.** Tension grows with loudness, so it cannot be the whole reason.
 - **Do not add second strings to the model.** They describe the change but do not explain it.
 
+## What the pitch of loud notes showed
+
+A string that vibrates widely is tighter, so a loud note should start sharp. We [measured this](loud-pitch.md) on 18 keys without any fit.
+
+- **The rule failed.** Only 10 of 18 keys start sharp at ff, and 13 were needed. Tension cannot make a note start flat.
+- **The partials of a note disagree,** so the wires do not get tighter together. Their mixture seems to change with loudness.
+- **The model lacks this.** Between pp and ff its fundamental glides by less than 0.1 cents, in the recordings often by one or two.
+
 ## Proposed next experiment
 
-Look for the pitch of loud notes in the recordings. A string that vibrates widely is longer and so tighter. A loud note should start sharp and
-settle as it fades. The model leaves this out. No fit is needed.
+Test whether uneven hammer contact predicts this change. If the three wires are not level, a soft hammer reaches them in other proportions than a loud
+one. The existing fits of all keys have wire heights of their own. The glide was never used to fit
+them. No new fit is needed. One doubt is known in advance: many of these heights lie at their limit of 0.15 mm, and two fits of one key often disagree.
 
-1. Compare the fundamental of ff and pp in time on all 18 plain development keys. The glide is how much sharper ff is than pp in the first 0.2 seconds,
-   less the same between half a second and one second. A constant difference in tuning cancels, and so do beats that are the same at both dynamics.
-2. Predict the glide on the nine keys from 60 to 84. Use the energy of the strings in the fits to all three dynamics, their measures and steel,
-   with nothing fitted. The same fits show the glide that strings of fixed tension produce.
-3. Loudness raises the tension as predicted if the glide at ff is positive on at least 13 of 18 keys, the median glide of mf lies between zero and
-   that of ff, and on the nine keys the median glide at ff, less that of fixed strings, is 0.25 to 2 times the predicted one.
+1. Take the existing fits of the 18 plain keys. For mf use the fit that has not heard mf, for ff the one that has not heard ff.
+2. Compute the glide of partials 1 to 3 against pp and compare it with the recordings. Do the same with level wires as a control, where C6 also gets an even hammer face.
+3. Uneven contact predicts the change if the rank correlation over keys and partials beats 95% of random assignments of the keys, at mf and at
+   ff, and is higher than that of the control at both.
 
-If this holds, add the tension to the string model. If not, look at how evenly soft and loud hammers touch the three wires. The rule was fixed
-before the first measurement.
+If this holds, fit wire heights to all three dynamics again, with the glide as an additional goal. If not, the heights of the existing fits
+are not those of the piano. The rule was fixed before the first measurement.
 
 One other question is open: why the fundamental of 93 fades faster the louder it is struck.

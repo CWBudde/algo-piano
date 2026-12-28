@@ -275,8 +275,11 @@ below records an investigation, even when its hypothesis failed.
       Own strings at mf gain 46% of what they gain at ff. The limit was 50%, so
       the rule for a change with loudness holds narrowly. But pp stands out
       more than ff, which a tighter string at ff cannot explain.
-- [ ] Measure whether loud notes start sharp and settle, as the tension of their
-      strings predicts. The [rule](docs/experiments/c6-handoff.md#proposed-next-experiment) is fixed.
+- [x] [Measure whether loud notes start sharp and settle, as the tension of their strings predicts](docs/experiments/loud-pitch.md).
+      They do so on only 10 of 18 keys, and the partials of a note disagree.
+      The mixture of the wires seems to change with loudness, not their tension.
+- [ ] Test whether uneven hammer contact predicts this change. The
+      [rule](docs/experiments/c6-handoff.md#proposed-next-experiment) is fixed.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental

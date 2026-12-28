@@ -6,8 +6,8 @@ simply describes more of any three recordings. As a control we gave mf its own s
 
 **Decision.** *The rule for "loudness changes the strings" holds, but narrowly.* Own strings at mf gain 46% of what they gain at ff. The
 limit was 50%. But pp stands out more than ff, so a tighter string at ff cannot be the whole
-reason. We do not add second strings to the model. The next step looks for the
-[change in pitch](c6-handoff.md#proposed-next-experiment) that a tighter string must show. Playback is unchanged.
+reason. We do not add second strings to the model. A later study did not find the
+[change in pitch](loud-pitch.md) that a tighter string must show. Playback is unchanged.
 
 [Verdict](../../internal/study/prediction/own-strings-study/verdict.csv) ·
 [Result per key](../../internal/study/prediction/own-strings-study/result.csv) ·
