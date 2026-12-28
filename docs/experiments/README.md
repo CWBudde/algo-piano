@@ -64,6 +64,7 @@ recording scores and runtime measurements answer different questions.
 · [Can one key setting play soft, medium and loud?](three-dynamics.md)
 · [Does loudness change the strings?](own-strings.md)
 · [Do loud notes start sharp?](loud-pitch.md)
+· [Does uneven hammer contact change the mixture of the wires?](uneven.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

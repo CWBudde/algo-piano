@@ -22,8 +22,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [knock up to 2 kHz](wide-knock.md), the
 [refit with this knock](knock-refit.md), the
 [fits to three dynamics](three-dynamics.md), the
-[control with own strings at other dynamics](own-strings.md) and the
-[measurement of the pitch of loud notes](loud-pitch.md) have now been run.
+[control with own strings at other dynamics](own-strings.md), the
+[measurement of the pitch of loud notes](loud-pitch.md) and the
+[test of uneven contact](uneven.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -60,12 +61,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-five archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-six archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -488,18 +489,27 @@ A string that vibrates widely is tighter, so a loud note should start sharp. We 
 - **The partials of a note disagree,** so the wires do not get tighter together. Their mixture seems to change with loudness.
 - **The model lacks this.** Between pp and ff its fundamental glides by less than 0.1 cents, in the recordings often by one or two.
 
+## What uneven contact showed
+
+The wire heights of the existing fits [do not predict](uneven.md) how the partials glide. They beat 83% of random assignments at mf and 8% at ff.
+95% were needed.
+
+- **Keep level wires.** The fitted heights look like spare freedom.
+- **The cause of the change with loudness stays open,** but its effect is limited. We return to the goal of the campaign.
+
 ## Proposed next experiment
 
-Test whether uneven hammer contact predicts this change. If the three wires are not level, a soft hammer reaches them in other proportions than a loud
-one. The existing fits of all keys have wire heights of their own. The glide was never used to fit
-them. No new fit is needed. One doubt is known in advance: many of these heights lie at their limit of 0.15 mm, and two fits of one key often disagree.
+Give every plain development key one setting for all three dynamics. The nine keys from 60 to 84 have one, with a mean distance of 0.223 on strikes that they
+heard. Fit the other nine, 43 to 57 and 88 to 101, in the same way.
 
-1. Take the existing fits of the 18 plain keys. For mf use the fit that has not heard mf, for ff the one that has not heard ff.
-2. Compute the glide of partials 1 to 3 against pp and compare it with the recordings. Do the same with level wires as a control, where C6 also gets an even hammer face.
-3. Uneven contact predicts the change if the rank correlation over keys and partials beats 95% of random assignments of the keys, at mf and at
-   ff, and is higher than that of the control at both.
+1. Use the fits to all three dynamics, without second hammers or strings. Start from the existing fits and from random strings. Use the new knock on 98 and 101
+   and the second direction where they passed.
+2. One setting is enough for a key if its mean distance over the three dynamics is at most 0.015 above that of fits that heard only two of them, on the
+   strikes that those heard.
+3. Report the mean over all 18 keys and which part of the distance is left on each. The campaign aims at 0.25 on strikes that were not heard. If even
+   heard ones stay above it, the model has to change first.
 
-If this holds, fit wire heights to all three dynamics again, with the glide as an additional goal. If not, the heights of the existing fits
-are not those of the piano. The rule was fixed before the first measurement.
+This is no prediction. Afterwards test whether a key between two fitted ones can take its strings and hammer from them, because playback needs all 88 keys. The
+rule needs to be fixed in the code before the first fit. 54 fits need about 200 hours on one processor core.
 
 One other question is open: why the fundamental of 93 fades faster the louder it is struck.

@@ -6,8 +6,8 @@ fades. The model leaves this out. We looked for it in the recordings, without fi
 
 **Decision.** *The rule failed. Do not add this tension to the model.* Only 10 of 18 keys start sharp at ff, others start flat, and the
 partials of a note do not move together. But the fundamental does act differently with loudness, far more than
-in the model. This points to a different mixture of the three wires, not to tighter ones. Next we test whether
-[uneven hammer contact](c6-handoff.md#proposed-next-experiment) explains it. Playback is unchanged.
+in the model. This points to a different mixture of the three wires, not to tighter ones. The fitted wire heights
+[do not predict it](uneven.md). Playback is unchanged.
 
 [Verdict](../../internal/study/prediction/loud-pitch-study/verdict.csv) ·
 [Result per key](../../internal/study/prediction/loud-pitch-study/result.csv) ·

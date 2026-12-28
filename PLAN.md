@@ -278,8 +278,11 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Measure whether loud notes start sharp and settle, as the tension of their strings predicts](docs/experiments/loud-pitch.md).
       They do so on only 10 of 18 keys, and the partials of a note disagree.
       The mixture of the wires seems to change with loudness, not their tension.
-- [ ] Test whether uneven hammer contact predicts this change. The
-      [rule](docs/experiments/c6-handoff.md#proposed-next-experiment) is fixed.
+- [x] [Test whether uneven hammer contact predicts this change](docs/experiments/uneven.md).
+      The wire heights of the existing fits do not. They beat 83% of random
+      assignments at mf and 8% at ff, and 95% were needed.
+- [ ] [Fit the plain keys outside 60 to 84 to all three dynamics](docs/experiments/c6-handoff.md#proposed-next-experiment),
+      so that each has one setting for playback.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental

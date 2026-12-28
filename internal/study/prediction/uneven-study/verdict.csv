@@ -1,0 +1,7 @@
+Test,Value,Needed,Passes
+random assignments beaten at mf,0.8349999999999244,0.95,0
+lead over level wires at mf,0.2521821993520107,0,1
+random assignments beaten at ff,0.08290000000000135,0.95,0
+lead over level wires at ff,-0.17869258623975606,0,0
+uneven contact predicts the change,,,0
+fits with a height at its limit,22,,

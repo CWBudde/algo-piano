@@ -305,6 +305,7 @@ Strings [seem to act differently with loudness](own-strings.md), but the rule ho
 at mf, and most at pp. A tighter string at ff cannot be the whole reason.
 [Loud notes do not start sharp together](loud-pitch.md) as higher tension predicts. Some start flat, and the partials of a note
 disagree. The mixture of the three wires seems to change with loudness.
+The wire heights of the existing fits [do not predict this](uneven.md).
 
 ## First campaign
 
