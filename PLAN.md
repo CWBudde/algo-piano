@@ -271,8 +271,12 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Find out why omitted ff strikes from 60 to 84 are much further away than heard ones](docs/experiments/three-dynamics.md).
       Two strikes leave strings and hammer open. A fit to pp, mf and ff closes
       the whole gap at ff at a cost of 0.005. The hammer law holds.
-- [ ] Find out whether loudness changes the strings or a second set only adds
-      freedom. The [control](docs/experiments/c6-handoff.md#proposed-next-experiment) is running.
+- [x] [Find out whether loudness changes the strings or a second set only adds freedom](docs/experiments/own-strings.md).
+      Own strings at mf gain 46% of what they gain at ff. The limit was 50%, so
+      the rule for a change with loudness holds narrowly. But pp stands out
+      more than ff, which a tighter string at ff cannot explain.
+- [ ] Measure whether loud notes start sharp and settle, as the tension of their
+      strings predicts. The [rule](docs/experiments/c6-handoff.md#proposed-next-experiment) is fixed.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental

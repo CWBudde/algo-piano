@@ -58,6 +58,7 @@ var Steps = map[string]func([]string){
 	"wide-knock-report":       archive(wideKnock, ""),
 	"knock-refit-report":      archive(knockRefit, ""),
 	"three-dynamics-report":   archive(threeDynamics, ""),
+	"own-strings-report":      archive(ownStrings, ""),
 }
 
 var keys = []int{25, 28, 31, 33, 39, 40, 43, 46, 50, 53, 57, 60, 62, 64, 67, 70, 73, 76, 81, 84, 88, 93, 98, 101}

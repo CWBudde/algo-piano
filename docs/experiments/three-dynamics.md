@@ -6,7 +6,7 @@ the model plays all three dynamics.
 
 **Decision.** *Two strikes are not enough. The model can play all three dynamics.* A fit to all three closes the whole gap at ff and is only
 0.005 worse than fits to two of them. A hammer of its own at ff hardly helps. Strings of their own at ff help more and pass
-their rule, but this may only be extra freedom. A [control](c6-handoff.md#proposed-next-experiment) is running. Playback is unchanged.
+their rule. A later [control](own-strings.md) shows that only part of this is extra freedom. Playback is unchanged.
 
 [Verdict](../../internal/study/prediction/three-dynamics-study/verdict.csv) ·
 [Result per key](../../internal/study/prediction/three-dynamics-study/result.csv) ·
@@ -76,9 +76,7 @@ key the gap closes by 86% at a cost of 0.006. Both limits still hold.
 
 ## Next
 
-Give mf its own strings instead of ff, and pp in a second run. If loudness changes the strings, own strings at mf should help much less, because
-pp and ff then still have to share one set. If only the freedom helps, they should help about as much. The
-[handoff](c6-handoff.md#proposed-next-experiment) has the rule.
+The [control](own-strings.md) gave mf its own strings instead of ff, and pp in a second run. At mf they gain 46% as much as at ff.
 
 For playback, a setting should be fitted to all three dynamics of a key. The keys between them are still open.
 

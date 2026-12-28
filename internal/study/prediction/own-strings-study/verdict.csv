@@ -1,0 +1,9 @@
+Test,Value,Needed,Passes
+share of the gain at ff,0.45621158764656333,0.5,1
+fits with less gain,3,3,1
+keys with less gain,8,6,1
+loudness changes the strings,,,1
+only the freedom helps,0.45621158764656333,0.8,0
+highest share without one key,0.5054958112959668,,
+complete streams of soft,1,,
+failed fits of middle,0,,

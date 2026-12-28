@@ -301,6 +301,9 @@ worse from 60 up. As many frequencies below 720 Hz do not help.
 From 60 to 84 the model sounds too dull at ff if a fit has heard only pp and mf. That is [no limit of the model](three-dynamics.md). One setting per
 key that hears all three dynamics closes the whole gap, at a cost of 0.005. Two strikes are not enough to find it.
 
+Strings [seem to act differently with loudness](own-strings.md), but the rule holds only narrowly. A second set of strings helps more at pp and ff than
+at mf, and most at pp. A tighter string at ff cannot be the whole reason.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·
