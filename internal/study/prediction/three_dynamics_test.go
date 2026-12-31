@@ -74,7 +74,10 @@ const (
 )
 
 var threeArms = []string{"mf", "ff", "all", "hammer", "strings"}
-var threeStages = []struct{ chains, rounds int }{{64, 300}, {16, 1000}, {8, 1500}}
+
+type threeStage struct{ chains, rounds int }
+
+var threeStages = []threeStage{{64, 300}, {16, 1000}, {8, 1500}}
 
 const threeDraws = 1000 // random strings per fit
 
@@ -105,6 +108,7 @@ type threeFit struct {
 	side  [3]int   // the setting of each dynamic
 	refs  [3]*view // nil for a strike the arm does not hear
 	count float64
+	outer *outerKey // only in outer_keys_test.go
 }
 
 // threeLoad prepares the fits that keep selects by their number.
@@ -164,13 +168,18 @@ func (f *threeFit) start(dir string) []threeChain {
 		for _, c := range s.Chains {
 			x := f.adopt(c, nil)
 			// Its own field has to repeat the score of the earlier study.
-			kit.Assert(held != f.run.Held || f.count == 3 || math.Abs(x.objective()-c.objective()) < 1e-6, "three start repeats")
+			kit.Assert(held != f.run.Held || f.count == 3 || f.outer != nil || math.Abs(x.objective()-c.objective()) < 1e-6, "three start repeats")
 			out = append(out, x)
 		}
 	}
+	return f.drawn(out, threeDraws)
+}
+
+// drawn adds chains with random strings.
+func (f *threeFit) drawn(out []threeChain, count int) []threeChain {
 	n := len(out)
-	out = append(out, make([]threeChain, threeDraws)...)
-	kit.Parallel(threeDraws, runtime.GOMAXPROCS(0), func(i int) { out[n+i] = f.draw(i, out[i%n]) })
+	out = append(out, make([]threeChain, count)...)
+	kit.Parallel(count, runtime.GOMAXPROCS(0), func(i int) { out[n+i] = f.draw(i, out[i%n]) })
 	return out
 }
 
@@ -178,6 +187,9 @@ func (f *threeFit) start(dir string) []threeChain {
 // field may have heard more than the arm.
 func (f *threeFit) draw(i int, from threeChain) threeChain {
 	rng := f.numbers(0, i)
+	if f.outer != nil {
+		from = f.outer.hammer(f, i, from, rng)
+	}
 	c := f.adopt(from.lawChain, rng)
 	w := f.worker(&c)
 	defer w.close()
@@ -208,6 +220,9 @@ func (f *threeFit) adopt(c lawChain, rng *rand.Rand) threeChain {
 			k.B = 1e-5 * math.Pow(1e3, rng.Float64())
 		}
 	}
+	if cents := 1200 * math.Log2(k.Hz/own.Hz); math.Abs(cents) > f.pitch() {
+		k.Hz = own.Hz * math.Exp2(math.Copysign(f.pitch(), cents)/1200) // only from the other field
+	}
 	x := threeChain{lawChain{Start: c.Start, Law: c.Law, Keys: []jointPoint{p, p}, Cost: []float64{1e4}, Violation: []float64{100}, Touch: []bool{false}}, c.Law}
 	w := f.worker(&x)
 	defer w.close()
@@ -222,6 +237,14 @@ const (
 	threeNear, threeFar = .09, .165
 	threePitch          = 5
 )
+
+// pitch is wider above 88, where the earlier search was too.
+func (f *threeFit) pitch() float64 {
+	if f.run.Key > 88 {
+		return limitsPitch
+	}
+	return threePitch
+}
 
 func threeMass(k calibration) (lo, hi float64) {
 	m := .008 * math.Pow(260/kit.PitchHz(k.Key), .15)
@@ -243,7 +266,7 @@ func (f *threeFit) frame(p jointPoint, width float64, rng *rand.Rand) jointPoint
 			k.B = kit.Clip(k.B*math.Exp(.2*d), 1e-5, .01)
 		case 3:
 			base := f.run.seed.X.K.Hz
-			k.Hz = base * math.Exp2(kit.Clip(1200*math.Log2(k.Hz/base)+1.5*d, -threePitch, threePitch)/1200)
+			k.Hz = base * math.Exp2(kit.Clip(1200*math.Log2(k.Hz/base)+1.5*d, -f.pitch(), f.pitch())/1200)
 		}
 	}
 	return p
@@ -415,6 +438,14 @@ func (f *threeFit) climb(rng *rand.Rand, rounds int, c threeChain) threeChain {
 	return c
 }
 
+// stages is the plan of the search.
+func (f *threeFit) stages() []threeStage {
+	if f.outer != nil {
+		return f.outer.stages()
+	}
+	return threeStages
+}
+
 type threeState struct {
 	Stage  int
 	Chains []threeChain
@@ -440,12 +471,17 @@ func (f *threeFit) fit(t *testing.T, dir string) {
 	if kit.Exists(path) {
 		s = limitsRead[threeState](path)
 	} else {
-		s.Chains = f.start(dir)
+		if f.outer != nil {
+			s.Chains = f.outer.start(f, dir)
+		} else {
+			s.Chains = f.start(dir)
+		}
 		best := &s.Chains[threeOrder(s.Chains)[0]]
 		t.Logf("%s %d %d %d start: %d chains, training %.5f, passes %v", f.name, f.run.Key, f.run.Held, f.run.Stream, len(s.Chains), best.objective(), omitPasses(&best.lawChain))
 	}
-	for ; s.Stage < len(threeStages); s.Stage++ {
-		p := threeStages[s.Stage]
+	stages := f.stages()
+	for ; s.Stage < len(stages); s.Stage++ {
+		p := stages[s.Stage]
 		next := make([]threeChain, p.chains)
 		order := threeOrder(s.Chains)
 		kit.Parallel(p.chains, runtime.GOMAXPROCS(0), func(j int) {
@@ -465,10 +501,10 @@ func (f *threeFit) check(c *threeChain) {
 	for i, law := range []hammerLaw{c.Law, c.Loud} {
 		p := c.Keys[i]
 		k := p.X.K
-		kit.Assert(f.run.apply(law, p.X) == p.X && p.X == omitPlain(p.X) && p.Second.Decay == 0, "three hammer")
+		kit.Assert(f.run.apply(law, p.X) == p.X && p.X == omitPlain(p.X) && (p.Second.Decay != 0) == (f.secondFit.arm == "two"), "three hammer")
 		kit.Assert(k.Key == own.Key && k.Held == own.Held && k.Low == own.Low && k.High == own.High && k.Decay == own.Decay && k.Weights == own.Weights, "three field")
 		lo, hi := threeMass(k)
-		kit.Assert(k.Position >= threeNear && k.Position <= threeFar && k.Mass >= lo && k.Mass <= hi && k.B >= 1e-5 && k.B <= .01 && math.Abs(1200*math.Log2(k.Hz/own.Hz)) < threePitch+1e-6, "three frame")
+		kit.Assert(k.Position >= threeNear && k.Position <= threeFar && k.Mass >= lo && k.Mass <= hi && k.B >= 1e-5 && k.B <= .01 && math.Abs(1200*math.Log2(k.Hz/own.Hz)) < f.pitch()+1e-6, "three frame")
 		v := f.values(&p)
 		for _, j := range f.axes() {
 			a := f.axis(j)
@@ -516,7 +552,8 @@ func TestThreeDynamicsVerify(t *testing.T) {
 // rows lists all chains of a finished fit and the strikes of the best.
 func (f *threeFit) rows(in lawInput, d multiInput) (ledger, scores string) {
 	s := limitsRead[threeState](f.path(in.dir))
-	kit.Assert(s.Stage == len(threeStages) && len(s.Chains) == threeStages[s.Stage-1].chains, "three stage")
+	stages := f.stages()
+	kit.Assert(s.Stage == len(stages) && len(s.Chains) == stages[s.Stage-1].chains, "three stage")
 	tag := fmt.Sprintf("%s,%d,%d,%d", f.name, f.run.Key, f.run.Held, f.run.Stream)
 	all := threeNew(d, f.secondFit, "all").refs
 	best := threeOrder(s.Chains)[0]
@@ -589,11 +626,18 @@ func (f *threeFit) direct(in lawInput, p jointPoint, v int) (y, force []float64,
 	i := keyIndices(in.s, k.Key)[slices.Index(grandGrid, f.run.Held)]
 	panel, at := feltPanel(in.s, in.s.Keys[i], p.X)
 	h, z, a := p.Loss.Impact(p.X.S, panel.keys, at, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass, false)
+	if f.secondFit.arm == "two" {
+		h, z, a = p.Second.Impact(p.Loss, p.X.S, panel.keys, at, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass)
+	}
 	kit.Assert(a.MaxResidual < 1e-10 && a.Work > 0 && a.FeltLoss >= 0 && a.FeltStored == 0 && slices.Min(h) >= 0, "three energy")
 	force = slices.Clone(h)
 	bank := in.s.Bodies[i]
 	bank.Impact.apply(k, v, h, z)
-	return bank.mix(k, z, h), force, a.MaxResidual
+	y = bank.mix(k, z, h)
+	if f.outer != nil && f.outer.knock != nil {
+		y = f.outer.added(k, y, h)
+	}
+	return y, force, a.MaxResidual
 }
 
 // Only hammer gets a second hammer and only strings second strings.

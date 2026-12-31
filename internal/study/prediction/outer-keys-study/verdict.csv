@@ -1,0 +1,12 @@
+Question,Test,Value,Needed,Passes
+one setting,cost of 43,0.005088979375003327,0.015,1
+one setting,cost of 46,0.0027726411517638716,0.015,1
+one setting,cost of 50,0.0023505769624166672,0.015,1
+one setting,cost of 53,0.0018588736684427565,0.015,1
+one setting,cost of 57,0.004108237590388919,0.015,1
+one setting,cost of 88,0.010714321579855579,0.015,1
+one setting,cost of 93,0.03501867947904441,0.015,0
+one setting,cost of 98,7.780535771106933e-05,0.015,1
+one setting,cost of 101,0.007026540681513982,0.015,1
+one setting,keys,8,9,0
+goal,mean of eighteen keys,0.2725892382344471,0.25,0

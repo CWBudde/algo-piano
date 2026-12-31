@@ -23,8 +23,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [refit with this knock](knock-refit.md), the
 [fits to three dynamics](three-dynamics.md), the
 [control with own strings at other dynamics](own-strings.md), the
-[measurement of the pitch of loud notes](loud-pitch.md) and the
-[test of uneven contact](uneven.md) have now been run.
+[measurement of the pitch of loud notes](loud-pitch.md), the
+[test of uneven contact](uneven.md) and the
+[fits of the outer keys to three dynamics](outer-keys.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -61,12 +62,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-six archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-seven archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -497,19 +498,33 @@ The wire heights of the existing fits [do not predict](uneven.md) how the partia
 - **Keep level wires.** The fitted heights look like spare freedom.
 - **The cause of the change with loudness stays open,** but its effect is limited. We return to the goal of the campaign.
 
+## What the outer keys showed
+
+The other nine plain keys, 43 to 57 and 88 to 101, also got [one setting for all three dynamics](outer-keys.md).
+
+| Keys | Fits to two strikes | One setting |
+|---|---:|---:|
+| 43 to 57 | 0.256 | 0.259 |
+| 60 to 84 | 0.219 | 0.223 |
+| 88 to 101 | 0.386 | 0.400 |
+| All 18 | 0.266 | 0.273 |
+
+- **One setting is enough on all of them but 93.** There it costs 0.035 where 0.015 was allowed, more with the soundboard fitted without ff than with the other.
+- **The goal of 0.25 is missed even on heard strikes.** The three highest keys are at 0.41 to 0.51. The other 15 have a mean of 0.232.
+- **More fits will not close this gap at the top.** The model lacks something there.
+
 ## Proposed next experiment
 
-Give every plain development key one setting for all three dynamics. The nine keys from 60 to 84 have one, with a mean distance of 0.223 on strikes that they
-heard. Fit the other nine, 43 to 57 and 88 to 101, in the same way.
+Playback needs all 88 keys, but only some can be fitted. Test whether a key can take its strings and hammer from the fitted keys on both sides.
 
-1. Use the fits to all three dynamics, without second hammers or strings. Start from the existing fits and from random strings. Use the new knock on 98 and 101
-   and the second direction where they passed.
-2. One setting is enough for a key if its mean distance over the three dynamics is at most 0.015 above that of fits that heard only two of them, on the
-   strikes that those heard.
-3. Report the mean over all 18 keys and which part of the distance is left on each. The campaign aims at 0.25 on strikes that were not heard. If even
-   heard ones stay above it, the model has to change first.
+1. Use the 13 plain development keys from 46 to 84. Each takes strings, hammer and strike point halfway between its neighbours in the list from 43 to 88, by
+   distance in semitones. It keeps its own pitch and soundboard. Its own setting is not used.
+2. This is good enough if the mean over the 13 keys and three dynamics is at most 0.25 and below that of their settings before the fits to three dynamics.
+3. Compare with the key's own setting and with that of the nearer neighbour alone. Report which numbers cause the loss.
 
-This is no prediction. Afterwards test whether a key between two fitted ones can take its strings and hammer from them, because playback needs all 88 keys. The
-rule needs to be fixed in the code before the first fit. 54 fits need about 200 hours on one processor core.
+This needs no new fits, only the stored settings. Independent fits of one key often find quite different hammers, so the mean of two good
+settings may be a bad one. If the rule fails for that reason, the next step is one smooth law for all keys that hears all three dynamics.
+
+The three highest keys stay out until the model describes them better.
 
 One other question is open: why the fundamental of 93 fades faster the louder it is struck.

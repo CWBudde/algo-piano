@@ -307,6 +307,9 @@ at mf, and most at pp. A tighter string at ff cannot be the whole reason.
 disagree. The mixture of the three wires seems to change with loudness.
 The wire heights of the existing fits [do not predict this](uneven.md).
 
+[One setting for pp, mf and ff](outer-keys.md) is also enough on eight of the nine other plain keys, but not on 93. All 18 have a mean distance of
+0.273 on strikes that they heard, so the goal of 0.25 is out of reach until the model changes on 93, 98 and 101. The other 15 have 0.232.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

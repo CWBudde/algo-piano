@@ -281,8 +281,13 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Test whether uneven hammer contact predicts this change](docs/experiments/uneven.md).
       The wire heights of the existing fits do not. They beat 83% of random
       assignments at mf and 8% at ff, and 95% were needed.
-- [ ] [Fit the plain keys outside 60 to 84 to all three dynamics](docs/experiments/c6-handoff.md#proposed-next-experiment),
-      so that each has one setting for playback.
+- [x] [Fit the plain keys outside 60 to 84 to all three dynamics](docs/experiments/outer-keys.md).
+      One setting is enough on eight of nine keys, not on 93. The mean over
+      all 18 is 0.273, so even heard strikes miss the goal of 0.25. Without
+      93, 98 and 101 it is 0.232.
+- [ ] [Test whether a key from 46 to 84 can take strings and hammer from its neighbours](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [ ] Find what the model lacks on 93, 98 and 101. Much of their distance is
+      the swelling and fading of the note, and on 98 and 101 sound below it.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
