@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/cmplx"
 	"sort"
+	"sync"
 
 	"github.com/cwbudde/algo-piano/dynamics"
 	"github.com/cwbudde/algo-piano/internal/lab/fit/modal"
@@ -19,6 +20,12 @@ import (
 type WurlitzerBank struct {
 	layers [4][128]Zone
 	at48k  *[128][4]preparedLayer
+
+	// Only the most recently used alternate rate is cached. Existing voices
+	// retain their immutable table when another rate replaces the cache.
+	altMu     sync.Mutex
+	altRate   int
+	alternate *[128][4]preparedLayer
 }
 
 var wurliVelocities = [...]int{19, 52, 78, 109}
@@ -132,11 +139,21 @@ func (b *WurlitzerBank) prepare(rate int) *[128][4]preparedLayer {
 	return layers
 }
 
-func (b *WurlitzerBank) NewLive(rate int) *Live {
-	layers := b.at48k
-	if rate != sr {
-		layers = b.prepare(rate)
+func (b *WurlitzerBank) layersAt(rate int) *[128][4]preparedLayer {
+	if rate == sr {
+		return b.at48k
 	}
+	b.altMu.Lock()
+	defer b.altMu.Unlock()
+	if b.alternate == nil || b.altRate != rate {
+		b.alternate = b.prepare(rate)
+		b.altRate = rate
+	}
+	return b.alternate
+}
+
+func (b *WurlitzerBank) NewLive(rate int) *Live {
+	layers := b.layersAt(rate)
 	l := &Live{Response: dynamics.New("wurlitzer", "modal"), wurli: layers, rate: rate, attack: .016}
 	for i := range l.voices {
 		l.voices[i].modes = make([]oscillator, 0, 288)

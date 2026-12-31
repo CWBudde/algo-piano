@@ -133,3 +133,40 @@ func TestWurlitzerBlendReference(t *testing.T) {
 		}
 	}
 }
+
+func TestWurlitzerAlternateRateCache(t *testing.T) {
+	data, err := os.ReadFile("wurlitzer.json.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := DecodeWurlitzer(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := b.NewLive(44100)
+	first.NoteOn(64, 90)
+	var want, got, silence [256]float32
+	first.Render(want[:])
+	second := b.NewLive(44100)
+	if first == second || first.wurli != second.wurli {
+		t.Fatal("warm selection must reuse the prepared table, not the live voice")
+	}
+	second.Render(got[:])
+	if got != silence {
+		t.Fatal("fresh voice inherited a sounding note")
+	}
+	if b.NewLive(48000).wurli != b.at48k {
+		t.Fatal("48 kHz must always use the precomputed table")
+	}
+	if b.NewLive(96000).wurli == first.wurli {
+		t.Fatal("96 kHz used the 44.1 kHz table")
+	}
+	second.NoteOn(64, 90)
+	second.Render(got[:])
+	if got != want {
+		t.Fatal("replacing the cache changed an existing voice's output")
+	}
+	if b.NewLive(44100).wurli == first.wurli {
+		t.Fatal("expected only the latest alternate rate to remain cached")
+	}
+}
