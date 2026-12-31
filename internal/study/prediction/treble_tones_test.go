@@ -239,9 +239,13 @@ func tonesRest(x []float64, hz float64, bands []tonesBand) (out []float64) {
 	return
 }
 
-// tonesDescend is Levenberg-Marquardt on what the best levels leave over.
 func tonesDescend(x []float64, hz float64, bands []tonesBand) ([]float64, float64) {
-	r := tonesRest(x, hz, bands)
+	return tonesLeast(x, func(x []float64) []float64 { return tonesRest(x, hz, bands) })
+}
+
+// tonesLeast is Levenberg-Marquardt on what rest leaves over.
+func tonesLeast(x []float64, rest func(x []float64) []float64) ([]float64, float64) {
+	r := rest(x)
 	cost, damp := kit.Energy(r), 1e-2
 	n := len(x)
 	for range tonesSteps {
@@ -249,7 +253,7 @@ func tonesDescend(x []float64, hz float64, bands []tonesBand) ([]float64, float6
 		for i := range x {
 			y := slices.Clone(x)
 			y[i] += 1e-6
-			jac[i] = kit.Scaled(kit.Sub(tonesRest(y, hz, bands), r), 1e6)
+			jac[i] = kit.Scaled(kit.Sub(rest(y), r), 1e6)
 		}
 		a, g := make([][]float64, n), make([]float64, n)
 		for i := range a {
@@ -266,7 +270,7 @@ func tonesDescend(x []float64, hz float64, bands []tonesBand) ([]float64, float6
 				m[i][i] += damp * (a[i][i] + 1e-9)
 			}
 			y := kit.Added(x, tonesGauss(m))
-			if s := tonesRest(y, hz, bands); kit.Energy(s) < cost {
+			if s := rest(y); kit.Energy(s) < cost {
 				x, r, cost, damp = y, s, kit.Energy(s), max(damp/5, 1e-9)
 				break
 			}

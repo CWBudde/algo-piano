@@ -293,6 +293,9 @@ below records an investigation, even when its hypothesis failed.
       the swelling and fading of the note, and on 98 and 101 sound below it.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
       Uneven hammer contact can describe it but does not predict it.
+      (2026-12-31) — partial: [faster decay is ruled out](docs/experiments/faster-fade.md). A different
+      mixture of the same tones predicts it with six tones and just misses the
+      preset limit with three. What changes the mixture remains open.
 - [ ] Reach mean one-second spectral distance ≤ 0.25, median fundamental
       error ≤ 3 cents and median decay error ≤ 3 dB on development data.
 - [ ] Verify on the [eight reserved keys](docs/experiments/campaign.md#reserved-keys), without using them for model

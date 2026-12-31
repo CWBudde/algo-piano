@@ -313,6 +313,9 @@ The wire heights of the existing fits [do not predict this](uneven.md).
 A key [cannot take its strings and hammer from its neighbours](neighbour-keys.md). The mean distance doubles to 0.482. Each key has to be fitted to its
 own recordings, which exist for every key from 24 to 107.
 
+The fundamental of 93 fades faster the louder it is struck. [Faster decay is not the reason](faster-fade.md). A different mixture of the same tones explains
+it better, but narrowly missed the preset rule. What changes the mixture is unknown.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

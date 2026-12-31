@@ -25,8 +25,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [control with own strings at other dynamics](own-strings.md), the
 [measurement of the pitch of loud notes](loud-pitch.md), the
 [test of uneven contact](uneven.md), the
-[fits of the outer keys to three dynamics](outer-keys.md) and the
-[test of settings from neighbours](neighbour-keys.md) have now been run.
+[fits of the outer keys to three dynamics](outer-keys.md), the
+[test of settings from neighbours](neighbour-keys.md) and the
+[test of two reasons why 93 fades faster](faster-fade.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -63,12 +64,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-eight archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-nine archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -529,6 +530,15 @@ A key from 46 to 84 [cannot take its strings and hammer from the fitted keys on 
 - **Playback does not need it.** The reason given for this test was wrong. Recordings exist for every key from 24 to 107, so each key can be fitted to its own.
 - **The fitted numbers of a key only work together.** Do not read a single one as a property of the piano.
 
+## What the faster fade showed
+
+[Two reasons](faster-fade.md) why the fundamental of 93 fades faster the louder it is struck had to predict a second microphone.
+
+- **Tones that decay faster do not explain it.** They predict worse than no change.
+- **A different mixture of the same tones does better.** Its error is 0.43 of the control with six tones and 0.73 with three, where 0.70 was allowed.
+  The rule asked for both, so the question stays open.
+- **98 changes its mixture too.** The effect is not special to 93.
+
 ## Proposed next experiment
 
 Every setting so far belongs to a key that the studies have used again and again. The soundboard was fitted on the same keys. Test whether the method also
@@ -545,4 +555,4 @@ fixed in the code before the first recording is opened.
 
 The three highest keys stay out until the model describes them better.
 
-One other question is open: why the fundamental of 93 fades faster the louder it is struck.
+One other question is open: what [changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98.
