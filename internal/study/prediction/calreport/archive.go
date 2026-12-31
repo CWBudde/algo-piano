@@ -61,6 +61,7 @@ var Steps = map[string]func([]string){
 	"own-strings-report":      archive(ownStrings, ""),
 	"loud-pitch-report":       archive(loudPitch, ""),
 	"uneven-report":           archive(uneven, ""),
+	"neighbour-keys-report":   archive(neighbourKeys, ""),
 	"outer-keys-report":       archive(outerKeys, ""),
 }
 

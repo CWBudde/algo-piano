@@ -80,8 +80,7 @@ use them. [Both](../../internal/study/prediction/outer-keys-study/firstkeys.csv)
 
 ## Next
 
-Settings exist for 43 to 88. The [next test](c6-handoff.md#proposed-next-experiment) asks whether a key between two of them can take over their
-strings and hammer. The three highest keys need a change of the model first.
+A key between two of these keys [cannot take over their strings and hammer](neighbour-keys.md). The three highest keys need a change of the model first.
 
 ## Method and limits
 

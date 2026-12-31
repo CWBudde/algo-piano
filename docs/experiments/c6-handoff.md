@@ -24,8 +24,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [fits to three dynamics](three-dynamics.md), the
 [control with own strings at other dynamics](own-strings.md), the
 [measurement of the pitch of loud notes](loud-pitch.md), the
-[test of uneven contact](uneven.md) and the
-[fits of the outer keys to three dynamics](outer-keys.md) have now been run.
+[test of uneven contact](uneven.md), the
+[fits of the outer keys to three dynamics](outer-keys.md) and the
+[test of settings from neighbours](neighbour-keys.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -62,12 +63,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the twenty-seven archives. An older bundle may lack the
+Expect a `Verified` line for each of the twenty-eight archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -513,17 +514,34 @@ The other nine plain keys, 43 to 57 and 88 to 101, also got [one setting for all
 - **The goal of 0.25 is missed even on heard strikes.** The three highest keys are at 0.41 to 0.51. The other 15 have a mean of 0.232.
 - **More fits will not close this gap at the top.** The model lacks something there.
 
+## What the neighbours showed
+
+A key from 46 to 84 [cannot take its strings and hammer from the fitted keys on both sides](neighbour-keys.md).
+
+| Setting | Mean distance |
+|---|---:|
+| Own | 0.237 |
+| Hammer from neighbours | 0.352 |
+| Strings from neighbours | 0.429 |
+| Both from neighbours | 0.482 |
+
+- **Only the stretch of the partials carries over.** Tuning, decay, bridge load, strike point and hammer mass do not.
+- **Playback does not need it.** The reason given for this test was wrong. Recordings exist for every key from 24 to 107, so each key can be fitted to its own.
+- **The fitted numbers of a key only work together.** Do not read a single one as a property of the piano.
+
 ## Proposed next experiment
 
-Playback needs all 88 keys, but only some can be fitted. Test whether a key can take its strings and hammer from the fitted keys on both sides.
+Every setting so far belongs to a key that the studies have used again and again. The soundboard was fitted on the same keys. Test whether the method also
+works on fresh ones, because playback needs it for all.
 
-1. Use the 13 plain development keys from 46 to 84. Each takes strings, hammer and strike point halfway between its neighbours in the list from 43 to 88, by
-   distance in semitones. It keeps its own pitch and soundboard. Its own setting is not used.
-2. This is good enough if the mean over the 13 keys and three dynamics is at most 0.25 and below that of their settings before the fits to three dynamics.
-3. Compare with the key's own setting and with that of the nearer neighbour alone. Report which numbers cause the loss.
+1. Use 13 plain keys between 43 and 88 that are neither development nor reserved keys: 45, 48, 51, 55, 58, 61, 65, 68, 72, 75, 79, 82 and 87. The other 13
+   stay closed for a later check.
+2. Give each the present soundboard, which has not heard it, and the search of the [outer keys](outer-keys.md). Fit pp and mf, pp and ff, and all three.
+3. The method works if the mean of the fits to all three is at most 0.25. Report how much worse than the development keys they are, 0.237 from 46 to 84, and
+   how close the fits to two strikes come to the third.
 
-This needs no new fits, only the stored settings. Independent fits of one key often find quite different hammers, so the mean of two good
-settings may be a bad one. If the rule fails for that reason, the next step is one smooth law for all keys that hears all three dynamics.
+**This needs approval first.** It opens recordings outside the [24 development keys](#what-to-check). A key can only be fresh once. The reserved keys stay closed. The rules need to be
+fixed in the code before the first recording is opened.
 
 The three highest keys stay out until the model describes them better.
 

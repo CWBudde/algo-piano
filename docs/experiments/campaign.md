@@ -310,6 +310,9 @@ The wire heights of the existing fits [do not predict this](uneven.md).
 [One setting for pp, mf and ff](outer-keys.md) is also enough on eight of the nine other plain keys, but not on 93. All 18 have a mean distance of
 0.273 on strikes that they heard, so the goal of 0.25 is out of reach until the model changes on 93, 98 and 101. The other 15 have 0.232.
 
+A key [cannot take its strings and hammer from its neighbours](neighbour-keys.md). The mean distance doubles to 0.482. Each key has to be fitted to its
+own recordings, which exist for every key from 24 to 107.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·
