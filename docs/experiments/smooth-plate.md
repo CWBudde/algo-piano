@@ -64,8 +64,8 @@ Mean distance over pp, mf and ff. Lower is better. In brackets, the present soun
 **The present plate does not predict which notes fade fast.** Over the 28 keys, its drain of the fundamental and the recorded fade do not rise together (rank correlation −0.20).
 On the 11 keys from 43 to 60 they even run against each other (−0.74). The smooth plate does no better (0.01 and −0.24).
 
-**All three plates may drain the high notes too much.** From 79 upwards they take 20 to 71 dB per second from a fundamental whose three wires move together. The recordings lose 8 to 28.
-This is an observation after the fact. Real wires soon stop moving together and then lose less.
+**Corrected on 2 January 2027.** This page first said that all three plates may drain the notes from 79 upwards too much, 20 to 71 dB per second against 8 to 28 in the recordings. That
+comparison was misleading. The recorded fade is one line through the first second, but these notes [fall fast at first and then level off](recorded-limits.md#what-this-means).
 
 ## Next
 

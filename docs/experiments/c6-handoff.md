@@ -30,8 +30,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [test of two reasons why 93 fades faster](faster-fade.md), the
 [fits of 13 fresh keys](fresh-keys.md), the
 [comparison of shared soundboards](shared-board.md), the
-[test of two other plates](smooth-plate.md) and the
-[test of own soundboards](own-board.md) have now been run.
+[test of two other plates](smooth-plate.md), the
+[test of own soundboards](own-board.md) and the
+[comparison with the recordings themselves](recorded-limits.md) have now been run.
 The new search and the second direction, on 88 to 101, the wider knock, on 98 and 101, and own soundboards, on 43 to 88, clearly improved the prediction. The others did not. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -68,12 +69,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade fresh-keys shared-board smooth-plate bare-plate own-board; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade fresh-keys shared-board smooth-plate bare-plate own-board recorded-limits; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the thirty-four archives. An older bundle may lack the
+Expect a `Verified` line for each of the thirty-five archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -599,18 +600,31 @@ The strings lose energy to a computed plate whose resonances nobody measured. [T
 - **Use one soundboard per key from now on.** It passed the preset rule by a wide margin, and the gain holds at a loudness that it has not heard.
 - **The goal of 0.25 is still missed.** From 79 upwards, three quarters of the distance come from how the fundamental swells and fades. No soundboard changes that.
 
+## What the recordings themselves reach
+
+[The recordings took the place of the model](recorded-limits.md) at the strikes that no fit has heard.
+
+| Keys | Louder of the two heard recordings | Model with own soundboard |
+|---|---:|---:|
+| 43 to 57 | 0.245 | 0.284 |
+| 58 to 76 | 0.232 | 0.248 |
+| 79 to 88 | 0.304 | 0.346 |
+| **All 28** | 0.252 | 0.281 |
+
+- **At an unheard loudness, 0.25 is about what a real recording gives.** Do not expect a model to do much better from two strikes.
+- **A plate that drains the high notes less is not worth a test.** Their fundamental changes from strike to strike. No fixed pattern can follow that.
+
 ## Proposed next experiment
 
-Test a plate that drains the high notes less. On all six open plain keys from 79 to 88, the present plate takes 20 to 71 dB per second from a fundamental whose wires move together. The recordings lose 8 to
-28. Two [other plates](smooth-plate.md#what-this-means) do the same, so the place of the resonances is not the reason.
+Use the own soundboards where they count, and listen to them.
 
-1. Use the six open keys 79, 81, 82, 84, 87 and 88, and the 22 plain keys below them as a check.
-2. Make the plate harder to move at high frequencies. Try a few strengths, and let the other five keys choose for each key.
-3. Fit the own soundboard again for each plate. Strings and hammer follow with the same effort.
-4. Hear two strikes and judge the third, as with the own soundboards.
-5. Fix the needed gain before the first fit. The keys below 79 must not get worse.
+1. Fit the soundboard of each of the 28 open plain keys to all three strikes, with the cost that won, 0.00002. Let strings and hammer follow.
+2. Report the distance at heard strikes. The goal there is 0.25 in the mean.
+3. Render each key at pp, mf and ff with and without its soundboard, next to the recording. Listen without knowing which is which.
+4. Check loudness levels between pp and ff as well, since the fits only know three.
 
-No new recording is needed. Another question is open: what [changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98.
+No new recording is needed. Two other questions are open: what [changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98, and whether two strikes at the same
+loudness differ as much as strikes at different ones. The second needs recordings of repeated strikes.
 
 **Opening more keys needs approval first.** 13 plain keys between 43 and 88 stay closed for a later check: 44, 47, 49, 54, 56, 63, 66, 71, 74, 77, 80, 83
 and 85. The eight reserved keys stay closed too.

@@ -328,6 +328,8 @@ resonance at 195 Hz drains the fundamental, but not the others in the mean.
 [A soundboard of its own helps a key](own-board.md), even at a loudness that it has not heard. There the mean distance falls from 0.336 to 0.281. Nearly all of the gain is
 below key 79.
 
+[A real recording of the same key at another loudness](recorded-limits.md) reaches 0.252 there. So the model is close to what the recordings themselves allow.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

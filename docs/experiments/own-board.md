@@ -56,12 +56,12 @@ up for errors of the strings that stay the same at every loudness.
 
 **The unheard strikes still miss the goal of 0.25,** with a mean of 0.281. 10 of the 28 keys reach it, against 5 without a soundboard.
 
-**From 79 upwards the error lies elsewhere.** There, 0.264 of the 0.346 come from how the fundamental swells and fades. Below 79 this part is only 0.07. The computed
-plate [may drain these notes too much](smooth-plate.md#what-this-means).
+**From 79 upwards the error lies elsewhere.** There, 0.264 of the 0.346 come from how the fundamental swells and fades. Below 79 this part is only 0.07. It
+[changes from strike to strike](recorded-limits.md) in the recordings too.
 
 ## Next
 
-Test [a plate that drains the high notes less](c6-handoff.md#proposed-next-experiment).
+We compared the model [with the recordings themselves](recorded-limits.md) next. Now [fit soundboards to all three strikes and listen to them](c6-handoff.md#proposed-next-experiment).
 
 ## Method and limits
 
