@@ -27,8 +27,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [test of uneven contact](uneven.md), the
 [fits of the outer keys to three dynamics](outer-keys.md), the
 [test of settings from neighbours](neighbour-keys.md), the
-[test of two reasons why 93 fades faster](faster-fade.md) and the
-[fits of 13 fresh keys](fresh-keys.md) have now been run.
+[test of two reasons why 93 fades faster](faster-fade.md), the
+[fits of 13 fresh keys](fresh-keys.md) and the
+[comparison of shared soundboards](shared-board.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -65,12 +66,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade fresh-keys; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade fresh-keys shared-board; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the thirty archives. An older bundle may lack the
+Expect a `Verified` line for each of the thirty-one archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -556,21 +557,33 @@ A key from 46 to 84 [cannot take its strings and hammer from the fitted keys on 
 - **More search will not change this.** Three independent searches have means within 0.0001 of each other.
 - **On the low keys the soundboard seems to be the cause.** A first look found the present one no better than none there.
 
+## What the shared soundboards showed
+
+[48 designs of a soundboard for all keys](shared-board.md) were judged on keys that they had not heard. Strings and hammer then followed.
+
+| Keys | Present | None | New |
+|---|---:|---:|---:|
+| 13 fresh keys | 0.301 | 0.288 | 0.290 |
+| 15 development keys | 0.235 | 0.298 | 0.297 |
+
+- **No soundboard carried over.** The new one is no better than none on either group. The present one is worse than none on the keys that it has not heard.
+- **The development keys are not easier.** Without a soundboard that has heard them, they are no closer than the fresh ones.
+- **Distances with the present soundboard are too good** as a forecast for keys that did not shape it. Use 0.29, not 0.235.
+
 ## Proposed next experiment
 
-Find a soundboard that suits keys it has not heard. It builds on the fits of the [fresh keys](fresh-keys.md), so no new recording is needed.
+Give each key a soundboard of its own. Keys cannot share one, but playback does not need that, because recordings exist for every key from 24 to 107. Before strings
+and hammer follow, such a soundboard lowers the distance on the 13 fresh keys from 0.301 to 0.253. It has heard all three strikes, though, and may have learned
+them by heart. So judge it on a loudness that it has not heard.
 
-1. Share a new soundboard between all 28 plain keys from 43 to 88. Compare more or fewer points along the bridge, a cost for differences between
-   neighbouring points and a cost for loud resonances.
-2. Leave out one key after another. Judge each only with a soundboard that has not heard it, in a design that the other keys chose.
-3. Let strings and hammer follow with the same effort for the present soundboard, for none and for the new one. They were fitted with the present one, which
-   would favour it otherwise.
-4. The new one wins if it is at least 0.015 better than both others on the 13 fresh keys, better than the present one in both sets of fits, and within all limits.
+1. Use the 28 plain keys from 43 to 88. Fit the soundboard of each key to pp and mf, and score it at ff. Then fit it to pp and ff, and score it at mf.
+2. Start from the fits of strings and hammer to the same two strikes. They have not heard the third either.
+3. Let the other 27 keys choose how strongly to hold the resonances back.
+4. Let strings and hammer follow for no soundboard and for the own one, with the same effort and only on the two strikes.
+5. The own soundboard wins if it is at least 0.015 better than none on the strikes that it has not heard, in the mean of all keys, and better at both mf and ff.
 
-A [bench for shared soundboards](../../internal/study/prediction/board_bench_test.go) leaves the keys out and fits many designs at once.
+No new recording is needed. Two other questions are open: whether the resonances of the computed plate are wrong, such as the one at 195 Hz next to the fundamental
+of 55, and what [changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98.
 
-Two other questions are open: whether single resonances of the computed plate are wrong, such as the one at 195 Hz next to the fundamental of 55, and what
-[changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98.
-
-**Opening more keys needs approval first.** 13 plain keys between 43 and 88 stay closed for a check of the new soundboard: 44, 47, 49, 54, 56, 63, 66, 71, 74, 77, 80, 83
+**Opening more keys needs approval first.** 13 plain keys between 43 and 88 stay closed for a later check: 44, 47, 49, 54, 56, 63, 66, 71, 74, 77, 80, 83
 and 85. The eight reserved keys stay closed too.

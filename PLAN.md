@@ -291,7 +291,10 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Test whether the method works on plain keys that did not shape it](docs/experiments/fresh-keys.md).
       Not well enough. 13 such keys have a mean distance of 0.301, where 0.25
       was allowed. The development keys in the same range have 0.235.
-- [ ] [Find a soundboard that suits keys it has not heard](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Look for a soundboard that suits keys it has not heard](docs/experiments/shared-board.md).
+      None found. The best of 48 designs is no better than no soundboard at all,
+      0.290 against 0.288. The present one only helps the keys that shaped it.
+- [ ] [Test whether a soundboard of its own helps a key at a loudness it has not heard](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find what the model lacks on 93, 98 and 101. Much of their distance is
       the swelling and fading of the note, and on 98 and 101 sound below it.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.

@@ -69,6 +69,7 @@ recording scores and runtime measurements answer different questions.
 · [Can a key take its strings and hammer from its neighbours?](neighbour-keys.md)
 · [Why does A6 fade faster the louder it is struck?](faster-fade.md)
 · [Does the method work on keys that did not shape it?](fresh-keys.md)
+· [Can keys share a soundboard?](shared-board.md)
 · [C6 handoff, replay and next calibration](c6-handoff.md)
 · [Two-solver iteration ledger](../../internal/study/prediction/field-study/field-ledger.csv)
 

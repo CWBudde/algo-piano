@@ -319,6 +319,9 @@ it better, but narrowly missed the preset rule. What changes the mixture is unkn
 On [13 keys that did not shape the method](fresh-keys.md) the mean distance is 0.301, against 0.235 on the development keys in the same range. At most 0.25 was
 allowed. The soundboard does not seem to carry over to low keys that it has not heard.
 
+[No shared soundboard carried over to other keys](shared-board.md). On 13 keys that the present one has not heard, the distance is 0.301 with it, 0.290 with the best
+new one and 0.288 with none. The 0.235 of the development keys depends on a soundboard that has heard them. Without one they have 0.298.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·
