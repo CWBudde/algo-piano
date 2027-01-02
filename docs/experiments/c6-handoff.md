@@ -28,8 +28,9 @@ The [velocity sweep](c6-excitation.md) explains why the subsequent
 [fits of the outer keys to three dynamics](outer-keys.md), the
 [test of settings from neighbours](neighbour-keys.md), the
 [test of two reasons why 93 fades faster](faster-fade.md), the
-[fits of 13 fresh keys](fresh-keys.md) and the
-[comparison of shared soundboards](shared-board.md) have now been run.
+[fits of 13 fresh keys](fresh-keys.md), the
+[comparison of shared soundboards](shared-board.md) and the
+[test of two other plates](smooth-plate.md) have now been run.
 Only the new search and the second direction, on 88 to 101, and the wider knock, on 98 and 101, clearly improved the prediction. The next experiment is described below. Playback is unchanged.
 
 ## Move to another computer
@@ -66,12 +67,12 @@ absolute path of the copied directory and start at the repository root.
 unset FIELD_RUN IOWA_DIR
 go test -count=1 ./internal/study/prediction/... ./cmd/studies/...
 cd internal/study/prediction
-for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade fresh-keys shared-board; do
+for study in c6-{joint,partial,dual,excitation,contrast,law,omit,refit} wire-heights field-refit treble-{limits,tones} middle-{field,law} hammer-pull string-search middle-direction top-field background {shared,wide}-knock knock-refit three-dynamics own-strings loud-pitch uneven outer-keys neighbour-keys faster-fade fresh-keys shared-board smooth-plate bare-plate; do
   go run ../../../cmd/studies prediction "$study-report" "$study-study"
 done
 ```
 
-Expect a `Verified` line for each of the thirty-one archives. An older bundle may lack the
+Expect a `Verified` line for each of the thirty-three archives. An older bundle may lack the
 last ones. These checks
 recompute the reports from tracked measurements. The private physical
 simulations skip when `FIELD_RUN` is unset.
@@ -570,6 +571,19 @@ A key from 46 to 84 [cannot take its strings and hammer from the fitted keys on 
 - **The development keys are not easier.** Without a soundboard that has heard them, they are no closer than the fresh ones.
 - **Distances with the present soundboard are too good** as a forecast for keys that did not shape it. Use 0.29, not 0.235.
 
+## What the plates showed
+
+The strings lose energy to a computed plate whose resonances nobody measured. [Two other plates](smooth-plate.md) were tried on the 28 plain keys from 43 to 88.
+
+| Soundboard | Present plate | Without sharp resonances | Resonances moved |
+|---|---:|---:|---:|
+| None | 0.293 | 0.290 | 0.317 |
+| Present | 0.265 | 0.270 | 0.298 |
+
+- **The present plate stays.** At least 0.010 was needed.
+- **Its resonance at 195 Hz does spoil 55.** Any other plate lowers the distance of that key by more than 0.1. Without 55, nothing is gained.
+- **The plate does not predict which fundamentals fade fast.**
+
 ## Proposed next experiment
 
 Give each key a soundboard of its own. Keys cannot share one, but playback does not need that, because recordings exist for every key from 24 to 107. Before strings
@@ -582,8 +596,8 @@ them by heart. So judge it on a loudness that it has not heard.
 4. Let strings and hammer follow for no soundboard and for the own one, with the same effort and only on the two strikes.
 5. The own soundboard wins if it is at least 0.015 better than none on the strikes that it has not heard, in the mean of all keys, and better at both mf and ff.
 
-No new recording is needed. Two other questions are open: whether the resonances of the computed plate are wrong, such as the one at 195 Hz next to the fundamental
-of 55, and what [changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98.
+No new recording is needed. Two other questions are open: whether all plates [drain the notes from 79 upwards too much](smooth-plate.md#what-this-means), and what
+[changes the mixture of the tones](faster-fade.md) with loudness on 93 and 98.
 
 **Opening more keys needs approval first.** 13 plain keys between 43 and 88 stay closed for a later check: 44, 47, 49, 54, 56, 63, 66, 71, 74, 77, 80, 83
 and 85. The eight reserved keys stay closed too.

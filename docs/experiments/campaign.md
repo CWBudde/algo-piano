@@ -322,6 +322,9 @@ allowed. The soundboard does not seem to carry over to low keys that it has not 
 [No shared soundboard carried over to other keys](shared-board.md). On 13 keys that the present one has not heard, the distance is 0.301 with it, 0.290 with the best
 new one and 0.288 with none. The 0.235 of the development keys depends on a soundboard that has heard them. Without one they have 0.298.
 
+[A plate without sharp resonances](smooth-plate.md) is not enough better than the present one, 0.290 against 0.293 without a soundboard. It helps key 55, where a
+resonance at 195 Hz drains the fundamental, but not the others in the mean.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

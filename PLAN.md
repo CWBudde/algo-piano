@@ -294,6 +294,9 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Look for a soundboard that suits keys it has not heard](docs/experiments/shared-board.md).
       None found. The best of 48 designs is no better than no soundboard at all,
       0.290 against 0.288. The present one only helps the keys that shaped it.
+- [x] [Test whether the computed plate drains the wrong notes](docs/experiments/smooth-plate.md).
+      Only key 55 clearly suffers from it. Without sharp resonances the mean
+      falls by 0.004, where at least 0.010 was needed. The plate stays.
 - [ ] [Test whether a soundboard of its own helps a key at a loudness it has not heard](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find what the model lacks on 93, 98 and 101. Much of their distance is
       the swelling and fading of the note, and on 98 and 101 sound below it.

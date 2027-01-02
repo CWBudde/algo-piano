@@ -108,7 +108,8 @@ type threeFit struct {
 	side  [3]int   // the setting of each dynamic
 	refs  [3]*view // nil for a strike the arm does not hear
 	count float64
-	outer *outerKey // only in outer_keys_test.go
+	outer *outerKey      // only in outer_keys_test.go
+	plate *mobilityBoard // only in smooth_plate_test.go
 }
 
 // threeLoad prepares the fits that keep selects by their number.
@@ -626,6 +627,9 @@ func (f *threeFit) direct(in lawInput, p jointPoint, v int) (y, force []float64,
 	k := p.X.K
 	i := keyIndices(in.s, k.Key)[slices.Index(grandGrid, f.run.Held)]
 	panel, at := feltPanel(in.s, in.s.Keys[i], p.X)
+	if f.plate != nil {
+		panel = panel.with(*f.plate)
+	}
 	h, z, a := p.Loss.Impact(p.X.S, panel.keys, at, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass, false)
 	if f.secondFit.arm == "two" {
 		h, z, a = p.Second.Impact(p.Loss, p.X.S, panel.keys, at, oldSpeed(k, v), launchG, letOff, panel.b.Modes, panel.shape, 120, panel.mass)

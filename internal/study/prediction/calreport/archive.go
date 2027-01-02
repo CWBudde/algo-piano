@@ -65,6 +65,8 @@ var Steps = map[string]func([]string){
 	"outer-keys-report":       archive(outerKeys, ""),
 	"fresh-keys-report":       archive(freshKeys, ""),
 	"shared-board-report":     archive(sharedBoard, ""),
+	"smooth-plate-report":     archive(smoothPlate, ""),
+	"bare-plate-report":       archive(barePlate, ""),
 	"faster-fade-report":      archive(fasterFade, ""),
 }
 

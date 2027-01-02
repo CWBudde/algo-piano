@@ -1,0 +1,8 @@
+Question,Value,Needed,Passes
+better than the present plate by,0.0038315872470410794,0.01,0
+better on fresh keys,0.0052922468372950116,0.0,1
+better on known keys,0.0025656822688209235,0.0,1
+better in the first fit,0.0027575464986985265,0.0,1
+better in the second fit,0.004905627995383632,0.0,1
+better than the moved plate,0.027032456359876833,0.0,1
+within all limits,1,1,1
