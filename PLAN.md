@@ -304,7 +304,12 @@ below records an investigation, even when its hypothesis failed.
       A recording of the same key at another loudness has a distance of 0.252.
       The model has 0.281. A plate that drains the high notes less was planned
       but dropped, because it has little left to gain.
-- [ ] [Fit soundboards to all three strikes of the 28 open plain keys and listen to them](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [ ] [Fit soundboards to all three strikes of the 28 open plain keys and listen to them](docs/experiments/every-board.md).
+      (2027-01-02) — partial: fitted. The mean distance at heard strikes is
+      0.241, where 0.25 was allowed. The listening page is ready but not rated.
+- [ ] [Make each key get louder as the recordings do](docs/experiments/c6-handoff.md#proposed-next-experiment).
+      The fits never saw the loudness. From pp to ff the model is off by 5 dB
+      in the mean and by up to 15 dB.
 - [ ] Fit a soundboard for every other plain key and use them for playback.
 - [ ] Find what the model lacks on 93, 98 and 101. Much of their distance is
       the swelling and fading of the note, and on 98 and 101 sound below it.

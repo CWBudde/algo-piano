@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steinway B · Soundboard listening test</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171d20;color:#f5f2e9;font:16px/1.5 system-ui,sans-serif}
+main{width:min(760px,94%);margin:5vh auto}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);margin:0 0 .6rem;line-height:1.15}
+h2{font-size:1.15rem;margin:0 0 .4rem}
+p{margin:.3rem 0 1rem}
+.soft{color:#b4c3c6;font-size:.93rem}
+section{padding:clamp(14px,4vw,28px);border:1px solid #485155;background:#222b2f;border-radius:14px;margin:20px 0}
+button{border:1px solid #64767a;background:#192125;color:inherit;padding:.6em 1em;border-radius:9px;font:inherit;cursor:pointer;min-height:44px}
+button:hover{border-color:#f9c275}
+button:focus-visible{outline:3px solid #f9c275}
+button[aria-pressed=true]{background:#f9c275;color:#171d20;border-color:#f9c275}
+button.playing{border-color:#acdfd7;box-shadow:0 0 0 2px #acdfd7}
+button:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:5.5rem repeat(5,1fr);gap:8px;align-items:center;margin:10px 0}
+.row button{padding:.4em .2em}
+.scale{color:#b4c3c6;font-size:.85rem;margin:0}
+.scale span:nth-child(2){text-align:left}
+.scale span:last-child{text-align:right}
+.ends{display:flex;justify-content:space-between;margin-left:6.1rem;color:#b4c3c6;font-size:.85rem}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:.35em .5em;border-bottom:1px solid #485155;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+[hidden]{display:none!important}
+@media(max-width:520px){.row{grid-template-columns:3.4rem repeat(5,1fr);gap:5px}.ends{margin-left:3.8rem}}
+</style>
+<main>
+<h1>Which one sounds like the recording?</h1>
+<p>Play the recording, then A, B and C. One of them is the model with a soundboard of its own, one is the model without, and one is the recording again. Rate how close each is to the recording.</p>
+<p class="soft">Headphones help. All clips last one second and are equally loud. The recording has some room noise and the model has none. Please rate the tone, not the noise.</p>
+
+<section id="test">
+<h2 id="where"></h2>
+<button id="ref">▶ Recording</button>
+<div id="rows"></div>
+<div class="ends"><span>1 = very different</span><span>5 = the same</span></div>
+<div class="tools"><button id="back">Back</button><button id="next">Next</button><button id="show">Show results so far</button></div>
+</section>
+
+<section id="results" hidden>
+<h2>Results</h2>
+<div id="table"></div>
+<div class="tools"><button id="more">Continue the test</button><button id="copy">Copy the results as text</button></div>
+<p class="soft" id="copied" role="status"></p>
+</section>
+
+<section id="runs">
+<h2>From soft to loud</h2>
+<p>Each run plays one key at eight loudnesses. Five of them lie between recorded ones, so no fit has heard them. Does a step stand out, or does the tone change evenly?</p>
+<div id="run-rows"></div>
+<p class="soft">A and B are the model with and without its soundboard, in random order.</p>
+</section>
+</main>
+<script>
+const data=/*DATA*/null;
+const $=s=>document.querySelector(s), store='every-board-1', kinds={R:'Recording',O:'With soundboard',N:'Without soundboard'};
+let saved={at:0,ratings:{},runs:{}};
+try{saved=Object.assign(saved,JSON.parse(localStorage.getItem(store)||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem(store,JSON.stringify(saved))}catch(e){}};
+let ctx,now,lit;
+const cache=new Map();
+async function play(b64,button){
+ ctx??=new AudioContext();await ctx.resume();
+ if(!cache.has(b64)){
+  const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  cache.set(b64,await ctx.decodeAudioData(raw.buffer));
+ }
+ if(now){now.onended=null;now.stop()}
+ lit?.classList.remove('playing');
+ const s=ctx.createBufferSource();s.buffer=cache.get(b64);s.connect(ctx.destination);
+ s.onended=()=>button.classList.remove('playing');
+ button.classList.add('playing');lit=button;now=s;s.start();
+}
+function make(label,fn,pressed){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(b);
+ if(pressed!==undefined)b.setAttribute('aria-pressed',pressed);
+ return b;
+}
+const done=t=>{const r=saved.ratings[t.id];return r&&r.every(x=>x)};
+function draw(){
+ const n=data.trials.length,t=data.trials[saved.at];
+ $('#where').textContent=`${t.note}, ${t.dynamic} (${saved.at+1} of ${n}; the first 12 cover the whole range)`;
+ $('#ref').onclick=()=>play(t.clips[t.order.indexOf('R')],$('#ref'));
+ const rows=$('#rows');rows.replaceChildren();
+ const r=saved.ratings[t.id]??=[0,0,0];
+ t.clips.forEach((c,i)=>{
+  const row=document.createElement('div');row.className='row';
+  const name='ABC'[i];
+  row.append(make('▶ '+name,b=>play(c,b)));
+  for(let v=1;v<=5;v++){
+   const b=make(v,()=>{r[i]=v;keep();draw()},r[i]===v);
+   b.setAttribute('aria-label',`${name}: ${v} of 5`);row.append(b);
+  }
+  rows.append(row);
+ });
+ $('#back').disabled=!saved.at;
+ $('#next').disabled=!done(t);
+ $('#next').textContent=saved.at===11||saved.at===n-1?'Results':'Next';
+}
+function summary(){
+ const sets=[['Keys 43 to 57',t=>t.key<58],['Keys 58 to 76',t=>t.key>57&&t.key<77],['Keys 79 to 88',t=>t.key>76],['pp',t=>t.dynamic==='pp'],['mf',t=>t.dynamic==='mf'],['ff',t=>t.dynamic==='ff'],['All',()=>true]];
+ return sets.map(([name,f])=>{
+  const some=data.trials.filter(t=>f(t)&&done(t));
+  const mean=k=>some.length?(some.reduce((s,t)=>s+saved.ratings[t.id][t.order.indexOf(k)],0)/some.length).toFixed(2):'–';
+  const wins=some.filter(t=>saved.ratings[t.id][t.order.indexOf('O')]>saved.ratings[t.id][t.order.indexOf('N')]).length;
+  const losses=some.filter(t=>saved.ratings[t.id][t.order.indexOf('O')]<saved.ratings[t.id][t.order.indexOf('N')]).length;
+  return [name,some.length,mean('R'),mean('O'),mean('N'),`${wins} : ${losses}`];
+ });
+}
+const head=['','Rated','Recording','With soundboard','Without','With better : worse'];
+function results(){
+ const table=document.createElement('table');
+ [head,...summary()].forEach((line,i)=>{
+  const tr=document.createElement('tr');
+  line.forEach(x=>{const c=document.createElement(i?'td':'th');c.textContent=x;tr.append(c)});
+  table.append(tr);
+ });
+ $('#table').replaceChildren(table);
+ $('#results').hidden=false;$('#results').scrollIntoView({behavior:'smooth'});
+}
+$('#back').onclick=()=>{saved.at--;keep();draw()};
+$('#next').onclick=()=>{
+ const stop=saved.at===11||saved.at===data.trials.length-1;
+ if(saved.at<data.trials.length-1)saved.at++;
+ keep();draw();if(stop)results();
+};
+$('#show').onclick=results;
+$('#more').onclick=()=>{$('#results').hidden=true;$('#test').scrollIntoView({behavior:'smooth'})};
+$('#copy').onclick=async()=>{
+ const lines=[head,...summary()].map(x=>x.join('\t'));
+ for(const t of data.trials)if(done(t))lines.push([t.id,...['R','O','N'].map(k=>saved.ratings[t.id][t.order.indexOf(k)])].join('\t'));
+ for(const r of data.runs)if(saved.runs[r.key]!==undefined)lines.push(['run '+r.key,saved.runs[r.key]<0?'even':kinds[r.order[saved.runs[r.key]]]].join('\t'));
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('#copied').textContent='Copied.'}
+ catch(e){const a=document.createElement('textarea');a.value=lines.join('\n');a.style.width='100%';a.rows=8;$('#copied').replaceChildren('Copy this text: ',a);a.select()}
+};
+function runs(){
+ const el=$('#run-rows');el.replaceChildren();
+ for(const r of data.runs){
+  const row=document.createElement('div');row.className='tools';
+  const name=document.createElement('span');name.textContent=r.note;name.style.cssText='width:3rem;align-self:center';
+  const set=v=>()=>{saved.runs[r.key]=v;keep();runs()};
+  row.append(name,make('▶ A',b=>play(r.clips[0],b)),make('▶ B',b=>play(r.clips[1],b)),
+   make('Both even',set(-1),saved.runs[r.key]===-1),make('A stands out',set(0),saved.runs[r.key]===0),make('B stands out',set(1),saved.runs[r.key]===1));
+  el.append(row);
+ }
+}
+if(!(saved.at>=0&&saved.at<data.trials.length))saved.at=0;
+draw();runs();
+</script>

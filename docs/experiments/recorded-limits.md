@@ -60,7 +60,7 @@ a plate with a quarter of the effect was worse on all six keys at all loudnesses
 
 ## Next
 
-Use what works: [fit soundboards to all three strikes and listen to them](c6-handoff.md#proposed-next-experiment).
+We used what works and [fitted soundboards to all three strikes](every-board.md).
 
 ## Method and limits
 

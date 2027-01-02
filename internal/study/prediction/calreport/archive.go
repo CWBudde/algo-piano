@@ -69,6 +69,7 @@ var Steps = map[string]func([]string){
 	"bare-plate-report":       archive(barePlate, ""),
 	"own-board-report":        archive(ownBoard, ""),
 	"recorded-limits-report":  archive(recordedLimits, ""),
+	"every-board-report":      archive(everyBoard, ""),
 	"faster-fade-report":      archive(fasterFade, ""),
 }
 

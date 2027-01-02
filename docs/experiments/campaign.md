@@ -330,6 +330,9 @@ below key 79.
 
 [A real recording of the same key at another loudness](recorded-limits.md) reaches 0.252 there. So the model is close to what the recordings themselves allow.
 
+[Soundboards fitted to all three strikes](every-board.md) bring the heard ones to 0.241, within the goal of 0.25. But no fit was told how much louder ff is than pp, and on 10 of 28 keys
+the model is wrong there by more than 6 dB.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

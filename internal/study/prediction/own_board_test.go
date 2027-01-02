@@ -105,24 +105,28 @@ func soloBoards(dir string) (out []soloBoard) {
 // soundboard.
 func soloLoad(in lawInput, d multiInput, key, held int, name string, gains []float64) (x freshFit, from *threeFit) {
 	x = benchArm(in, d, key, held, soloHears(held))
-	from = x.threeFit
+	return soloWith(x, "own-"+name, gains), x.threeFit
+}
+
+// soloWith puts gains on the present plate under a name of its own.
+func soloWith(x freshFit, name string, gains []float64) freshFit {
 	if gains == nil {
-		gains = make([]float64, len(from.run.panel.banks[from.run.index].Gains))
+		gains = make([]float64, len(x.run.panel.banks[x.run.index].Gains))
 	}
-	g := benchBoard(from, gains)
+	g := benchBoard(x.threeFit, gains)
 	b := plateOf(soloPlate)
 	s := g.secondFit // a copy of its own
 	s.run.panel = s.run.panel.with(b)
 	p := s.run.panel
 	s.run.support = coupling.NewSupport(p.keys, s.run.index, p.b.Modes, p.shape, 120, p.mass)
 	s.body = newSecondBody(p, s.run.index, s.run.support)
-	g.plate, g.name = &b, "own-"+name
+	g.plate, g.name = &b, name
 	x.threeFit = g
 	// The direct solver takes the soundboard from the inputs.
 	x.in.s = x.in.s.fork()
 	x.in.s.Bodies = slices.Clone(x.in.s.Bodies)
-	x.in.s.Bodies[keyIndices(x.in.s, key)[slices.Index(grandGrid, held)]].Gains = gains
-	return x, from
+	x.in.s.Bodies[keyIndices(x.in.s, x.run.Key)[slices.Index(grandGrid, x.run.Held)]].Gains = gains
+	return x
 }
 
 // follow searches strings and hammer from the chains of another fit.
@@ -198,12 +202,16 @@ func TestOwnBoardGains(t *testing.T) {
 		f.refs = threeNew(x.d, f.secondFit, "all").refs
 		strikes[n] = benchSolve(&f, c)
 	})
-	boards := soloGains(strikes, combinedProjection(strikes[0].Poles), benchSteps)
+	boards := soloGains(strikes, combinedProjection(strikes[0].Poles), benchSteps, soloPenalties, soloHeard)
 	kit.Check(os.WriteFile(soloPath(in.dir), kit.Must(json.Marshal(boards)), 0o600))
 }
 
-// soloGains fits a soundboard for every strike set and cost.
-func soloGains(strikes []benchStrike, factors map[int][]float64, steps int) []soloBoard {
+// soloHeard leaves out the dynamic held.
+func soloHeard(held, v int) bool { return v != held }
+
+// soloGains fits a soundboard for every strike set and cost to the dynamics
+// that it hears.
+func soloGains(strikes []benchStrike, factors map[int][]float64, steps int, penalties []float64, hears func(held, v int) bool) []soloBoard {
 	modes := len(strikes[0].Poles)
 	board := radiation.NewBoard(3*len(strikes), modes, func(i int) radiation.Strike {
 		return strikes[i/3].factored(i%3, factors[strikes[i/3].Key])
@@ -217,15 +225,16 @@ func soloGains(strikes []benchStrike, factors map[int][]float64, steps int) []so
 	out := make([]soloBoard, len(strikes))
 	for i, s := range strikes {
 		out[i] = soloBoard{Key: s.Key, Held: s.Held, Bare: score(i, make([]float64, modes))}
-		var heard float64
+		var all []float64
 		for l, v := range grandGrid {
-			if v != s.Held {
-				heard += out[i].Bare[l] / 2
+			if hears(s.Held, v) {
+				all = append(all, out[i].Bare[l])
 			}
 		}
+		heard := kit.Mean(all)
 		kit.Assert(math.Abs(heard-s.Heard) < 1e-4, "own repeats %d %d: %v %v", s.Key, s.Held, heard, s.Heard)
 	}
-	for _, penalty := range soloPenalties {
+	for _, penalty := range penalties {
 		best, value := make([][]float64, len(strikes)), make([]float64, len(strikes))
 		for start := range soloStarts {
 			initial := make([]float64, modes)
@@ -239,7 +248,7 @@ func soloGains(strikes []benchStrike, factors map[int][]float64, steps int) []so
 			for i, s := range strikes {
 				fits[i] = radiation.BoardFit{Shapes: make([][]float64, 3*len(strikes)), Initial: initial, Penalty: penalty}
 				for l, v := range grandGrid {
-					if v != s.Held {
+					if hears(s.Held, v) {
 						fits[i].Shapes[3*i+l] = []float64{1}
 					}
 				}
@@ -334,6 +343,36 @@ func TestOwnBoardVerify(t *testing.T) {
 	feltWrite(in.dir, "own-boards", "Key,Unheard,Penalty,Score32,Score80,Score127,Chosen", rows)
 }
 
+// soloPlanted gives a made-up key a known soundboard. Third changes it at the
+// third strike.
+func soloPlanted(third float64) (benchStrike, map[int][]float64) {
+	poles := []bridgePole{{Hz: 300, T60: .01}, {Hz: 450, T60: .01}, {Hz: 700, T60: .01}, {Hz: 1100, T60: .01}}
+	planted := []float64{1.2, -.8, .5, -1}
+	rng := rand.New(rand.NewPCG(5, 6))
+	s := benchStrike{Key: 60, Held: 127, K: calibration{Key: 60, Held: 127, Hz: kit.PitchHz(60), Low: 55, High: 6000, Decay: 1}, Poles: poles, Gains: make([]float64, len(poles))}
+	for l := range 3 {
+		z, h := make([]float64, 48000), make([]float64, 48000)
+		for i := range z {
+			x := float64(i) / 48000
+			for n := 1; n <= 8; n++ {
+				z[i] += math.Exp(-x*float64(2+n)) * math.Sin(2*math.Pi*s.K.Hz*float64(n)*x+float64(l*n))
+			}
+			if i < 400 {
+				z[i] += 3 * rng.NormFloat64()
+			}
+		}
+		s.Z[l], s.H[l] = z, h
+		gains := slices.Clone(planted)
+		if l == 2 {
+			gains[0] *= third
+		}
+		y := bridgeBody{Poles: poles, Gains: gains}.mix(s.K, z, h)
+		s.Mono[l] = globalfit.FrameSpectra(kit.Scaled(y, 1/kit.RMS(y[:9600])))
+		s.Power[l] = s.Mono[l]
+	}
+	return s, map[int][]float64{60: {1, .5, .8, 1}}
+}
+
 func TestOwnBoard(t *testing.T) {
 	// Only the third strike of the other keys may choose the cost.
 	boards := []soloBoard{
@@ -345,40 +384,13 @@ func TestOwnBoard(t *testing.T) {
 	}
 	// A planted soundboard has to come back from two strikes and hold at the
 	// third. Another recording of the third must not change it.
-	poles := []bridgePole{{Hz: 300, T60: .01}, {Hz: 450, T60: .01}, {Hz: 700, T60: .01}, {Hz: 1100, T60: .01}}
-	planted := []float64{1.2, -.8, .5, -1}
-	factors := map[int][]float64{60: {1, .5, .8, 1}}
-	strike := func(third float64) benchStrike {
-		rng := rand.New(rand.NewPCG(5, 6))
-		s := benchStrike{Key: 60, Held: 127, K: calibration{Key: 60, Held: 127, Hz: kit.PitchHz(60), Low: 55, High: 6000, Decay: 1}, Poles: poles, Gains: make([]float64, len(poles))}
-		for l := range 3 {
-			z, h := make([]float64, 48000), make([]float64, 48000)
-			for i := range z {
-				x := float64(i) / 48000
-				for n := 1; n <= 8; n++ {
-					z[i] += math.Exp(-x*float64(2+n)) * math.Sin(2*math.Pi*s.K.Hz*float64(n)*x+float64(l*n))
-				}
-				if i < 400 {
-					z[i] += 3 * rng.NormFloat64()
-				}
-			}
-			s.Z[l], s.H[l] = z, h
-			gains := slices.Clone(planted)
-			if l == 2 {
-				gains[0] *= third
-			}
-			y := bridgeBody{Poles: poles, Gains: gains}.mix(s.K, z, h)
-			s.Mono[l] = globalfit.FrameSpectra(kit.Scaled(y, 1/kit.RMS(y[:9600])))
-			s.Power[l] = s.Mono[l]
-		}
-		return s
-	}
-	fit := func(s benchStrike) soloBoard {
-		board := radiation.NewBoard(3, len(poles), func(l int) radiation.Strike { return s.factored(l, factors[60]) })
+	fit := func(third float64) soloBoard {
+		s, factors := soloPlanted(third)
+		board := radiation.NewBoard(3, len(s.Poles), func(l int) radiation.Strike { return s.factored(l, factors[60]) })
 		s.Heard = (board.Score(0, make([]float64, 4)) + board.Score(1, make([]float64, 4))) / 2
-		return soloGains([]benchStrike{s}, factors, 80)[0]
+		return soloGains([]benchStrike{s}, factors, 80, soloPenalties, soloHeard)[0]
 	}
-	a, b := fit(strike(1)), fit(strike(-1))
+	a, b := fit(1), fit(-1)
 	if !(a.Bare[2] > .1 && a.third(0) < .15*a.Bare[2] && b.third(0) > 2*a.third(0)) {
 		t.Fatal(a, b)
 	}

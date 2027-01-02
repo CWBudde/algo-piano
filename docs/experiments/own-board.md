@@ -61,7 +61,7 @@ up for errors of the strings that stay the same at every loudness.
 
 ## Next
 
-We compared the model [with the recordings themselves](recorded-limits.md) next. Now [fit soundboards to all three strikes and listen to them](c6-handoff.md#proposed-next-experiment).
+We compared the model [with the recordings themselves](recorded-limits.md) next. Then we [fitted soundboards to all three strikes](every-board.md).
 
 ## Method and limits
 

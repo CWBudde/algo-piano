@@ -1,0 +1,7 @@
+Question,Value,Needed,Passes
+mean distance at most,0.24066268424498435,0.25,1
+better than none at pp,0.03784608034011505,0.0,1
+better than none at mf,0.05459335938672813,0.0,1
+better than none at ff,0.05768243155714342,0.0,1
+within all limits,1,1,1
+softer than a softer strike by at most,0.05722700000000014,0.05,0
