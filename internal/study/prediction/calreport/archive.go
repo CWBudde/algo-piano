@@ -63,6 +63,7 @@ var Steps = map[string]func([]string){
 	"uneven-report":           archive(uneven, ""),
 	"neighbour-keys-report":   archive(neighbourKeys, ""),
 	"outer-keys-report":       archive(outerKeys, ""),
+	"fresh-keys-report":       archive(freshKeys, ""),
 	"faster-fade-report":      archive(fasterFade, ""),
 }
 

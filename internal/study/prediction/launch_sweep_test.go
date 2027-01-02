@@ -70,7 +70,7 @@ func launchPanel(r fieldState, held int) speedPanel {
 		p.mass = append(p.mass, coupling.ScaleMass(k.Key))
 		p.shape = append(p.shape, p.b.Shapes[k.Key])
 	}
-	if len(p.keys) != 24 {
+	if len(p.keys) != len(r.Keys)/3 || len(p.keys) < 24 {
 		panic("bad split")
 	}
 	return p

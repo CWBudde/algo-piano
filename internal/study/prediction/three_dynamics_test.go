@@ -238,9 +238,10 @@ const (
 	threePitch          = 5
 )
 
-// pitch is wider above 88, where the earlier search was too.
+// pitch is wider above 88, where the earlier search was too, and for keys
+// without a calibration.
 func (f *threeFit) pitch() float64 {
-	if f.run.Key > 88 {
+	if f.run.Key > 88 || f.outer != nil && f.outer.fresh {
 		return limitsPitch
 	}
 	return threePitch

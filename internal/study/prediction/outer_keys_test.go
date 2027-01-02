@@ -66,8 +66,9 @@ var (
 
 // outerKey holds what differs from the keys between.
 type outerKey struct {
-	base  map[int]lawChain // calibrations up to 57 by omitted strike
+	base  map[int][]lawChain // calibrations up to 57 by omitted strike
 	knock *wideJob
+	fresh bool // only in fresh_keys_test.go
 }
 
 func (o *outerKey) stages() []threeStage {
@@ -95,13 +96,14 @@ func (o *outerKey) start(f *threeFit, dir string) []threeChain {
 		if held == 127 && f.arm == "ff" || held == 80 && f.arm == "mf" {
 			continue
 		}
-		for step := range lawSteps {
-			b := o.base[held]
-			c := b.clone()
-			c.Start = step
-			c.Law.HalfSteps = step - 2
-			c.Keys[0].X = f.run.apply(c.Law, c.Keys[0].X)
-			out = append(out, f.adopt(c, nil))
+		for _, b := range o.base[held] {
+			for step := range lawSteps {
+				c := b.clone()
+				c.Start = step
+				c.Law.HalfSteps = step - 2
+				c.Keys[0].X = f.run.apply(c.Law, c.Keys[0].X)
+				out = append(out, f.adopt(c, nil))
+			}
 		}
 	}
 	return f.drawn(out, outerDraws)
@@ -109,7 +111,7 @@ func (o *outerKey) start(f *threeFit, dir string) []threeChain {
 
 // hammer replaces the hammer of every second random chain up to 57.
 func (o *outerKey) hammer(f *threeFit, i int, c threeChain, rng *rand.Rand) threeChain {
-	if o.base == nil || i/(2*lawSteps)%2 == 0 {
+	if o.base == nil || i/(2*lawSteps*len(o.base[f.run.Held]))%2 == 0 {
 		return c
 	}
 	c = c.clone()
@@ -211,14 +213,14 @@ func outerNew(d multiInput, f *secondFit, o *outerKey, arm string) *threeFit {
 func outerSecond(in lawInput, d multiInput, key, held, stream int) (*secondFit, *outerKey) {
 	run := &refitRun{Arm: "even", Goal: "distance", Key: key, Held: held, Stream: stream, heights: true}
 	refitPrepare(in, d, []*refitRun{run})
-	o := &outerKey{base: map[int]lawChain{}}
+	o := &outerKey{base: map[int][]lawChain{}}
 	for _, h := range heightsSplits {
 		p := in.seed(keyIndices(in.s, key)[slices.Index(grandGrid, h)])
 		p.X = omitPlain(p.X)
-		o.base[h] = run.blank(0, lawFrom([]feltSetting{p.X}), p)
+		o.base[h] = []lawChain{run.blank(0, lawFrom([]feltSetting{p.X}), p)}
 	}
 	old := make([][][]lawChain, boardRounds)
-	old[boardRounds-1] = [][]lawChain{{o.base[held]}}
+	old[boardRounds-1] = [][]lawChain{o.base[held][:1]}
 	b := &boardFit{Held: held, Stream: stream, Chains: map[string][][][]lawChain{"old": old}, runs: []*refitRun{run}}
 	return &secondFit{&limitsFit{b, 0, run}, "one", *run, newSecondBody(run.panel, run.index, run.support)}, o
 }
@@ -299,9 +301,9 @@ func TestOuterKeys(t *testing.T) {
 	}
 	x := jointPoint{X: feltSetting{K: calibration{Key: 50, Hz: 147, Cents: 1, Corner: 500, Stiffness: 1e10, RateLoss: .5, Top: 5, Exponent: 1.2, Base: 2}}, Loss: [3]float64{1, 1, 1}}
 	x.X.S.RateSpeed = .1
-	f := &threeFit{secondFit: &secondFit{run: refitRun{Key: 50, Arm: "even", heights: true}}}
+	f := &threeFit{secondFit: &secondFit{run: refitRun{Key: 50, Held: 127, Arm: "even", heights: true}}}
 	c := f.run.blank(0, lawFrom([]feltSetting{x.X}), x)
-	o := &outerKey{base: map[int]lawChain{127: c}}
+	o := &outerKey{base: map[int][]lawChain{127: {c}}}
 	from := threeChain{c, c.Law}
 	if y := o.hammer(f, 0, from, nil); y.Law != c.Law {
 		t.Fatal("kept hammer")

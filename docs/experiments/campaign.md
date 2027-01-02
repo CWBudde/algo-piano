@@ -316,6 +316,9 @@ own recordings, which exist for every key from 24 to 107.
 The fundamental of 93 fades faster the louder it is struck. [Faster decay is not the reason](faster-fade.md). A different mixture of the same tones explains
 it better, but narrowly missed the preset rule. What changes the mixture is unknown.
 
+On [13 keys that did not shape the method](fresh-keys.md) the mean distance is 0.301, against 0.235 on the development keys in the same range. At most 0.25 was
+allowed. The soundboard does not seem to carry over to low keys that it has not heard.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

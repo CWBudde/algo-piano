@@ -288,7 +288,10 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Test whether a key from 46 to 84 can take strings and hammer from its neighbours](docs/experiments/neighbour-keys.md).
       It cannot. The mean distance doubles from 0.237 to 0.482. Playback does
       not need it either, because recordings exist for every key from 24 to 107.
-- [ ] [Test whether the method works on plain keys that no study has used](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Test whether the method works on plain keys that did not shape it](docs/experiments/fresh-keys.md).
+      Not well enough. 13 such keys have a mean distance of 0.301, where 0.25
+      was allowed. The development keys in the same range have 0.235.
+- [ ] [Find a soundboard that suits keys it has not heard](docs/experiments/c6-handoff.md#proposed-next-experiment).
 - [ ] Find what the model lacks on 93, 98 and 101. Much of their distance is
       the swelling and fading of the note, and on 98 and 101 sound below it.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.
