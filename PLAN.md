@@ -297,7 +297,12 @@ below records an investigation, even when its hypothesis failed.
 - [x] [Test whether the computed plate drains the wrong notes](docs/experiments/smooth-plate.md).
       Only key 55 clearly suffers from it. Without sharp resonances the mean
       falls by 0.004, where at least 0.010 was needed. The plate stays.
-- [ ] [Test whether a soundboard of its own helps a key at a loudness it has not heard](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [x] [Test whether a soundboard of its own helps a key at a loudness it has not heard](docs/experiments/own-board.md).
+      It does. The mean distance there falls from 0.336 to 0.281. Keys from 43
+      to 57 gain most, keys from 79 upwards almost nothing.
+- [ ] [Test a plate that drains the high notes less](docs/experiments/c6-handoff.md#proposed-next-experiment).
+- [ ] Fit a soundboard for every plain key from all three strikes and use it
+      for playback.
 - [ ] Find what the model lacks on 93, 98 and 101. Much of their distance is
       the swelling and fading of the note, and on 98 and 101 sound below it.
 - [ ] Find out why the fundamental of 93 fades faster the louder it is struck.

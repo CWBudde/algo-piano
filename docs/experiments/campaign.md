@@ -325,6 +325,9 @@ new one and 0.288 with none. The 0.235 of the development keys depends on a soun
 [A plate without sharp resonances](smooth-plate.md) is not enough better than the present one, 0.290 against 0.293 without a soundboard. It helps key 55, where a
 resonance at 195 Hz drains the fundamental, but not the others in the mean.
 
+[A soundboard of its own helps a key](own-board.md), even at a loudness that it has not heard. There the mean distance falls from 0.336 to 0.281. Nearly all of the gain is
+below key 79.
+
 ## First campaign
 
 [Original ledger](../../internal/study/prediction/campaign-ledger.csv) ·

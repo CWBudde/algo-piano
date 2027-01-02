@@ -60,7 +60,7 @@ resonances themselves may also be wrong, because their frequencies were not meas
 
 ## Next
 
-Give [each key its own soundboard](c6-handoff.md#proposed-next-experiment) and judge it on a loudness that it has not heard.
+[Each key got its own soundboard](own-board.md) next, judged on a loudness that it had not heard.
 
 ## Method and limits
 

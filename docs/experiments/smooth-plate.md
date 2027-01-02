@@ -69,7 +69,7 @@ This is an observation after the fact. Real wires soon stop moving together and 
 
 ## Next
 
-Keep the present plate and give [each key its own soundboard](c6-handoff.md#proposed-next-experiment). Measured resonances of this piano could settle the plate. Another guess will not.
+Keep the present plate. [Each key got its own soundboard](own-board.md) next. Measured resonances of this piano could settle the plate. Another guess will not.
 
 ## Method and limits
 

@@ -60,11 +60,16 @@ func benchFit(in lawInput, d multiInput, key, held int) *threeFit {
 // benchWhole loads the fit of stream 0 to all three dynamics with the inputs
 // of its key.
 func benchWhole(in lawInput, d multiInput, key, held int) freshFit {
+	return benchArm(in, d, key, held, "all")
+}
+
+// benchArm does so for one of outerArms, which are the first of threeArms.
+func benchArm(in lawInput, d multiInput, key, held int, arm string) freshFit {
 	side := slices.Index(heightsSplits, held)
 	kit.Assert(side >= 0 && !campaignExclude(key), "bench key")
-	// The fits lie in the order of split, key and arm. All is the third arm.
+	// The fits lie in the order of split, key and arm.
 	only := func(keys []int, arms int) func(int) bool {
-		n := arms*(side*len(keys)+slices.Index(keys, key)) + 2
+		n := arms*(side*len(keys)+slices.Index(keys, key)) + slices.Index(outerArms, arm)
 		return func(m int) bool { return m == n }
 	}
 	outer := slices.Concat(outerLow, outerHigh)
@@ -78,7 +83,7 @@ func benchWhole(in lawInput, d multiInput, key, held int) freshFit {
 	default:
 		f.threeFit = threeLoad(in, d, only(middleDirectionKeys, len(threeArms)))[0]
 	}
-	kit.Assert(f.arm == "all" && f.run.Key == key && f.run.Held == held && f.run.Stream == 0, "bench fit")
+	kit.Assert(f.arm == arm && f.run.Key == key && f.run.Held == held && f.run.Stream == 0, "bench fit")
 	return f
 }
 
